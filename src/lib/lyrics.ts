@@ -1,0 +1,133 @@
+// Mengubah teks lirik menjadi slide.
+//
+// Format:
+//   [V1]            <- penanda bagian (V=Bait, C=Reff, P=Pre-Reff, B=Bridge, ...)
+//   baris lirik
+//   baris lirik
+//                   <- baris kosong = slide baru di bagian yang sama
+//   baris lirik
+//
+// Urutan tampil (opsional), mis. "V1 C V2 C B C", mengulang bagian tanpa
+// menulis ulang liriknya. Tanpa urutan, bagian tampil sesuai urutan tulis.
+
+export interface Section {
+  key: string;
+  label: string;
+  slides: string[];
+}
+
+export interface Slide {
+  /** Posisi slide di deck, unik meski bagian diulang. */
+  index: number;
+  sectionKey: string;
+  label: string;
+  text: string;
+}
+
+const HEADER = /^\s*\[([^\]]+)\]\s*$/;
+
+const SECTION_NAMES: Record<string, string> = {
+  V: "Bait",
+  C: "Reff",
+  R: "Reff",
+  P: "Pre-Reff",
+  PC: "Pre-Reff",
+  B: "Bridge",
+  I: "Intro",
+  E: "Ending",
+  T: "Tag",
+};
+
+export function sectionLabel(key: string): string {
+  const match = /^([A-Za-z]+)\s*(\d*)$/.exec(key.trim());
+  if (!match) return key;
+  const name = SECTION_NAMES[match[1].toUpperCase()];
+  if (!name) return key;
+  return match[2] ? `${name} ${match[2]}` : name;
+}
+
+function normalizeKey(key: string): string {
+  return key.replace(/\s+/g, "").toUpperCase();
+}
+
+/**
+ * Memecah lirik menjadi bagian. `maxLines` > 0 memecah slide yang terlalu
+ * panjang agar teks tetap besar dan terbaca dari belakang ruangan.
+ */
+export function parseSections(lyrics: string, maxLines = 0): Section[] {
+  const sections: Section[] = [];
+  let current: Section | null = null;
+  let buffer: string[] = [];
+
+  const flush = () => {
+    if (buffer.length === 0) return;
+    if (!current) {
+      current = { key: "", label: "", slides: [] };
+      sections.push(current);
+    }
+    const size = maxLines > 0 ? maxLines : buffer.length;
+    for (let i = 0; i < buffer.length; i += size) {
+      current.slides.push(buffer.slice(i, i + size).join("\n"));
+    }
+    buffer = [];
+  };
+
+  for (const rawLine of lyrics.replace(/\r\n?/g, "\n").split("\n")) {
+    const header = HEADER.exec(rawLine);
+    if (header) {
+      flush();
+      const key = header[1].trim();
+      current = { key, label: sectionLabel(key), slides: [] };
+      sections.push(current);
+    } else if (rawLine.trim() === "") {
+      flush();
+    } else {
+      buffer.push(rawLine.trim());
+    }
+  }
+  flush();
+
+  return sections.filter((s) => s.slides.length > 0);
+}
+
+export function parseSequence(sequence: string | null | undefined): string[] {
+  return (sequence ?? "").split(/[\s,]+/).filter(Boolean);
+}
+
+/** Penanda di kolom urutan yang tidak ada di lirik (untuk peringatan editor). */
+export function unknownSequenceKeys(lyrics: string, sequence: string | null | undefined): string[] {
+  const known = new Set(parseSections(lyrics).map((s) => normalizeKey(s.key)));
+  return parseSequence(sequence).filter((token) => !known.has(normalizeKey(token)));
+}
+
+export function buildSlides(
+  lyrics: string,
+  sequence?: string | null,
+  maxLines = 0,
+): Slide[] {
+  const sections = parseSections(lyrics, maxLines);
+  const byKey = new Map<string, Section>();
+  for (const section of sections) {
+    const key = normalizeKey(section.key);
+    if (!byKey.has(key)) byKey.set(key, section);
+  }
+
+  const tokens = parseSequence(sequence);
+  const ordered = tokens.length
+    ? tokens.map((t) => byKey.get(normalizeKey(t))).filter((s): s is Section => !!s)
+    : sections;
+
+  const slides: Slide[] = [];
+  for (const section of ordered) {
+    section.slides.forEach((text, i) => {
+      const part = section.slides.length > 1 ? ` (${i + 1}/${section.slides.length})` : "";
+      slides.push({
+        index: slides.length,
+        sectionKey: section.key,
+        label: section.label ? section.label + part : `Slide ${slides.length + 1}`,
+        text,
+      });
+    });
+  }
+  return slides;
+}

@@ -1,0 +1,392 @@
+:root {
+  --bg: #12161f;
+  --panel: #1a2030;
+  --panel-2: #222a3d;
+  --border: #2e3850;
+  --text: #e8ecf4;
+  --muted: #8b95ab;
+  --accent: #f5c451;
+  --live: #e5484d;
+  --danger: #e5484d;
+  --radius: 8px;
+
+  /* Tampilan slide (nanti diganti sistem tema). */
+  --slide-bg: #0b1a33;
+  --slide-text: #ffffff;
+  --slide-font: "Segoe UI", "Noto Sans", system-ui, sans-serif;
+
+  color-scheme: dark;
+  font-family: system-ui, "Segoe UI", "Noto Sans", sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:hover {
+  border-color: var(--muted);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a1a1a;
+  font-weight: 600;
+}
+button.danger {
+  border-color: var(--danger);
+  color: #ffb4b4;
+}
+
+input,
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 9px;
+  width: 100%;
+}
+input:focus,
+textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+textarea {
+  font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+  resize: vertical;
+}
+
+kbd {
+  font-family: inherit;
+  font-size: 0.8em;
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  color: var(--muted);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+}
+h1 {
+  font-size: 16px;
+}
+h2 {
+  font-size: 14px;
+}
+h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 16px 0 6px;
+}
+
+.muted {
+  color: var(--muted);
+}
+.spacer {
+  flex: 1;
+}
+.empty {
+  color: var(--muted);
+  padding: 24px;
+  text-align: center;
+}
+.warn {
+  color: var(--accent);
+}
+.error {
+  color: #ffb4b4;
+}
+
+/* ---------- Tata letak operator ---------- */
+
+.operator {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.mode.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a1a1a;
+}
+.mode--black.is-active {
+  background: #000;
+  border-color: var(--live);
+  color: #fff;
+}
+
+.error-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #4a1d1f;
+  color: #ffd6d6;
+}
+
+.workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 280px 1fr 340px;
+  min-height: 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px;
+  border-right: 1px solid var(--border);
+  overflow: auto;
+}
+.panel:last-child {
+  border-right: 0;
+}
+.panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.statusbar {
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ---------- Pustaka lagu ---------- */
+
+.search {
+  margin-bottom: 8px;
+}
+.song-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+}
+.song-item {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 7px 8px;
+}
+.song-item:hover {
+  background: var(--panel-2);
+}
+.song-item.is-selected {
+  background: var(--panel-2);
+  border-color: var(--accent);
+}
+.song-item__code {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.song-item__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Grid slide ---------- */
+
+.slide-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+.slide-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 6px;
+  text-align: left;
+  background: var(--panel);
+}
+.slide-card:hover {
+  border-color: var(--accent);
+}
+.slide-card.is-live {
+  border-color: var(--live);
+  box-shadow: 0 0 0 2px var(--live);
+}
+.slide-card__label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- Panel live ---------- */
+
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--live);
+  margin-right: 4px;
+}
+.live__meta {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- Slide ---------- */
+
+.slide {
+  /* Ukuran huruf di dalam slide memakai cqh (tinggi container). */
+  container-type: size;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--slide-bg);
+  border-radius: 4px;
+}
+.slide--black {
+  background: #000;
+}
+.slide__text {
+  width: 92%;
+  text-align: center;
+  font-family: var(--slide-font);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--slide-text);
+  text-shadow: 0 0.04em 0.12em rgb(0 0 0 / 0.6);
+}
+
+/* ---------- Jendela output (proyektor) ---------- */
+
+body.output {
+  background: #000;
+  cursor: none;
+  overflow: hidden;
+}
+.output-stage {
+  display: grid;
+  place-items: center;
+  width: 100vw;
+  height: 100vh;
+  background: #000;
+}
+.output-stage .slide {
+  width: min(100vw, calc(100vh * 16 / 9));
+  border-radius: 0;
+}
+
+/* ---------- Editor ---------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.6);
+  z-index: 10;
+}
+.modal {
+  width: min(760px, 94vw);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.editor__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.field input,
+.field textarea {
+  color: var(--text);
+  font-size: 14px;
+}
+.field--wide {
+  grid-column: span 2;
+}
+.field--full {
+  grid-column: 1 / -1;
+}
+.editor__footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* ---------- Layar error ---------- */
+
+.crash {
+  padding: 32px;
+  max-width: 720px;
+}
+.crash pre {
+  white-space: pre-wrap;
+  color: #ffb4b4;
+}

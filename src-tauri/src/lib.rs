@@ -1,0 +1,43 @@
+mod commands;
+mod db;
+mod error;
+mod live;
+
+use std::sync::Mutex;
+
+use tauri::{Manager, WindowEvent};
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .manage(live::Live::default())
+        .setup(|app| {
+            let dir = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&dir)?;
+            let conn = db::open(&dir.join("presenter.db"))?;
+            app.manage(db::Db(Mutex::new(conn)));
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Menutup jendela operator menutup seluruh aplikasi,
+            // termasuk jendela output di proyektor.
+            if window.label() == "main" {
+                if let WindowEvent::CloseRequested { .. } = event {
+                    window.app_handle().exit(0);
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::songs_search,
+            commands::song_get,
+            commands::song_save,
+            commands::song_delete,
+            commands::live_get,
+            commands::live_set_slide,
+            commands::live_set_mode,
+            commands::output_open,
+            commands::output_close,
+        ])
+        .run(tauri::generate_context!())
+        .expect("gagal menjalankan aplikasi");
+}

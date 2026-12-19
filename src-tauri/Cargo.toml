@@ -1,0 +1,29 @@
+[package]
+name = "presenter-gereja"
+version = "0.1.0"
+description = "Aplikasi presenter untuk ibadah gereja"
+edition = "2021"
+rust-version = "1.85"
+
+[lib]
+# Nama berbeda dari binary agar tidak bentrok di Windows (lihat cargo#8519).
+name = "presenter_gereja_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# "bundled" menyertakan SQLite sendiri: versi sama di Windows/macOS/Linux.
+rusqlite = { version = "0.44", features = ["bundled"] }
+thiserror = "2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
