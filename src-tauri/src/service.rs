@@ -54,6 +54,8 @@ pub struct ServiceItem {
     pub body: String,
     pub song_id: Option<i64>,
     pub sequence: Option<String>,
+    /// Foto/video latar khusus butir ini; `None` = ikut latar ibadah.
+    pub background_id: Option<i64>,
     /// Lagu dari pustaka (bila tertaut), agar frontend tidak perlu memanggil lagi.
     pub song: Option<Song>,
 }
@@ -70,6 +72,8 @@ pub struct Service {
     pub cover_text: Option<String>,
     /// Teks slide penutup; `None` = teks penutup bawaan.
     pub closing_text: Option<String>,
+    /// Foto/video latar untuk seluruh ibadah; `None` = latar tema.
+    pub background_id: Option<i64>,
     pub items: Vec<ServiceItem>,
 }
 
@@ -85,6 +89,8 @@ pub struct ServiceItemInput {
     pub body: String,
     pub song_id: Option<i64>,
     pub sequence: Option<String>,
+    #[serde(default)]
+    pub background_id: Option<i64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -99,6 +105,8 @@ pub struct ServiceInput {
     pub cover_text: Option<String>,
     #[serde(default)]
     pub closing_text: Option<String>,
+    #[serde(default)]
+    pub background_id: Option<i64>,
     pub items: Vec<ServiceItemInput>,
 }
 
@@ -134,7 +142,7 @@ pub fn list(conn: &Connection) -> Result<Vec<ServiceSummary>> {
 pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
     let head = conn
         .query_row(
-            "SELECT id, title, date, theme, cover_text, closing_text FROM services WHERE id = ?1",
+            "SELECT id, title, date, theme, cover_text, closing_text, background_id FROM services WHERE id = ?1",
             params![id],
             |r| {
                 Ok(Service {
@@ -144,6 +152,7 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
                     theme: r.get(3)?,
                     cover_text: r.get(4)?,
                     closing_text: r.get(5)?,
+                    background_id: r.get(6)?,
                     items: Vec::new(),
                 })
             },
@@ -153,7 +162,7 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
     let id = service.id;
 
     let mut stmt = conn.prepare_cached(
-        "SELECT id, kind, title, subtitle, body, song_id, sequence
+        "SELECT id, kind, title, subtitle, body, song_id, sequence, background_id
          FROM service_items WHERE service_id = ?1 ORDER BY position, id",
     )?;
     let rows = stmt.query_map(params![id], |r| {
@@ -165,6 +174,7 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
             body: r.get(4)?,
             song_id: r.get(5)?,
             sequence: r.get(6)?,
+            background_id: r.get(7)?,
             song: None,
         })
     })?;
@@ -204,9 +214,10 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         Some(id) => {
             let changed = tx.execute(
                 "UPDATE services
-                 SET title = ?1, date = ?2, theme = ?3, cover_text = ?4, closing_text = ?5, updated_at = datetime('now')
-                 WHERE id = ?6",
-                params![title, date, theme, cover_text, closing_text, id],
+                 SET title = ?1, date = ?2, theme = ?3, cover_text = ?4, closing_text = ?5, background_id = ?6,
+                     updated_at = datetime('now')
+                 WHERE id = ?7",
+                params![title, date, theme, cover_text, closing_text, input.background_id, id],
             )?;
             if changed == 0 {
                 return Err(Error::Invalid(format!("Ibadah #{id} tidak ditemukan")));
@@ -215,8 +226,9 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         }
         None => {
             tx.execute(
-                "INSERT INTO services (title, date, theme, cover_text, closing_text) VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![title, date, theme, cover_text, closing_text],
+                "INSERT INTO services (title, date, theme, cover_text, closing_text, background_id)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![title, date, theme, cover_text, closing_text, input.background_id],
             )?;
             tx.last_insert_rowid()
         }
@@ -231,9 +243,21 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         let updated = match item.id {
             Some(item_id) => tx.execute(
                 "UPDATE service_items
-                 SET position = ?1, kind = ?2, title = ?3, subtitle = ?4, body = ?5, song_id = ?6, sequence = ?7
-                 WHERE id = ?8 AND service_id = ?9",
-                params![position as i64, item.kind.as_str(), title, subtitle, body, item.song_id, sequence, item_id, id],
+                 SET position = ?1, kind = ?2, title = ?3, subtitle = ?4, body = ?5, song_id = ?6, sequence = ?7,
+                     background_id = ?8
+                 WHERE id = ?9 AND service_id = ?10",
+                params![
+                    position as i64,
+                    item.kind.as_str(),
+                    title,
+                    subtitle,
+                    body,
+                    item.song_id,
+                    sequence,
+                    item.background_id,
+                    item_id,
+                    id
+                ],
             )? == 1,
             None => false,
         };
@@ -241,9 +265,20 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
             item.id.unwrap()
         } else {
             tx.execute(
-                "INSERT INTO service_items (service_id, position, kind, title, subtitle, body, song_id, sequence)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-                params![id, position as i64, item.kind.as_str(), title, subtitle, body, item.song_id, sequence],
+                "INSERT INTO service_items
+                    (service_id, position, kind, title, subtitle, body, song_id, sequence, background_id)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                params![
+                    id,
+                    position as i64,
+                    item.kind.as_str(),
+                    title,
+                    subtitle,
+                    body,
+                    item.song_id,
+                    sequence,
+                    item.background_id
+                ],
             )?;
             tx.last_insert_rowid()
         };
@@ -281,6 +316,7 @@ pub fn duplicate(conn: &mut Connection, id: i64, title: String, date: Option<Str
             body: i.body,
             song_id: i.song_id,
             sequence: i.sequence,
+            background_id: i.background_id,
         })
         .collect();
     save(
@@ -293,6 +329,7 @@ pub fn duplicate(conn: &mut Connection, id: i64, title: String, date: Option<Str
             // Sampul otomatis mengikuti judul/tanggal baru; teks buatan sendiri disalin.
             cover_text: source.cover_text,
             closing_text: source.closing_text,
+            background_id: source.background_id,
             items,
         },
     )
@@ -304,7 +341,16 @@ mod tests {
     use crate::db::{open_in_memory, save_song, SongInput};
 
     fn item(kind: ItemKind, title: &str) -> ServiceItemInput {
-        ServiceItemInput { id: None, kind, title: title.into(), subtitle: None, body: String::new(), song_id: None, sequence: None }
+        ServiceItemInput {
+            id: None,
+            kind,
+            title: title.into(),
+            subtitle: None,
+            body: String::new(),
+            song_id: None,
+            sequence: None,
+            background_id: None,
+        }
     }
 
     fn input(items: Vec<ServiceItemInput>) -> ServiceInput {
@@ -315,6 +361,7 @@ mod tests {
             theme: None,
             cover_text: None,
             closing_text: None,
+            background_id: None,
             items,
         }
     }

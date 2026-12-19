@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CLOSING_KEY, COVER_KEY, formatDate, itemKey, nextSunday } from "../lib/service";
 import type { Service, ServiceItem, ServiceSummary } from "../lib/types";
 
@@ -24,6 +24,8 @@ interface Props {
   onEditItem: (item: ServiceItem) => void;
   onRemoveItem: (index: number) => void;
   onAddText: () => void;
+  /** Permintaan membuka formulir dari menu (n bertambah tiap permintaan). */
+  formRequest?: { mode: "new" | "duplicate"; n: number };
 }
 
 type FormMode = "new" | "duplicate" | null;
@@ -40,6 +42,14 @@ export function ServicePanel(props: Props) {
     setTitle(mode === "duplicate" && service ? service.title : "Ibadah Minggu");
     setDate(nextSunday());
   };
+
+  useEffect(() => {
+    if (props.formRequest && props.formRequest.n > 0) {
+      if (props.formRequest.mode === "duplicate" && !service) return;
+      openForm(props.formRequest.mode);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.formRequest]);
 
   const submit = () => {
     if (!title.trim()) return;

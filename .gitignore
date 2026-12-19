@@ -7,3 +7,9 @@ dist/
 
 # Teks Alkitab berhak cipta: jangan pernah di-commit
 *.ewb
+
+# Buku lagu (KJ/NNBT), tata ibadah, dan presentasi pengguna berhak cipta:
+# diproses lokal di aplikasi, jangan di-commit
+*.pdf
+*.docx
+*.pptx

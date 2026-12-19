@@ -93,6 +93,24 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE services ADD COLUMN cover_text TEXT;
     ALTER TABLE services ADD COLUMN closing_text TEXT;
     "#,
+    // v5: pustaka media (foto/video latar), latar per ibadah dan per butir, pengaturan
+    r#"
+    CREATE TABLE media (
+        id          INTEGER PRIMARY KEY,
+        kind        TEXT NOT NULL CHECK (kind IN ('image', 'video')),
+        name        TEXT NOT NULL,
+        file        TEXT NOT NULL UNIQUE,    -- nama file di folder media
+        thumb       TEXT,                    -- gambar kecil (jpg) di folder media
+        dim         INTEGER NOT NULL DEFAULT 40 CHECK (dim BETWEEN 0 AND 90),
+        created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    ALTER TABLE services ADD COLUMN background_id INTEGER REFERENCES media (id) ON DELETE SET NULL;
+    ALTER TABLE service_items ADD COLUMN background_id INTEGER REFERENCES media (id) ON DELETE SET NULL;
+    CREATE TABLE settings (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+    );
+    "#,
 ];
 
 /// Lirik contoh buatan sendiri (bukan lagu berhak cipta) untuk
@@ -185,6 +203,40 @@ fn migrate(conn: &mut Connection) -> Result<bool> {
         tx.commit()?;
     }
     Ok(current == 0)
+}
+
+/// Menyalin seluruh database ke file cadangan (aman walau aplikasi sedang dipakai).
+pub fn backup(conn: &Connection, dest: &Path) -> Result<()> {
+    if dest.exists() {
+        std::fs::remove_file(dest)?;
+    }
+    conn.backup(rusqlite::MAIN_DB, dest, None::<fn(rusqlite::backup::Progress)>)?;
+    Ok(())
+}
+
+/// Memulihkan database dari file cadangan. File diperiksa dulu: harus
+/// database aplikasi ini dan tidak lebih baru dari versi aplikasi.
+pub fn restore(conn: &mut Connection, src: &Path) -> Result<()> {
+    {
+        let check = Connection::open_with_flags(src, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(|_| Error::Invalid("File cadangan tidak bisa dibuka".into()))?;
+        let version: i64 = check
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .map_err(|_| Error::Invalid("Bukan file cadangan Presenter Gereja".into()))?;
+        let has_songs: bool = check
+            .query_row("SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'songs')", [], |r| r.get(0))
+            .unwrap_or(false);
+        if !has_songs || version < 1 {
+            return Err(Error::Invalid("Bukan file cadangan Presenter Gereja".into()));
+        }
+        if version as usize > MIGRATIONS.len() {
+            return Err(Error::Invalid("File cadangan dibuat oleh versi aplikasi yang lebih baru".into()));
+        }
+    }
+    conn.restore(rusqlite::MAIN_DB, src, None::<fn(rusqlite::backup::Progress)>)?;
+    // Cadangan dari versi lama dinaikkan ke skema terbaru.
+    migrate(conn)?;
+    Ok(())
 }
 
 fn seed(conn: &Connection) -> Result<()> {
@@ -346,6 +398,31 @@ mod tests {
             .unwrap();
         assert_eq!(version, MIGRATIONS.len() as i64);
         assert_eq!(search_songs(&conn, "", 50).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn backup_and_restore_round_trip() {
+        let dir = std::env::temp_dir().join(format!("presenter-backup-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("cadangan.db");
+
+        let source = open_in_memory().unwrap();
+        save_song(&source, input("Lagu Cadangan", Some("KJ"), Some("1"), "[V1]\nx")).unwrap();
+        backup(&source, &file).unwrap();
+
+        let mut target = open_in_memory().unwrap();
+        save_song(&target, input("Akan Hilang", None, None, "y")).unwrap();
+        restore(&mut target, &file).unwrap();
+        let titles: Vec<String> = search_songs(&target, "", 50).unwrap().into_iter().map(|s| s.title).collect();
+        assert!(titles.contains(&"Lagu Cadangan".to_string()));
+        assert!(!titles.contains(&"Akan Hilang".to_string()));
+
+        // File yang bukan cadangan ditolak tanpa mengubah data.
+        let junk = dir.join("bukan.db");
+        std::fs::write(&junk, b"bukan database").unwrap();
+        assert!(restore(&mut target, &junk).is_err());
+        assert_eq!(search_songs(&target, "Cadangan", 5).unwrap().len(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

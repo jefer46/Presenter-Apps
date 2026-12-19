@@ -7,9 +7,10 @@ interface Props {
   onShow: (index: number) => void;
   emptyText?: string;
   theme?: string | null;
+  background?: import("../lib/types").LiveMedia | null;
 }
 
-export function SlideGrid({ slides, liveIndex, onShow, emptyText = "Tidak ada slide.", theme }: Props) {
+export function SlideGrid({ slides, liveIndex, onShow, emptyText = "Tidak ada slide.", theme, background }: Props) {
   if (slides.length === 0) {
     return <p className="empty">{emptyText}</p>;
   }
@@ -26,7 +27,7 @@ export function SlideGrid({ slides, liveIndex, onShow, emptyText = "Tidak ada sl
             <span className="slide-card__label">
               {slide.index + 1}. {slide.label}
             </span>
-            <SlideRenderer text={slide.text} caption={slide.caption} theme={theme} layout={slide.layout} />
+            <SlideRenderer text={slide.text} caption={slide.caption} theme={theme} layout={slide.layout} background={background} />
           </button>
         </li>
       ))}

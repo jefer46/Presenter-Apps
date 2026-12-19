@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api } from "../lib/api";
-import { MAX_LYRIC_LINES } from "../lib/deck";
+import { getLyricLines } from "../lib/deck";
 import { parseLiturgy, type ServiceDraft } from "../lib/liturgy";
 import { buildSlides } from "../lib/lyrics";
 import type { Service, ServiceItemInput, SongSummary } from "../lib/types";
@@ -124,7 +124,7 @@ export function WordImportDialog({ onImported, onClose }: Props) {
             <h3>{draft.items.length} butir ditemukan</h3>
             <ol className="item-list item-list--preview">
               {draft.items.map((item, i) => {
-                const slides = item.kind === "bible" ? null : buildSlides(item.body, item.sequence, MAX_LYRIC_LINES).length;
+                const slides = item.kind === "bible" ? null : buildSlides(item.body, item.sequence, getLyricLines()).length;
                 const match = matches[i]?.song;
                 return (
                   <li key={i} className="item-row">

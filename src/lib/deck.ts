@@ -6,10 +6,24 @@ import { formatReference, type Reference } from "./reference";
 import { splitLongText } from "./text";
 import type { Song, VerseRow } from "./types";
 
-/** Slide lagu lebih dari 4 baris dipecah agar huruf tetap besar. */
-export const MAX_LYRIC_LINES = 4;
+/** Slide lagu yang lebih panjang dari batas ini dipecah agar huruf tetap besar. */
+let lyricLines = 4;
 
-export interface Deck {
+/** Batas baris lirik per slide (dari pengaturan, 2–8). */
+export function getLyricLines(): number {
+  return lyricLines;
+}
+
+export function setLyricLines(lines: number): void {
+  lyricLines = Math.min(8, Math.max(2, Math.round(lines) || 4));
+}
+
+export interface DeckBackground {
+  /** Latar foto/video deck; tanpa nilai = latar tema. */
+  background?: import("./types").LiveMedia | null;
+}
+
+export interface Deck extends DeckBackground {
   /** Kunci unik sumber, mis. "song:12" atau "bible:1:43:3:16-3:18". */
   key: string;
   title: string;
@@ -23,7 +37,7 @@ export function songDeck(song: Song): Deck {
     key: `song:${song.id}`,
     title: song.title,
     subtitle: code || undefined,
-    slides: buildSlides(song.lyrics, song.sequence, MAX_LYRIC_LINES),
+    slides: buildSlides(song.lyrics, song.sequence, lyricLines),
   };
 }
 

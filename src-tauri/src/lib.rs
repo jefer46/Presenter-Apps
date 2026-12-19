@@ -1,11 +1,15 @@
 mod bible;
 mod commands;
 mod db;
+mod display;
 mod docx;
 mod error;
 mod ewb;
 mod live;
+mod media;
+mod menu;
 mod service;
+mod settings;
 
 use std::sync::Mutex;
 
@@ -20,9 +24,27 @@ pub fn run() {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
             let conn = db::open(&dir.join("presenter.db"))?;
+            media::cleanup_pending(&conn)?;
             app.manage(db::Db(Mutex::new(conn)));
+
+            let media_dir = dir.join("media");
+            std::fs::create_dir_all(&media_dir)?;
+            app.manage(media::MediaDir(media_dir));
+
+            // Menu hanya di jendela operator (di macOS menu selalu milik aplikasi).
+            let menu = menu::build(app.handle())?;
+            #[cfg(target_os = "macos")]
+            app.set_menu(menu)?;
+            #[cfg(not(target_os = "macos"))]
+            if let Some(main) = app.get_webview_window(menu::MAIN_WINDOW) {
+                main.set_menu(menu)?;
+            }
+
+            // Pantau monitor: mode Extend langsung menampilkan proyektor di monitor kedua.
+            display::watch(app.handle().clone());
             Ok(())
         })
+        .on_menu_event(menu::handle)
         .on_window_event(|window, event| {
             // Menutup jendela operator menutup seluruh aplikasi,
             // termasuk jendela output di proyektor.
@@ -52,8 +74,28 @@ pub fn run() {
             commands::live_get,
             commands::live_set_slide,
             commands::live_set_mode,
+            commands::live_set_next,
+            commands::live_set_message,
+            commands::live_set_countdown,
+            commands::live_media_control,
+            commands::monitors_list,
             commands::output_open,
             commands::output_close,
+            commands::stage_open,
+            commands::output_windowed,
+            commands::output_reposition,
+            commands::display_status,
+            commands::remote_key,
+            commands::media_list,
+            commands::media_import,
+            commands::media_update,
+            commands::media_set_thumb,
+            commands::media_delete,
+            commands::settings_get,
+            commands::settings_set,
+            commands::data_backup,
+            commands::data_restore,
+            commands::data_folder_open,
         ])
         .run(tauri::generate_context!())
         .expect("gagal menjalankan aplikasi");

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { BackgroundPicker } from "./BackgroundPicker";
 import { SlideRenderer } from "./SlideRenderer";
+import { toLiveMedia } from "../lib/media";
 import { closingText, coverText, formatDate } from "../lib/service";
 import { DEFAULT_CLOSING_TEXT, THEMES, autoCoverText, themeById, type Theme } from "../lib/themes";
-import type { Service, SlideLayout } from "../lib/types";
+import type { Media, Service, SlideLayout } from "../lib/types";
 
 /** Contoh isi buatan sendiri bila ibadah belum punya slide liturgi. */
 const SAMPLE_CONTENT = "# Salam\nP: Kasih karunia dan damai sejahtera menyertai kamu\nJ: Dan menyertai engkau juga";
@@ -13,6 +15,8 @@ export interface ThemeChoice {
   /** null = otomatis. Hanya bila ada ibadah. */
   coverText: string | null;
   closingText: string | null;
+  /** Latar foto/video ibadah; null = latar tema. */
+  backgroundId: number | null;
   makeDefault: boolean;
 }
 
@@ -22,6 +26,7 @@ interface Props {
   /** Contoh slide isi dari ibadah (mis. liturgi berbalas). */
   sampleContent?: { text: string; caption?: string };
   defaultThemeId: string;
+  media: Media[];
   onApply: (choice: ThemeChoice) => void;
   onClose: () => void;
 }
@@ -32,13 +37,16 @@ const LAYOUTS: [SlideLayout, string][] = [
   ["closing", "Penutup"],
 ];
 
-export function ThemePicker({ service, sampleContent, defaultThemeId, onApply, onClose }: Props) {
+export function ThemePicker({ service, sampleContent, defaultThemeId, media, onApply, onClose }: Props) {
   const [themeId, setThemeId] = useState(themeById(service?.theme ?? defaultThemeId).id);
   const [autoCover, setAutoCover] = useState(service ? service.coverText === null : true);
   const [cover, setCover] = useState(service ? coverText(service) : SAMPLE_COVER);
   const [autoClosing, setAutoClosing] = useState(service ? service.closingText === null : true);
   const [closing, setClosing] = useState(service ? closingText(service) : DEFAULT_CLOSING_TEXT);
   const [makeDefault, setMakeDefault] = useState(!service);
+  const [backgroundId, setBackgroundId] = useState<number | null>(service?.backgroundId ?? null);
+  const backgroundMedia = media.find((m) => m.id === backgroundId && !m.missing);
+  const background = backgroundMedia ? toLiveMedia(backgroundMedia) : null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -68,6 +76,7 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, onApply, o
       themeId,
       coverText: service && !autoCover ? cover : null,
       closingText: service && !autoClosing ? closing : null,
+      backgroundId: service ? backgroundId : null,
       makeDefault,
     });
 
@@ -99,11 +108,18 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, onApply, o
             <div className="theme-detail__slides">
               {LAYOUTS.map(([layout, label]) => (
                 <figure key={layout}>
-                  <SlideRenderer theme={themeId} layout={layout} {...samples[layout]} />
+                  <SlideRenderer theme={themeId} layout={layout} background={background} {...samples[layout]} />
                   <figcaption>{label}</figcaption>
                 </figure>
               ))}
             </div>
+
+            {service && (
+              <div className="field">
+                Latar foto/video untuk seluruh ibadah (huruf dan warna teks tetap mengikuti tema)
+                <BackgroundPicker media={media} value={backgroundId} onChange={setBackgroundId} noneLabel="Latar tema" />
+              </div>
+            )}
 
             {service && (
               <div className="theme-detail__texts">

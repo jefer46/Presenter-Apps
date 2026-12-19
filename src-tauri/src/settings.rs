@@ -1,0 +1,76 @@
+//! Pengaturan aplikasi (kunci–nilai) di SQLite, ikut tersimpan di cadangan.
+
+use std::collections::HashMap;
+
+use rusqlite::{params, Connection, OptionalExtension};
+
+use crate::error::{Error, Result};
+
+pub const SETTINGS_EVENT: &str = "settings://changed";
+
+/// Kunci yang dikenal. Kunci lain ditolak agar data tidak tercampur sampah.
+pub const KEYS: &[&str] = &[
+    "output_monitor", // nama monitor proyektor, "auto", atau "window"
+    "output_autostart", // "on" (bawaan) atau "off": buka proyektor otomatis bila ada monitor kedua
+    "single_screen",  // satu layar/Duplicate: "window" (bawaan) atau "fullscreen"
+    "stage_monitor",  // nama monitor layar panggung, atau "window"
+    "logo_media_id",  // id media untuk layar logo
+    "church_name",    // nama gereja (layar logo bila belum ada gambar logo)
+    "text_scale",     // ukuran teks maksimum: 0.8–1.4
+    "transition",     // "fade" atau "none"
+    "lyric_lines",    // baris lirik per slide: 2–8
+    "default_theme",  // id tema bawaan
+];
+
+pub fn all(conn: &Connection) -> Result<HashMap<String, String>> {
+    let mut stmt = conn.prepare_cached("SELECT key, value FROM settings")?;
+    let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+pub fn get(conn: &Connection, key: &str) -> Result<Option<String>> {
+    Ok(conn
+        .query_row("SELECT value FROM settings WHERE key = ?1", params![key], |r| r.get(0))
+        .optional()?)
+}
+
+/// Menyimpan pengaturan; `None` atau teks kosong menghapusnya (kembali ke bawaan).
+pub fn set(conn: &Connection, key: &str, value: Option<&str>) -> Result<()> {
+    if !KEYS.contains(&key) {
+        return Err(Error::Invalid(format!("Pengaturan tidak dikenal: {key}")));
+    }
+    match value.map(str::trim).filter(|v| !v.is_empty()) {
+        Some(v) if v.len() > 500 => Err(Error::Invalid("Nilai pengaturan terlalu panjang".into())),
+        Some(v) => {
+            conn.execute(
+                "INSERT INTO settings (key, value) VALUES (?1, ?2)
+                 ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                params![key, v],
+            )?;
+            Ok(())
+        }
+        None => {
+            conn.execute("DELETE FROM settings WHERE key = ?1", params![key])?;
+            Ok(())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::open_in_memory;
+
+    #[test]
+    fn set_get_and_clear() {
+        let conn = open_in_memory().unwrap();
+        set(&conn, "church_name", Some("  Jemaat Contoh ")).unwrap();
+        set(&conn, "text_scale", Some("1.2")).unwrap();
+        set(&conn, "text_scale", Some("1.1")).unwrap();
+        assert_eq!(get(&conn, "church_name").unwrap().as_deref(), Some("Jemaat Contoh"));
+        assert_eq!(all(&conn).unwrap().get("text_scale").map(String::as_str), Some("1.1"));
+        set(&conn, "church_name", Some("")).unwrap();
+        assert_eq!(get(&conn, "church_name").unwrap(), None);
+        assert!(set(&conn, "rahasia", Some("x")).is_err());
+    }
+}

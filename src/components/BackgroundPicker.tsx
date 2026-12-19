@@ -1,0 +1,49 @@
+import { mediaUrl } from "../lib/media";
+import type { Media } from "../lib/types";
+
+interface Props {
+  media: Media[];
+  value: number | null;
+  onChange: (id: number | null) => void;
+  /** Label pilihan tanpa media, mis. "Latar tema" atau "Ikuti ibadah". */
+  noneLabel: string;
+}
+
+/** Deretan gambar kecil untuk memilih latar foto/video. */
+export function BackgroundPicker({ media, value, onChange, noneLabel }: Props) {
+  const usable = media.filter((m) => !m.missing);
+  return (
+    <div className="bg-picker" role="listbox" aria-label="Pilih latar">
+      <button
+        type="button"
+        role="option"
+        aria-selected={value === null}
+        className={value === null ? "is-selected" : ""}
+        onClick={() => onChange(null)}
+      >
+        <span className="bg-picker__thumb">Aa</span>
+        <span className="bg-picker__name">{noneLabel}</span>
+      </button>
+      {usable.map((m) => (
+        <button
+          key={m.id}
+          type="button"
+          role="option"
+          aria-selected={value === m.id}
+          className={value === m.id ? "is-selected" : ""}
+          onClick={() => onChange(m.id)}
+          title={m.name}
+        >
+          <span className="bg-picker__thumb">
+            {m.thumbPath ? <img src={mediaUrl(m.thumbPath)} alt="" /> : m.kind === "video" ? "▶" : "🖼"}
+          </span>
+          <span className="bg-picker__name">
+            {m.kind === "video" ? "▶ " : ""}
+            {m.name}
+          </span>
+        </button>
+      ))}
+      {usable.length === 0 && <span className="muted hint">Impor foto/video di tab Media untuk memakai latar sendiri.</span>}
+    </div>
+  );
+}

@@ -1,19 +1,21 @@
 import { useEffect, useState } from "react";
-import { MAX_LYRIC_LINES } from "../lib/deck";
+import { getLyricLines } from "../lib/deck";
 import { buildSlides, unknownSequenceKeys } from "../lib/lyrics";
 import { parseReferenceInput } from "../lib/reference";
-import type { ServiceItem, ServiceItemInput, ServiceItemKind } from "../lib/types";
+import type { Media, ServiceItem, ServiceItemInput, ServiceItemKind } from "../lib/types";
+import { BackgroundPicker } from "./BackgroundPicker";
 
 interface Props {
   /** Butir yang diubah, atau jenis butir baru. */
   item: ServiceItem | { kind: ServiceItemKind };
+  media: Media[];
   onSave: (input: ServiceItemInput) => void;
   onClose: () => void;
 }
 
 const TITLES: Record<ServiceItemKind, string> = { text: "Teks liturgi", song: "Lagu", bible: "Bacaan Alkitab" };
 
-export function ServiceItemEditor({ item, onSave, onClose }: Props) {
+export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
   const existing = "id" in item ? item : null;
   const [form, setForm] = useState<ServiceItemInput>({
     id: existing?.id ?? null,
@@ -23,6 +25,7 @@ export function ServiceItemEditor({ item, onSave, onClose }: Props) {
     body: existing?.body ?? (item.kind === "text" ? "# JUDUL BAGIAN\n\nP: \nJ: " : ""),
     songId: existing?.songId ?? null,
     sequence: existing?.sequence ?? "",
+    backgroundId: existing?.backgroundId ?? null,
   });
   const set = (field: keyof ServiceItemInput) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [field]: e.target.value }));
@@ -32,7 +35,7 @@ export function ServiceItemEditor({ item, onSave, onClose }: Props) {
   const slideCount =
     form.kind === "bible"
       ? null
-      : buildSlides(usesLibrary ? linkedSong!.lyrics : form.body, form.sequence || (usesLibrary ? linkedSong!.sequence : null), MAX_LYRIC_LINES).length;
+      : buildSlides(usesLibrary ? linkedSong!.lyrics : form.body, form.sequence || (usesLibrary ? linkedSong!.sequence : null), getLyricLines()).length;
   const reference = form.kind === "bible" ? parseReferenceInput(form.body) : null;
   const unknown = form.kind === "song" && form.body.trim() ? unknownSequenceKeys(form.body, form.sequence) : [];
   const valid = form.title.trim() !== "" && (form.kind !== "bible" || reference?.kind === "reference");
@@ -115,6 +118,15 @@ export function ServiceItemEditor({ item, onSave, onClose }: Props) {
               </label>
             </>
           )}
+          <div className="field field--full">
+            Latar butir ini
+            <BackgroundPicker
+              media={media}
+              value={form.backgroundId ?? null}
+              onChange={(id) => setForm((f) => ({ ...f, backgroundId: id }))}
+              noneLabel="Ikuti ibadah"
+            />
+          </div>
         </div>
         <footer className="editor__footer">
           <span className="spacer" />

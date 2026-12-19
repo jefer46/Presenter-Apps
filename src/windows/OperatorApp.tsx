@@ -1,6 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, onLiveChange } from "../lib/api";
-import { MAX_LYRIC_LINES, songDeck, type Deck } from "../lib/deck";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Icon } from "../components/Icon";
+import { open as openDialog, save as saveDialog, ask } from "@tauri-apps/plugin-dialog";
+import {
+  api,
+  onDisplayChange,
+  onLiveChange,
+  onMenuAction,
+  onRemoteKey,
+  type DisplayStatus,
+} from "../lib/api";
+import { getLyricLines, setLyricLines, songDeck, type Deck } from "../lib/deck";
+import { toLiveMedia } from "../lib/media";
+import { saveSetting, useSettings } from "../lib/settings";
 import {
   COVER_KEY,
   closingDeck,
@@ -11,10 +22,12 @@ import {
   toItemInput,
   toServiceInput,
 } from "../lib/service";
-import { THEME_KEY, defaultThemeId, themeById } from "../lib/themes";
+import { themeById } from "../lib/themes";
 import type {
   LiveMode,
+  LiveSlide,
   LiveState,
+  Media,
   Service,
   ServiceItem,
   ServiceItemInput,
@@ -25,6 +38,13 @@ import type {
   SongSummary,
 } from "../lib/types";
 import { BiblePanel } from "../components/BiblePanel";
+import { CountdownDialog } from "../components/CountdownDialog";
+import { HelpDialog, type HelpTab } from "../components/HelpDialog";
+import { LiveView } from "../components/LiveView";
+import { MediaPanel } from "../components/MediaPanel";
+import { MediaPreview } from "../components/MediaPreview";
+import { MessageDialog } from "../components/MessageDialog";
+import { SettingsDialog } from "../components/SettingsDialog";
 import { ServiceItemEditor } from "../components/ServiceItemEditor";
 import { ServicePanel } from "../components/ServicePanel";
 import { SlideGrid } from "../components/SlideGrid";
@@ -33,8 +53,16 @@ import { SongEditor } from "../components/SongEditor";
 import { SongLibrary } from "../components/SongLibrary";
 import { ThemePicker, type ThemeChoice } from "../components/ThemePicker";
 import { WordImportDialog } from "../components/WordImportDialog";
+import { useLogo } from "./OutputApp";
 
-type Tab = "service" | "songs" | "bible";
+type Tab = "service" | "songs" | "bible" | "media";
+
+const TAB_OF_MENU: Record<string, Tab> = {
+  "view.service": "service",
+  "view.songs": "songs",
+  "view.bible": "bible",
+  "view.media": "media",
+};
 
 const SERVICE_KEY = "presenter.serviceId";
 
@@ -58,14 +86,43 @@ function itemIdOf(key: string | null): number | null {
   return key?.startsWith("item:") ? Number(key.slice("item:".length)) : null;
 }
 
-/** Sampul, semua butir, lalu penutup: urutan tampil satu ibadah. */
-function buildServiceDecks(service: Service | null, bibleItems: Map<number, Deck>): Deck[] {
+/**
+ * Sampul, semua butir, lalu penutup: urutan tampil satu ibadah. Latar
+ * foto/video: milik butir bila ada, bila tidak milik ibadah.
+ */
+function buildServiceDecks(
+  service: Service | null,
+  bibleItems: Map<number, Deck>,
+  media: Map<number, Media>,
+): Deck[] {
   if (!service) return [];
+  const background = (id: number | null) => {
+    const m = id == null ? undefined : media.get(id);
+    return m && !m.missing ? toLiveMedia(m) : null;
+  };
+  const serviceBackground = background(service.backgroundId);
   return [
-    coverDeck(service),
-    ...service.items.map((item) => serviceItemDeck(item, bibleItems.get(item.id))),
-    closingDeck(service),
+    { ...coverDeck(service), background: serviceBackground },
+    ...service.items.map((item) => ({
+      ...serviceItemDeck(item, bibleItems.get(item.id)),
+      background: item.backgroundId != null ? background(item.backgroundId) ?? serviceBackground : serviceBackground,
+    })),
+    { ...closingDeck(service), background: serviceBackground },
   ];
+}
+
+function liveSlideOf(deck: Deck, index: number, theme: string): LiveSlide | null {
+  const slide = deck.slides[index];
+  if (!slide) return null;
+  return {
+    text: slide.text,
+    label: slide.label,
+    title: deck.title,
+    caption: slide.caption ?? null,
+    theme,
+    layout: slide.layout ?? "content",
+    background: deck.background ?? null,
+  };
 }
 
 function sameSlides(a: Deck, b: Deck): boolean {
@@ -77,6 +134,43 @@ export function OperatorApp() {
   const [previewKind, setPreviewKind] = useState<Tab>("service");
   const [error, setError] = useState<string | null>(null);
   const report = useCallback((e: unknown) => setError(String(e)), []);
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = window.setTimeout(() => setNotice(null), 6000);
+    return () => window.clearTimeout(t);
+  }, [notice]);
+  const settings = useSettings(report);
+  const logo = useLogo(settings.logoMediaId);
+  // Batas baris lirik dipakai saat membangun deck; perbarui sebelum render.
+  if (getLyricLines() !== settings.lyricLines) setLyricLines(settings.lyricLines);
+
+  // ---- Media
+  const [media, setMedia] = useState<Media[]>([]);
+  const [selectedMediaId, setSelectedMediaId] = useState<number | null>(null);
+  const refreshMedia = useCallback(() => api.listMedia().then(setMedia).catch(report), [report]);
+  useEffect(() => {
+    void refreshMedia();
+  }, [refreshMedia]);
+  const mediaById = useMemo(() => new Map(media.map((m) => [m.id, m])), [media]);
+  const selectedMedia = selectedMediaId == null ? null : mediaById.get(selectedMediaId) ?? null;
+
+  // ---- Dialog dan permintaan dari menu
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [countdownOpen, setCountdownOpen] = useState(false);
+  const [messageOpen, setMessageOpen] = useState(false);
+  const [help, setHelp] = useState<HelpTab | null>(null);
+  const [formRequest, setFormRequest] = useState<{ mode: "new" | "duplicate"; n: number }>({ mode: "new", n: 0 });
+  const [bibleImportRequest, setBibleImportRequest] = useState(0);
+  const [mediaImportRequest, setMediaImportRequest] = useState(0);
+  const [display, setDisplay] = useState<DisplayStatus | null>(null);
+  useEffect(() => {
+    api.displayStatus().then(setDisplay).catch(report);
+    const unlisten = onDisplayChange(setDisplay);
+    return () => {
+      void unlisten.then((fn) => fn());
+    };
+  }, [report]);
 
   // ---- Lagu
   const [query, setQuery] = useState("");
@@ -102,7 +196,7 @@ export function OperatorApp() {
   const [importingWord, setImportingWord] = useState(false);
 
   // ---- Tema
-  const [defaultTheme, setDefaultTheme] = useState(defaultThemeId);
+  const defaultTheme = settings.defaultTheme;
   const [pickingTheme, setPickingTheme] = useState(false);
   const serviceTheme = themeById(service?.theme ?? defaultTheme).id;
 
@@ -184,11 +278,17 @@ export function OperatorApp() {
     };
   }, [report]);
 
-  const serviceDecks = useMemo(() => buildServiceDecks(service, bibleItems), [service, bibleItems]);
+  const serviceDecks = useMemo(
+    () => buildServiceDecks(service, bibleItems, mediaById),
+    // settings.lyricLines: deck dibangun ulang bila batas baris berubah.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [service, bibleItems, mediaById, settings.lyricLines],
+  );
 
   const preview: Deck | null = useMemo(() => {
     if (previewKind === "bible") return bibleDeck;
     if (previewKind === "songs") return selected ? songDeck(selected) : null;
+    if (previewKind === "media") return null;
     return serviceDecks.find((d) => d.key === selectedKey) ?? null;
   }, [previewKind, bibleDeck, selected, serviceDecks, selectedKey]);
   const previewTheme = previewKind === "service" ? serviceTheme : defaultTheme;
@@ -210,19 +310,10 @@ export function OperatorApp() {
 
   const showSlide = useCallback(
     (deck: Deck, index: number, fromService: boolean, theme = fromService ? serviceTheme : defaultTheme) => {
-      const slide = deck.slides[index];
+      const slide = liveSlideOf(deck, index, theme);
       if (!slide) return;
       setLiveDeck({ deck, index, fromService });
-      api
-        .setLiveSlide({
-          text: slide.text,
-          label: slide.label,
-          title: deck.title,
-          caption: slide.caption ?? null,
-          theme,
-          layout: slide.layout ?? "content",
-        })
-        .catch(report);
+      api.setLiveSlide(slide).catch(report);
     },
     [report, serviceTheme, defaultTheme],
   );
@@ -266,41 +357,100 @@ export function OperatorApp() {
     [live.mode, report],
   );
 
-  const modalOpen = editingSong !== null || editingItem !== null || importingWord || pickingTheme;
+  const modalOpen =
+    editingSong !== null ||
+    editingItem !== null ||
+    importingWord ||
+    pickingTheme ||
+    settingsOpen ||
+    countdownOpen ||
+    messageOpen ||
+    help !== null;
 
-  // Pintasan keyboard. PageUp/PageDown/B juga dikirim oleh clicker presentasi.
-  useEffect(() => {
-    if (modalOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-      switch (e.key) {
+  /**
+   * Tombol kendali (keyboard operator, clicker, atau diteruskan dari jendela
+   * proyektor). Mengembalikan true bila tombol dipakai.
+   */
+  const handleKey = useCallback(
+    (key: string): boolean => {
+      switch (key) {
         case "ArrowRight":
         case "ArrowDown":
         case "PageDown":
         case " ":
-          e.preventDefault();
           step(1);
-          break;
+          return true;
         case "ArrowLeft":
         case "ArrowUp":
         case "PageUp":
-          e.preventDefault();
           step(-1);
-          break;
+          return true;
         case "b":
         case "B":
         case ".":
           toggleMode("black");
-          break;
+          return true;
         case "c":
         case "C":
           toggleMode("clear");
-          break;
+          return true;
+        case "l":
+        case "L":
+          toggleMode("logo");
+          return true;
+        default:
+          return false;
       }
+    },
+    [step, toggleMode],
+  );
+
+  // Pintasan keyboard. PageUp/PageDown/B juga dikirim oleh clicker presentasi.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // Cegah muat ulang halaman (F5/Ctrl+R) di tengah ibadah.
+      if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r")) {
+        e.preventDefault();
+        if (e.key === "F5") void api.openOutput().catch(report);
+        return;
+      }
+      if (e.key === "F6") {
+        e.preventDefault();
+        void api.openStage().catch(report);
+        return;
+      }
+      if (e.key === "F1") {
+        e.preventDefault();
+        setHelp("shortcuts");
+        return;
+      }
+      if (modalOpen || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      // preventDefault: huruf pintasan jangan ikut terketik di kotak isian dialog yang langsung fokus.
+      if (e.key === "t" || e.key === "T") {
+        e.preventDefault();
+        setCountdownOpen(true);
+        return;
+      }
+      if (e.key === "m" || e.key === "M") {
+        e.preventDefault();
+        setMessageOpen(true);
+        return;
+      }
+      if (handleKey(e.key)) e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [modalOpen, step, toggleMode]);
+  }, [modalOpen, handleKey, report]);
+
+  // Tombol dari jendela proyektor/panggung (mode satu layar, clicker).
+  useEffect(() => {
+    const unlisten = onRemoteKey((key) => {
+      if (!modalOpen) handleKey(key);
+    });
+    return () => {
+      void unlisten.then((fn) => fn());
+    };
+  }, [modalOpen, handleKey]);
 
   // ---- Aksi lagu
   const selectSong = (id: number) => {
@@ -461,73 +611,285 @@ export function OperatorApp() {
     return slide ? { text: slide.text, caption: slide.caption } : undefined;
   }, [serviceDecks]);
 
+  /** Kirim ulang slide yang sedang tampil dengan tema/latar terbaru. */
+  const refreshLive = (decks: Deck[], theme?: string) => {
+    if (!liveDeck || live.mode !== "normal") return;
+    const deck = liveDeck.fromService ? decks.find((d) => d.key === liveDeck.deck.key) : liveDeck.deck;
+    if (deck) showSlide(deck, Math.min(liveDeck.index, deck.slides.length - 1), liveDeck.fromService, theme);
+  };
+
   const applyTheme = async (choice: ThemeChoice) => {
     setPickingTheme(false);
-    if (choice.makeDefault || !service) {
-      localStorage.setItem(THEME_KEY, choice.themeId);
-      setDefaultTheme(choice.themeId);
+    const makeDefault = choice.makeDefault || !service;
+    if (makeDefault) await saveSetting("defaultTheme", choice.themeId).catch(report);
+    if (!service) {
+      if (liveDeck && !liveDeck.fromService) refreshLive([], choice.themeId);
+      return;
     }
-    let theme = choice.makeDefault || !service ? choice.themeId : serviceTheme;
-    let decks = serviceDecks;
-    if (service) {
-      try {
-        const saved = await api.saveService({
-          ...toServiceInput(service),
-          theme: choice.themeId,
-          coverText: choice.coverText,
-          closingText: choice.closingText,
-        });
-        setService(saved);
-        theme = choice.themeId;
-        decks = buildServiceDecks(saved, bibleItems);
-      } catch (e) {
-        report(e);
-        return;
-      }
-    }
-    // Slide yang sedang tampil langsung memakai tema baru (kecuali layar sedang hitam/kosong).
-    if (liveDeck && live.mode === "normal") {
-      const deck = liveDeck.fromService ? decks.find((d) => d.key === liveDeck.deck.key) : liveDeck.deck;
-      if (deck && (liveDeck.fromService || choice.makeDefault || !service)) {
-        showSlide(deck, Math.min(liveDeck.index, deck.slides.length - 1), liveDeck.fromService, theme);
-      }
+    try {
+      const saved = await api.saveService({
+        ...toServiceInput(service),
+        theme: choice.themeId,
+        coverText: choice.coverText,
+        closingText: choice.closingText,
+        backgroundId: choice.backgroundId,
+      });
+      setService(saved);
+      // Slide yang sedang tampil langsung memakai tema baru (kecuali layar sedang hitam/kosong).
+      if (liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById), choice.themeId);
+    } catch (e) {
+      report(e);
     }
   };
+
+  // ---- Aksi media
+  const setServiceBackground = async (id: number | null) => {
+    if (!service) return;
+    try {
+      const saved = await api.saveService({ ...toServiceInput(service), backgroundId: id });
+      setService(saved);
+      setNotice(id === null ? "Latar ibadah kembali ke latar tema." : `Latar ibadah diganti: ${mediaById.get(id)?.name}.`);
+      if (liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById));
+    } catch (e) {
+      report(e);
+    }
+  };
+
+  const setItemBackground = async (id: number | null) => {
+    if (!service || selectedItemId === null) return;
+    const saved = await saveItems(
+      service.items.map((i) => (i.id === selectedItemId ? { ...toItemInput(i), backgroundId: id } : toItemInput(i))),
+    );
+    if (saved) {
+      setNotice(`Latar butir diganti: ${id === null ? "ikuti ibadah" : mediaById.get(id)?.name}.`);
+      if (liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById));
+    }
+  };
+
+  /** Menayangkan foto/video utuh tanpa teks (video dengan suara, tidak diulang). */
+  const showMedia = (m: Media) => {
+    const deck: Deck = {
+      key: `media:${m.id}`,
+      title: m.name,
+      slides: [{ index: 0, sectionKey: "media", label: m.kind === "video" ? "Video" : "Foto", text: "" }],
+      background: toLiveMedia(m, { sound: m.kind === "video", loop: false, dim: 0, fit: "contain" }),
+    };
+    showSlide(deck, 0, false);
+  };
+
+  const startCountdown = (until: number, title: string) => {
+    setCountdownOpen(false);
+    const bg = service?.backgroundId != null ? mediaById.get(service.backgroundId) : undefined;
+    api
+      .setLiveCountdown({
+        until,
+        title,
+        theme: service ? serviceTheme : defaultTheme,
+        background: bg && !bg.missing ? toLiveMedia(bg) : null,
+      })
+      .catch(report);
+  };
+
+  // ---- Data
+  const backup = async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const path = await saveDialog({
+      title: "Simpan cadangan data",
+      defaultPath: `presenter-gereja-cadangan-${today}.db`,
+      filters: [{ name: "Cadangan Presenter Gereja", extensions: ["db"] }],
+    });
+    if (!path) return;
+    await api.backupData(path);
+    setNotice(`Cadangan tersimpan di ${path}. Foto/video ada di folder data (Berkas → Buka Folder Data).`);
+  };
+
+  const restore = async () => {
+    const path = await openDialog({
+      title: "Pilih file cadangan",
+      multiple: false,
+      filters: [{ name: "Cadangan Presenter Gereja", extensions: ["db"] }],
+    });
+    if (typeof path !== "string") return;
+    const ok = await ask(
+      "Semua lagu, ibadah, Alkitab, dan pengaturan di komputer ini akan diganti dengan isi cadangan. Lanjutkan?",
+      { title: "Pulihkan data", kind: "warning", okLabel: "Pulihkan", cancelLabel: "Batal" },
+    );
+    if (!ok) return;
+    await api.restoreData(path);
+    localStorage.removeItem(SERVICE_KEY);
+    window.location.reload();
+  };
+
+  // ---- Menu aplikasi
+  const onMenu = (id: string): void => {
+    const run = (p: Promise<unknown>) => void p.catch(report);
+    if (TAB_OF_MENU[id]) {
+      setTab(TAB_OF_MENU[id]);
+      return;
+    }
+    switch (id) {
+      case "service.new":
+      case "service.duplicate":
+        setTab("service");
+        setFormRequest((r) => ({ mode: id === "service.new" ? "new" : "duplicate", n: r.n + 1 }));
+        break;
+      case "import.word":
+        setImportingWord(true);
+        break;
+      case "import.bible":
+        setTab("bible");
+        setBibleImportRequest((n) => n + 1);
+        break;
+      case "import.media":
+        setTab("media");
+        setMediaImportRequest((n) => n + 1);
+        break;
+      case "data.backup":
+        run(backup());
+        break;
+      case "data.restore":
+        run(restore());
+        break;
+      case "data.folder":
+        run(api.openDataFolder());
+        break;
+      case "live.output":
+        run(api.openOutput());
+        break;
+      case "live.output.close":
+        run(api.closeOutput());
+        break;
+      case "live.stage":
+        run(api.openStage());
+        break;
+      case "live.black":
+        toggleMode("black");
+        break;
+      case "live.clear":
+        toggleMode("clear");
+        break;
+      case "live.logo":
+        toggleMode("logo");
+        break;
+      case "live.countdown":
+        setCountdownOpen(true);
+        break;
+      case "live.message":
+        setMessageOpen(true);
+        break;
+      case "live.message.clear":
+        run(api.setLiveMessage(null));
+        break;
+      case "view.theme":
+        setPickingTheme(true);
+        break;
+      case "tools.settings":
+        setSettingsOpen(true);
+        break;
+      case "help.guide":
+        setHelp("guide");
+        break;
+      case "help.shortcuts":
+        setHelp("shortcuts");
+        break;
+      case "help.about":
+        setHelp("about");
+        break;
+    }
+  };
+  const menuRef = useRef(onMenu);
+  menuRef.current = onMenu;
+  useEffect(() => {
+    const unlisten = onMenuAction((id) => menuRef.current(id));
+    return () => {
+      void unlisten.then((fn) => fn());
+    };
+  }, []);
+
+  // Slide berikutnya dikirim ke layar panggung.
+  const nextTheme = liveDeck?.fromService ? serviceTheme : defaultTheme;
+  const nextLive = useMemo(
+    () => (nextSlide ? liveSlideOf(nextSlide.deck, nextSlide.slide.index, nextTheme) : null),
+    [nextSlide, nextTheme],
+  );
+  useEffect(() => {
+    api.setLiveNext(nextLive).catch(report);
+  }, [nextLive, report]);
+
+  const liveVideo = live.slide?.background?.kind === "video" && live.slide.background.sound;
+  const displayLabel = !display
+    ? "Memeriksa layar…"
+    : display.extended
+      ? `${display.monitorCount} layar · Extend${display.outputOpen && display.outputFullscreen ? " · proyektor aktif" : ""}`
+      : "1 layar · Duplicate";
 
   return (
     <div className="operator">
       <header className="topbar">
-        <h1>Presenter Gereja</h1>
-        {service && <span className="muted topbar__service">{service.title}</span>}
+        <div className="brand">
+          <span className="brand__mark" aria-hidden="true">
+            ✝
+          </span>
+          <div className="brand__text">
+            <h1>Presenter Gereja</h1>
+            <span className="topbar__service">{service ? service.title : "Belum ada ibadah dibuka"}</span>
+          </div>
+        </div>
         <span className="spacer" />
-        <button type="button" onClick={() => setPickingTheme(true)} title="Pilih tema tampilan">
-          Tema: {themeById(service ? serviceTheme : defaultTheme).name}
-        </button>
-        <button type="button" onClick={() => api.openOutput().catch(report)}>
-          Buka Layar Proyektor
-        </button>
         <button
           type="button"
-          className={live.mode === "clear" ? "mode is-active" : "mode"}
-          onClick={() => toggleMode("clear")}
-          title="Sembunyikan teks, latar tetap (C)"
+          className={display?.extended ? "chip display-chip is-ok" : "chip display-chip"}
+          onClick={() => setSettingsOpen(true)}
+          title="Pengaturan layar proyektor"
         >
-          Kosongkan <kbd>C</kbd>
+          <span className="dot" /> {displayLabel}
         </button>
-        <button
-          type="button"
-          className={live.mode === "black" ? "mode mode--black is-active" : "mode mode--black"}
-          onClick={() => toggleMode("black")}
-          title="Layar hitam (B)"
-        >
-          Hitam <kbd>B</kbd>
+        <button type="button" className="ghost icon-only" onClick={() => setSettingsOpen(true)} title="Pengaturan (Ctrl+,)" aria-label="Pengaturan">
+          <Icon name="settings" />
         </button>
+        <button type="button" className="ghost" onClick={() => setPickingTheme(true)} title="Tema, latar, sampul & penutup (Ctrl+T)">
+          <Icon name="theme" /> {themeById(service ? serviceTheme : defaultTheme).name}
+        </button>
+        <button type="button" onClick={() => api.openOutput().catch(report)} title="Buka layar proyektor (F5)">
+          <Icon name="projector" /> Proyektor <kbd>F5</kbd>
+        </button>
+        <button type="button" onClick={() => api.openStage().catch(report)} title="Layar panggung untuk pemusik (F6)">
+          <Icon name="stage" /> Panggung <kbd>F6</kbd>
+        </button>
+        <div className="screen-controls" role="group" aria-label="Kendali layar proyektor">
+          {(
+            [
+              ["logo", "Logo", "L", "Tampilkan logo gereja (L)"],
+              ["clear", "Kosongkan", "C", "Sembunyikan teks, latar tetap (C)"],
+              ["black", "Hitam", "B", "Layar hitam (B)"],
+            ] as const
+          ).map(([mode, label, key, title]) => (
+            <button
+              key={mode}
+              type="button"
+              className={live.mode === mode ? `mode mode--${mode} is-active` : `mode mode--${mode}`}
+              onClick={() => toggleMode(mode)}
+              title={title}
+              aria-pressed={live.mode === mode}
+            >
+              <Icon name={mode} /> {label} <kbd>{key}</kbd>
+            </button>
+          ))}
+        </div>
       </header>
 
       {error && (
         <div className="error-bar" role="alert">
           {error}
           <button type="button" onClick={() => setError(null)}>
+            Tutup
+          </button>
+        </div>
+      )}
+      {notice && (
+        <div className="notice-bar" role="status">
+          {notice}
+          <button type="button" onClick={() => setNotice(null)}>
             Tutup
           </button>
         </div>
@@ -541,15 +903,16 @@ export function OperatorApp() {
                 ["service", "Ibadah"],
                 ["songs", "Lagu"],
                 ["bible", "Alkitab"],
+                ["media", "Media"],
               ] as const
             ).map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-                {label}
+                <Icon name={id} /> {label}
               </button>
             ))}
           </div>
           {/* Semua tab tetap terpasang agar isian tidak hilang saat berpindah. */}
-          <div hidden={tab !== "service"}>
+          <div className="sidebar__body" hidden={tab !== "service"}>
             <ServicePanel
               services={services}
               service={service}
@@ -574,9 +937,10 @@ export function OperatorApp() {
               onEditItem={setEditingItem}
               onRemoveItem={removeItem}
               onAddText={() => setEditingItem({ kind: "text" })}
+              formRequest={formRequest}
             />
           </div>
-          <div hidden={tab !== "songs"}>
+          <div className="sidebar__body" hidden={tab !== "songs"}>
             <SongLibrary
               query={query}
               onQueryChange={setQuery}
@@ -586,17 +950,59 @@ export function OperatorApp() {
               onNew={() => setEditingSong("new")}
             />
           </div>
-          <div hidden={tab !== "bible"}>
+          <div className="sidebar__body" hidden={tab !== "bible"}>
             <BiblePanel
               onPreview={previewBible}
               onError={report}
               onBiblesChanged={() => setBiblesVersion((v) => v + 1)}
+              importRequest={bibleImportRequest}
+            />
+          </div>
+          <div className="sidebar__body" hidden={tab !== "media"}>
+            <MediaPanel
+              media={media}
+              selectedId={previewKind === "media" ? selectedMediaId : null}
+              onSelect={(m) => {
+                setSelectedMediaId(m.id);
+                setPreviewKind("media");
+              }}
+              onChanged={() => void refreshMedia()}
+              onError={report}
+              importRequest={mediaImportRequest}
             />
           </div>
         </section>
 
         <section className="panel preview">
-          {preview ? (
+          {previewKind === "media" && selectedMedia ? (
+            <>
+              <header className="panel__header">
+                <h2>
+                  <span className="muted">{selectedMedia.kind === "video" ? "Video" : "Foto"} · </span>
+                  {selectedMedia.name}
+                </h2>
+              </header>
+              <MediaPreview
+                media={selectedMedia}
+                theme={service ? serviceTheme : defaultTheme}
+                serviceTitle={service?.title ?? null}
+                itemTitle={service?.items.find((i) => i.id === selectedItemId)?.title ?? null}
+                isLogo={settings.logoMediaId === selectedMedia.id}
+                isLive={liveDeck?.deck.key === `media:${selectedMedia.id}`}
+                onShow={() => showMedia(selectedMedia)}
+                onSetServiceBackground={service ? () => void setServiceBackground(selectedMedia.id) : null}
+                onSetItemBackground={selectedItemId !== null ? () => void setItemBackground(selectedMedia.id) : null}
+                onSetLogo={() => void saveSetting("logoMediaId", selectedMedia.id).catch(report)}
+                onChanged={() => void refreshMedia()}
+                onDeleted={() => {
+                  setSelectedMediaId(null);
+                  void refreshMedia();
+                  if (service) void api.getService(service.id).then(setService).catch(report);
+                }}
+                onError={report}
+              />
+            </>
+          ) : preview ? (
             <>
               <header className="panel__header">
                 <h2>
@@ -631,6 +1037,7 @@ export function OperatorApp() {
               <SlideGrid
                 slides={preview.slides}
                 theme={previewTheme}
+                background={preview.background}
                 liveIndex={liveIndexInPreview}
                 onShow={showFromPreview}
                 emptyText={
@@ -643,33 +1050,87 @@ export function OperatorApp() {
               />
             </>
           ) : (
-            <p className="empty">Pilih butir ibadah, lagu, atau ketik referensi Alkitab untuk melihat slidenya.</p>
+            <div className="empty-state">
+              <p className="empty-state__title">Belum ada yang dipilih</p>
+              <p className="muted">
+                Pilih butir ibadah, lagu, ayat Alkitab, atau foto/video di sebelah kiri untuk melihat slidenya. Klik slide
+                untuk menayangkannya.
+              </p>
+            </div>
           )}
         </section>
 
         <aside className="panel live">
           <header className="panel__header">
             <h2>
-              <span className="live-dot" /> Live
+              <span className={live.mode === "normal" ? "live-dot" : "live-dot is-alert"} /> Live
             </h2>
-            <span className="muted">{live.mode === "normal" ? "" : live.mode === "black" ? "HITAM" : "KOSONG"}</span>
+            <span className="live__mode">
+              {
+                {
+                  normal: "",
+                  black: "HITAM",
+                  clear: "TEKS DISEMBUNYIKAN",
+                  logo: "LOGO",
+                  countdown: "HITUNG MUNDUR",
+                }[live.mode]
+              }
+            </span>
           </header>
-          <SlideRenderer
-            text={live.slide?.text}
-            caption={live.slide?.caption}
-            mode={live.mode}
-            theme={live.slide?.theme}
-            layout={live.slide?.layout}
+          <LiveView
+            state={live}
+            logo={logo}
+            churchName={settings.churchName}
+            theme={defaultTheme}
+            scale={settings.textScale}
           />
           <p className="live__meta">
             {live.slide ? `${live.slide.title} — ${live.slide.label}` : "Belum ada slide"}
           </p>
+          <div className="live-tools">
+            <button
+              type="button"
+              className={live.mode === "countdown" ? "is-active" : ""}
+              onClick={() => setCountdownOpen(true)}
+              title="Hitung mundur (T)"
+            >
+              <Icon name="timer" /> Hitung mundur <kbd>T</kbd>
+            </button>
+            <button
+              type="button"
+              className={live.message ? "is-active" : ""}
+              onClick={() => setMessageOpen(true)}
+              title="Pesan berjalan di layar (M)"
+            >
+              <Icon name="message" /> Pesan <kbd>M</kbd>
+            </button>
+            {live.message && (
+              <button type="button" onClick={() => void api.setLiveMessage(null).catch(report)}>
+                Hapus pesan
+              </button>
+            )}
+            {liveVideo && (
+              <>
+                <button type="button" onClick={() => void api.mediaControl("play").catch(report)} title="Putar">
+                  ▶
+                </button>
+                <button type="button" onClick={() => void api.mediaControl("pause").catch(report)} title="Jeda">
+                  ❚❚
+                </button>
+                <button type="button" onClick={() => void api.mediaControl("restart").catch(report)} title="Dari awal">
+                  ⟲
+                </button>
+              </>
+            )}
+          </div>
           <h3>Berikutnya</h3>
           <SlideRenderer
             text={nextSlide?.slide.text}
             caption={nextSlide?.slide.caption}
-            theme={liveDeck?.fromService ? serviceTheme : defaultTheme}
+            theme={nextTheme}
             layout={nextSlide?.slide.layout}
+            background={nextSlide?.deck.background}
+            scale={settings.textScale}
           />
           <p className="live__meta">
             {nextSlide
@@ -683,8 +1144,8 @@ export function OperatorApp() {
 
       <footer className="statusbar">
         <span>
-          <kbd>→</kbd>/<kbd>Spasi</kbd> berikutnya · <kbd>←</kbd> sebelumnya · <kbd>B</kbd> hitam ·{" "}
-          <kbd>C</kbd> kosongkan
+          <kbd>→</kbd>/<kbd>Spasi</kbd> berikutnya · <kbd>←</kbd> sebelumnya · <kbd>B</kbd> hitam · <kbd>C</kbd>{" "}
+          kosongkan · <kbd>L</kbd> logo · <kbd>F1</kbd> bantuan
           {liveDeck?.fromService && " · di akhir butir, otomatis lanjut ke butir berikutnya"}
         </span>
       </footer>
@@ -692,18 +1153,21 @@ export function OperatorApp() {
       {editingSong && (
         <SongEditor
           song={editingSong === "new" ? null : editingSong}
-          maxLines={MAX_LYRIC_LINES}
+          maxLines={getLyricLines()}
           onSave={saveSong}
           onDelete={deleteSong}
           onClose={() => setEditingSong(null)}
         />
       )}
-      {editingItem && <ServiceItemEditor item={editingItem} onSave={saveItem} onClose={() => setEditingItem(null)} />}
+      {editingItem && (
+        <ServiceItemEditor item={editingItem} media={media} onSave={saveItem} onClose={() => setEditingItem(null)} />
+      )}
       {pickingTheme && (
         <ThemePicker
           service={service}
           sampleContent={themeSample}
           defaultThemeId={defaultTheme}
+          media={media}
           onApply={(choice) => void applyTheme(choice)}
           onClose={() => setPickingTheme(false)}
         />
@@ -718,6 +1182,35 @@ export function OperatorApp() {
           onClose={() => setImportingWord(false)}
         />
       )}
+      {settingsOpen && (
+        <SettingsDialog settings={settings} media={media} onError={report} onClose={() => setSettingsOpen(false)} />
+      )}
+      {countdownOpen && (
+        <CountdownDialog
+          running={live.mode === "countdown"}
+          onStart={startCountdown}
+          onStop={() => {
+            setCountdownOpen(false);
+            void api.setLiveCountdown(null).catch(report);
+          }}
+          onClose={() => setCountdownOpen(false)}
+        />
+      )}
+      {messageOpen && (
+        <MessageDialog
+          current={live.message ?? null}
+          onShow={(message) => {
+            setMessageOpen(false);
+            void api.setLiveMessage(message).catch(report);
+          }}
+          onClear={() => {
+            setMessageOpen(false);
+            void api.setLiveMessage(null).catch(report);
+          }}
+          onClose={() => setMessageOpen(false)}
+        />
+      )}
+      {help && <HelpDialog initial={help} onClose={() => setHelp(null)} />}
     </div>
   );
 }

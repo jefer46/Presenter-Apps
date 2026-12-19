@@ -1,7 +1,18 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Izin untuk jendela operator dan jendela output",
-  "windows": ["main", "output"],
-  "permissions": ["core:default", "dialog:allow-open"]
+  "description": "Izin untuk jendela operator, proyektor, dan layar panggung",
+  "windows": [
+    "main",
+    "output",
+    "stage"
+  ],
+  "permissions": [
+    "core:default",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "dialog:allow-ask",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-is-fullscreen"
+  ]
 }

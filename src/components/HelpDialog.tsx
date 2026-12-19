@@ -1,0 +1,101 @@
+import { useState } from "react";
+import { Modal } from "./Modal";
+
+export type HelpTab = "guide" | "shortcuts" | "about";
+
+const SHORTCUTS: [string, string][] = [
+  ["→  ↓  Spasi  PageDown", "Slide berikutnya (lanjut ke butir berikutnya di akhir butir)"],
+  ["←  ↑  PageUp", "Slide sebelumnya"],
+  ["B  atau  .", "Layar hitam (tekan lagi untuk kembali)"],
+  ["C", "Sembunyikan teks, latar tetap"],
+  ["L", "Tampilkan logo gereja"],
+  ["T", "Hitung mundur"],
+  ["M", "Pesan di layar"],
+  ["F5", "Buka/tampilkan layar proyektor"],
+  ["F6", "Buka layar panggung"],
+  ["Esc (di proyektor)", "Kembali ke layar operator (mode satu layar)"],
+  ["Klik ganda (di proyektor)", "Layar penuh / jendela"],
+  ["Ctrl+N", "Ibadah baru"],
+  ["Ctrl+O", "Impor tata ibadah Word"],
+  ["Ctrl+I", "Impor foto/video"],
+  ["Ctrl+T", "Tema, latar, sampul & penutup"],
+  ["Ctrl+1 … Ctrl+4", "Tab Ibadah / Lagu / Alkitab / Media"],
+  ["Ctrl+,", "Pengaturan"],
+  ["Ctrl+S", "Simpan (di editor)"],
+  ["F1", "Pintasan keyboard"],
+];
+
+const STEPS: [string, string][] = [
+  [
+    "Hubungkan proyektor",
+    "Di Windows tekan Win+P dan pilih Extend (Perluas). Proyektor langsung tampil layar penuh di monitor kedua, kendali tetap di laptop. Atur di Alat → Pengaturan.",
+  ],
+  ["Siapkan Alkitab", "Berkas → Impor Alkitab, pilih file .ewb EasyWorship milik gereja (sekali saja)."],
+  [
+    "Siapkan ibadah",
+    "Berkas → Impor Tata Ibadah (Word), atau Ibadah Baru lalu tambahkan lagu (tab Lagu), ayat (tab Alkitab), dan teks liturgi.",
+  ],
+  ["Pilih tema dan latar", "Tampilan → Tema. Pilih salah satu dari 10 tema, atau latar foto/video dari tab Media."],
+  [
+    "Saat ibadah",
+    "Klik Sampul lalu tekan panah kanan/clicker untuk maju. Panel Berikutnya menampilkan slide selanjutnya. B = hitam, L = logo.",
+  ],
+  ["Simpan cadangan", "Berkas → Cadangkan Data secara berkala ke flashdisk."],
+];
+
+export function HelpDialog({ initial, onClose }: { initial: HelpTab; onClose: () => void }) {
+  const [tab, setTab] = useState<HelpTab>(initial);
+  return (
+    <Modal title="Bantuan" onClose={onClose} className="help">
+      <div className="tabs" role="tablist">
+        {(
+          [
+            ["guide", "Panduan singkat"],
+            ["shortcuts", "Pintasan keyboard"],
+            ["about", "Tentang"],
+          ] as const
+        ).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "guide" && (
+        <ol className="guide">
+          {STEPS.map(([title, text]) => (
+            <li key={title}>
+              <strong>{title}.</strong> {text}
+            </li>
+          ))}
+        </ol>
+      )}
+      {tab === "shortcuts" && (
+        <table className="shortcuts">
+          <tbody>
+            {SHORTCUTS.map(([keys, what]) => (
+              <tr key={keys}>
+                <td>
+                  <kbd>{keys}</kbd>
+                </td>
+                <td>{what}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {tab === "about" && (
+        <div className="about">
+          <p>
+            <strong>Presenter Gereja</strong> versi 0.1.0. Aplikasi presenter ibadah yang ringan dan berjalan tanpa
+            internet.
+          </p>
+          <p className="muted">
+            Dibuat dengan Tauri, React, dan SQLite. Huruf tema berlisensi SIL Open Font License. Aplikasi tidak menyertakan
+            teks Alkitab atau lirik berhak cipta: gereja mengimpor bahan miliknya sendiri sesuai lisensi yang dimiliki.
+          </p>
+          <p className="muted">Semua data tersimpan di komputer ini. Gunakan Berkas → Cadangkan Data secara berkala.</p>
+        </div>
+      )}
+    </Modal>
+  );
+}

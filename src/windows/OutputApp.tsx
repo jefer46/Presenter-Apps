@@ -1,31 +1,117 @@
-import { useEffect, useState } from "react";
-import { api, onLiveChange } from "../lib/api";
-import type { LiveState } from "../lib/types";
-import { SlideRenderer } from "../components/SlideRenderer";
+import { useEffect, useRef, useState } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { REMOTE_KEYS, api, onLiveChange, onMediaControl, onSettingsChange } from "../lib/api";
+import { useSettings } from "../lib/settings";
+import type { LiveState, Media } from "../lib/types";
+import { LiveView } from "../components/LiveView";
 
-/** Jendela proyektor: hanya menampilkan status Live, tanpa kontrol apa pun. */
-export function OutputApp() {
-  const [live, setLive] = useState<LiveState>({ mode: "black", slide: null });
-
+/** Logo dari pengaturan, dimuat ulang bila pengaturan atau media berubah. */
+export function useLogo(logoId: number | null): Media | null {
+  const [logo, setLogo] = useState<Media | null>(null);
   useEffect(() => {
-    document.body.classList.add("output");
-    // Daftarkan pendengar dulu, lalu ambil status awal, agar tidak ada
-    // perubahan yang terlewat di antara keduanya.
+    if (logoId == null) {
+      setLogo(null);
+      return;
+    }
+    let alive = true;
+    const load = () =>
+      api
+        .listMedia()
+        .then((list) => alive && setLogo(list.find((m) => m.id === logoId) ?? null))
+        .catch(console.error);
+    void load();
+    const unlisten = onSettingsChange(load);
+    return () => {
+      alive = false;
+      void unlisten.then((fn) => fn());
+    };
+  }, [logoId]);
+  return logo;
+}
+
+/** Status Live dari Rust: daftarkan pendengar dulu, lalu ambil status awal. */
+export function useLiveState(): LiveState {
+  const [live, setLive] = useState<LiveState>({ mode: "black", slide: null });
+  useEffect(() => {
     const unlisten = onLiveChange(setLive);
     unlisten.then(() => api.getLive()).then(setLive).catch(console.error);
     return () => {
       void unlisten.then((fn) => fn());
     };
   }, []);
+  return live;
+}
+
+/**
+ * Tombol di jendela proyektor/panggung diteruskan ke operator. Pada mode satu
+ * layar (Duplicate) proyektor menutupi operator, sehingga clicker tetap
+ * berfungsi. Esc mengembalikan proyektor menjadi jendela.
+ */
+export function useForwardKeys(onEscape?: () => void) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && onEscape) {
+        onEscape();
+        return;
+      }
+      // Cegah muat ulang halaman (F5/Ctrl+R) di layar ibadah.
+      if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r")) e.preventDefault();
+      if (e.ctrlKey || e.metaKey || e.altKey || !REMOTE_KEYS.has(e.key)) return;
+      e.preventDefault();
+      void api.remoteKey(e.key).catch(console.error);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onEscape]);
+}
+
+/** Jendela proyektor: hanya menampilkan status Live, tanpa kontrol apa pun. */
+function leaveFullscreen() {
+  void api.outputWindowed().catch(console.error);
+}
+
+export function OutputApp() {
+  const live = useLiveState();
+  const settings = useSettings(console.error);
+  const logo = useLogo(settings.logoMediaId);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useForwardKeys(leaveFullscreen);
+
+  useEffect(() => {
+    document.body.classList.add("output");
+  }, []);
+
+  // Kendali video tayangan dari operator.
+  useEffect(() => {
+    const unlisten = onMediaControl((action) => {
+      const video = videoRef.current;
+      if (!video) return;
+      if (action === "restart") video.currentTime = 0;
+      if (action === "pause") video.pause();
+      else void video.play().catch(console.error);
+    });
+    return () => {
+      void unlisten.then((fn) => fn());
+    };
+  }, []);
+
+  // Klik ganda: layar penuh / jendela (berguna bila hanya satu monitor).
+  const toggleFullscreen = async () => {
+    const win = getCurrentWindow();
+    await win.setFullscreen(!(await win.isFullscreen()));
+  };
 
   return (
-    <main className="output-stage">
-      <SlideRenderer
-        text={live.slide?.text}
-        caption={live.slide?.caption}
-        mode={live.mode}
-        theme={live.slide?.theme}
-        layout={live.slide?.layout}
+    <main className="output-stage" onDoubleClick={() => void toggleFullscreen().catch(console.error)}>
+      <LiveView
+        state={live}
+        logo={logo}
+        churchName={settings.churchName}
+        theme={settings.defaultTheme}
+        playback
+        animate={settings.transition === "fade"}
+        scale={settings.textScale}
+        videoRef={videoRef}
       />
     </main>
   );

@@ -1,4 +1,5 @@
-import type { LiveMode, SlideLayout } from "../lib/types";
+import type { ReactNode, Ref } from "react";
+import type { LiveMedia, LiveMode, SlideLayout } from "../lib/types";
 import { parseCoverText, themeById } from "../lib/themes";
 
 interface Props {
@@ -9,6 +10,20 @@ interface Props {
   theme?: string | null;
   /** Bagian template: sampul, isi (bawaan), atau penutup. */
   layout?: SlideLayout | null;
+  /** Foto/video latar; menggantikan latar tema. */
+  background?: LiveMedia | null;
+  /**
+   * Putar video sungguhan (hanya jendela proyektor). Di thumbnail dan
+   * pratinjau, video diwakili gambar kecilnya agar ringan.
+   */
+  playback?: boolean;
+  /** Teks muncul dengan efek pudar saat berganti (proyektor). */
+  animate?: boolean;
+  /** Pengali ukuran teks maksimum (pengaturan). */
+  scale?: number;
+  videoRef?: Ref<HTMLVideoElement>;
+  /** Lapisan tambahan di atas slide, mis. pesan berjalan. */
+  children?: ReactNode;
 }
 
 /** Penanda pembicara di liturgi berbalas: "P: …", "J: …", "P+J: …". */
@@ -39,9 +54,9 @@ function parseLine(raw: string): Line {
  * Mencari ukuran huruf terbesar (dalam cqh) agar semua baris, termasuk yang
  * membungkus, muat di area isi (88% lebar slide).
  */
-function fitSize(lines: Line[], availableHeight: number, charWidth: number): number {
+function fitSize(lines: Line[], availableHeight: number, charWidth: number, maxSize: number): number {
   const usableWidth = 0.88 * SLIDE_WIDTH;
-  for (let size = 9; size > 2; size -= 0.25) {
+  for (let size = maxSize; size > 2; size -= 0.25) {
     const charsPerRow = usableWidth / (charWidth * size);
     let height = 0;
     for (const line of lines) {
@@ -58,20 +73,27 @@ function fitSize(lines: Line[], availableHeight: number, charWidth: number): num
  * Ukuran judul sampul: sebesar mungkin, maksimal 3 baris. Tinggi yang
  * tersedia dikurangi baris label dan subjudul agar tidak menabrak tanggal.
  */
-function fitTitle(title: string, charWidth: number, width: number, otherLines: number): number {
+function fitTitle(title: string, charWidth: number, width: number, otherLines: number, maxSize: number): number {
   const budget = Math.max(18, 42 - 6.5 * otherLines);
-  for (let size = 15; size > 4; size -= 0.5) {
+  for (let size = maxSize; size > 4; size -= 0.5) {
     const rows = Math.max(1, Math.ceil((title.length * charWidth * size) / width));
     if (rows <= 3 && rows * 1.1 * size <= budget) return size;
   }
   return 4;
 }
 
-function ContentText({ text, caption, charWidth }: { text: string; caption?: string | null; charWidth: number }) {
+interface TextProps {
+  text: string;
+  charWidth: number;
+  scale: number;
+  animate: boolean;
+}
+
+function ContentText({ text, caption, charWidth, scale, animate }: TextProps & { caption?: string | null }) {
   const lines = text.split("\n").map(parseLine);
-  const size = fitSize(lines, caption ? 68 : 78, charWidth);
+  const size = fitSize(lines, caption ? 68 : 78, charWidth, 9 * scale);
   return (
-    <div className="slide__text" style={{ fontSize: `${size.toFixed(2)}cqh` }}>
+    <div className={animate ? "slide__text slide__fade" : "slide__text"} style={{ fontSize: `${size.toFixed(2)}cqh` }}>
       {lines.map((line, i) => (
         <div
           key={i}
@@ -85,12 +107,12 @@ function ContentText({ text, caption, charWidth }: { text: string; caption?: str
   );
 }
 
-function CoverText({ text, charWidth, width }: { text: string; charWidth: number; width: number }) {
+function CoverText({ text, charWidth, width, scale, animate }: TextProps & { width: number }) {
   const { kicker, title, subtitle } = parseCoverText(text);
-  const size = fitTitle(title, charWidth, (width / 100) * SLIDE_WIDTH, kicker.length + subtitle.length);
+  const size = fitTitle(title, charWidth, (width / 100) * SLIDE_WIDTH, kicker.length + subtitle.length, 15 * scale);
   const subtitleSize = Math.min(4.6, 16 / Math.max(subtitle.length, 1));
   return (
-    <div className="slide__cover">
+    <div className={animate ? "slide__cover slide__fade" : "slide__cover"}>
       {kicker.map((k, i) => (
         <div key={i} className="slide__kicker">
           {k}
@@ -113,32 +135,96 @@ function CoverText({ text, charWidth, width }: { text: string; charWidth: number
  * thumbnail. Ukuran huruf memakai satuan container (cqh) sehingga tata
  * letaknya identik di layar sebesar apa pun.
  */
-export function SlideRenderer({ text = "", caption, mode = "normal", theme, layout }: Props) {
+export function SlideRenderer({
+  text = "",
+  caption,
+  mode = "normal",
+  theme,
+  layout,
+  background,
+  playback = false,
+  animate = false,
+  scale = 1,
+  videoRef,
+  children,
+}: Props) {
   const t = themeById(theme);
   const kind: SlideLayout = layout ?? "content";
-  const showText = mode === "normal" && text.trim() !== "";
+  const visible = mode !== "black";
+  // Mode logo dan hitung mundur juga menampilkan teks (nama gereja, sisa waktu).
+  const textMode = mode === "normal" || mode === "logo" || mode === "countdown";
+  const showText = textMode && text.trim() !== "";
+  const media = visible ? background : null;
+  // Kunci berubah saat teks berganti: elemen dibuat ulang dan animasi pudar diputar.
+  const key = animate ? `${kind}:${text}` : undefined;
 
   return (
     <div
       className={`slide slide--${mode}`}
-      data-theme={mode === "black" ? undefined : t.id}
+      data-theme={visible ? t.id : undefined}
       data-layout={kind}
       data-tone={t.tone}
+      data-media={media ? media.fit ?? "cover" : undefined}
     >
-      {mode !== "black" && (
-        <div className="slide__decor" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
+      {media ? (
+        <MediaLayer media={media} playback={playback} videoRef={videoRef} />
+      ) : (
+        visible && (
+          <div className="slide__decor" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+        )
       )}
       {showText &&
         (kind === "content" ? (
-          <ContentText text={text} caption={caption} charWidth={t.charWidth} />
+          <ContentText key={key} text={text} caption={caption} charWidth={t.charWidth} scale={scale} animate={animate} />
         ) : (
-          <CoverText text={text} charWidth={t.titleCharWidth} width={t.coverWidth} />
+          <CoverText
+            key={key}
+            text={text}
+            charWidth={t.titleCharWidth}
+            width={t.coverWidth}
+            scale={scale}
+            animate={animate}
+          />
         ))}
-      {mode === "normal" && caption && <div className="slide__caption">{caption}</div>}
+      {textMode && caption && <div className="slide__caption">{caption}</div>}
+      {children}
+    </div>
+  );
+}
+
+function MediaLayer({
+  media,
+  playback,
+  videoRef,
+}: {
+  media: LiveMedia;
+  playback: boolean;
+  videoRef?: Ref<HTMLVideoElement>;
+}) {
+  const dim = Math.min(90, Math.max(0, media.dim)) / 100;
+  return (
+    <div className="slide__media" style={{ "--dim": dim } as React.CSSProperties} aria-hidden="true">
+      {media.kind === "video" && playback ? (
+        // key = src: slide berganti dengan latar yang sama tidak memutar ulang video.
+        <video
+          key={media.src}
+          ref={videoRef}
+          src={media.src}
+          poster={media.poster ?? undefined}
+          autoPlay
+          muted={!media.sound}
+          loop={media.loop ?? true}
+          playsInline
+        />
+      ) : media.kind === "video" ? (
+        media.poster && <img src={media.poster} alt="" />
+      ) : (
+        <img src={playback || !media.poster ? media.src : media.poster} alt="" />
+      )}
     </div>
   );
 }

@@ -13,9 +13,11 @@ interface Props {
   onError: (error: unknown) => void;
   /** Dipanggil setelah impor/hapus atau ganti versi, agar butir Alkitab di ibadah diperbarui. */
   onBiblesChanged?: () => void;
+  /** Bertambah = buka dialog impor (dari menu). */
+  importRequest?: number;
 }
 
-export function BiblePanel({ onPreview, onError, onBiblesChanged }: Props) {
+export function BiblePanel({ onPreview, onError, onBiblesChanged, importRequest = 0 }: Props) {
   const [bibles, setBibles] = useState<BibleInfo[]>([]);
   const [bibleId, setBibleId] = useState<number | null>(() => Number(localStorage.getItem(STORAGE_KEY)) || null);
   const [books, setBooks] = useState<BookInfo[]>([]);
@@ -114,6 +116,11 @@ export function BiblePanel({ onPreview, onError, onBiblesChanged }: Props) {
       onError(e);
     }
   };
+
+  useEffect(() => {
+    if (importRequest > 0) void chooseFile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [importRequest]);
 
   const runImport = async () => {
     if (!pendingImport) return;

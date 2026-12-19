@@ -6,9 +6,12 @@ import type { DocParagraph } from "./liturgy";
 import type {
   BibleInfo,
   BookInfo,
+  Countdown,
   LiveMode,
   LiveSlide,
   LiveState,
+  Media,
+  MonitorInfo,
   PassageQuery,
   Service,
   ServiceInput,
@@ -20,6 +23,24 @@ import type {
 } from "./types";
 
 export const LIVE_EVENT = "live://changed";
+export const SETTINGS_EVENT = "settings://changed";
+export const MENU_EVENT = "menu://action";
+export const MEDIA_CONTROL_EVENT = "media://control";
+
+export const DISPLAY_EVENT = "display://changed";
+export const REMOTE_KEY_EVENT = "remote://key";
+
+export type MediaControl = "play" | "pause" | "restart";
+
+/** Keadaan monitor dan jendela proyektor (display.rs). */
+export interface DisplayStatus {
+  monitorCount: number;
+  /** Lebih dari satu monitor: mode Extend. */
+  extended: boolean;
+  outputOpen: boolean;
+  outputFullscreen: boolean;
+  outputMonitor: string | null;
+}
 
 export const api = {
   searchSongs: (query: string) => invoke<SongSummary[]>("songs_search", { query }),
@@ -43,13 +64,75 @@ export const api = {
   readDocx: (path: string) => invoke<DocParagraph[]>("docx_read", { path }),
 
   getLive: () => invoke<LiveState>("live_get"),
-  setLiveSlide: (slide: LiveSlide | null) => invoke<LiveState>("live_set_slide", { slide }),
+  setLiveSlide: (slide: LiveSlide | null, next: LiveSlide | null = null) =>
+    invoke<LiveState>("live_set_slide", { slide, next }),
+  setLiveNext: (next: LiveSlide | null) => invoke<LiveState>("live_set_next", { next }),
   setLiveMode: (mode: LiveMode) => invoke<LiveState>("live_set_mode", { mode }),
+  setLiveMessage: (message: string | null) => invoke<LiveState>("live_set_message", { message }),
+  setLiveCountdown: (countdown: Countdown | null) => invoke<LiveState>("live_set_countdown", { countdown }),
+  mediaControl: (action: MediaControl) => invoke<void>("live_media_control", { action }),
 
+  listMonitors: () => invoke<MonitorInfo[]>("monitors_list"),
   openOutput: () => invoke<void>("output_open"),
   closeOutput: () => invoke<void>("output_close"),
+  openStage: () => invoke<void>("stage_open"),
+  outputWindowed: () => invoke<void>("output_windowed"),
+  outputReposition: () => invoke<void>("output_reposition"),
+  displayStatus: () => invoke<DisplayStatus>("display_status"),
+  remoteKey: (key: string) => invoke<void>("remote_key", { key }),
+
+  listMedia: () => invoke<Media[]>("media_list"),
+  importMedia: (path: string) => invoke<Media>("media_import", { path }),
+  updateMedia: (id: number, name: string, dim: number) => invoke<void>("media_update", { id, name, dim }),
+  setMediaThumb: (id: number, jpeg: Uint8Array) => invoke<void>("media_set_thumb", { id, jpeg: Array.from(jpeg) }),
+  deleteMedia: (id: number) => invoke<void>("media_delete", { id }),
+
+  getSettings: () => invoke<Record<string, string>>("settings_get"),
+  setSetting: (key: string, value: string | null) => invoke<void>("settings_set", { key, value }),
+
+  backupData: (path: string) => invoke<void>("data_backup", { path }),
+  restoreData: (path: string) => invoke<void>("data_restore", { path }),
+  openDataFolder: () => invoke<void>("data_folder_open"),
 };
+
+export function onSettingsChange(handler: () => void): Promise<UnlistenFn> {
+  return listen(SETTINGS_EVENT, () => handler());
+}
+
+export function onMenuAction(handler: (id: string) => void): Promise<UnlistenFn> {
+  return listen<string>(MENU_EVENT, (event) => handler(event.payload));
+}
+
+export function onMediaControl(handler: (action: MediaControl) => void): Promise<UnlistenFn> {
+  return listen<MediaControl>(MEDIA_CONTROL_EVENT, (event) => handler(event.payload));
+}
 
 export function onLiveChange(handler: (state: LiveState) => void): Promise<UnlistenFn> {
   return listen<LiveState>(LIVE_EVENT, (event) => handler(event.payload));
 }
+
+export function onDisplayChange(handler: (status: DisplayStatus) => void): Promise<UnlistenFn> {
+  return listen<DisplayStatus>(DISPLAY_EVENT, (event) => handler(event.payload));
+}
+
+export function onRemoteKey(handler: (key: string) => void): Promise<UnlistenFn> {
+  return listen<string>(REMOTE_KEY_EVENT, (event) => handler(event.payload));
+}
+
+/** Tombol yang diteruskan dari jendela proyektor/panggung ke operator. */
+export const REMOTE_KEYS = new Set([
+  "ArrowRight",
+  "ArrowDown",
+  "PageDown",
+  " ",
+  "ArrowLeft",
+  "ArrowUp",
+  "PageUp",
+  "b",
+  "B",
+  ".",
+  "c",
+  "C",
+  "l",
+  "L",
+]);

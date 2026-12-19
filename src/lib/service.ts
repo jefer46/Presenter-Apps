@@ -3,7 +3,7 @@
 
 import { api } from "./api";
 import { bookDisplayName, normalizeBookName } from "./bibleBooks";
-import { MAX_LYRIC_LINES, bibleDeck, type Deck } from "./deck";
+import { getLyricLines, bibleDeck, type Deck } from "./deck";
 import { buildSlides } from "./lyrics";
 import { parseReferenceInput } from "./reference";
 import { DEFAULT_CLOSING_TEXT, autoCoverText } from "./themes";
@@ -63,9 +63,9 @@ export function serviceItemDeck(item: ServiceItem, bible?: Deck): Deck {
   if (item.kind === "bible") return { ...base, slides: bible?.slides ?? [] };
   if (item.kind === "song") {
     const { lyrics, sequence } = songSource(item);
-    return { ...base, slides: buildSlides(lyrics, sequence, MAX_LYRIC_LINES) };
+    return { ...base, slides: buildSlides(lyrics, sequence, getLyricLines()) };
   }
-  const slides = buildSlides(item.body, null, MAX_LYRIC_LINES);
+  const slides = buildSlides(item.body, null, getLyricLines());
   return {
     ...base,
     slides: slides.map((s, i) => ({
@@ -114,6 +114,7 @@ export function toItemInput(item: ServiceItem): ServiceItemInput {
     body: item.body,
     songId: item.songId,
     sequence: item.sequence,
+    backgroundId: item.backgroundId,
   };
 }
 
@@ -125,6 +126,7 @@ export function toServiceInput(service: Service, items: ServiceItemInput[] = ser
     theme: service.theme,
     coverText: service.coverText,
     closingText: service.closingText,
+    backgroundId: service.backgroundId,
     items,
   };
 }

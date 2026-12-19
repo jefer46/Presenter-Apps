@@ -1,16 +1,21 @@
 //! Perintah yang dipanggil frontend lewat `invoke(...)`.
 
-use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::bible::{self, BibleInfo, BookInfo, PassageQuery, VerseRow};
 use crate::db::{self, Db, Song, SongInput, SongSummary};
 use crate::docx::{self, DocParagraph};
 use crate::ewb;
 use crate::service::{self, Service, ServiceInput, ServiceSummary};
-use crate::error::Result;
-use crate::live::{Live, LiveMode, LiveSlide, LiveState, LIVE_EVENT};
+use crate::error::{Error, Result};
+use crate::live::{Countdown, Live, LiveMode, LiveSlide, LiveState, LIVE_EVENT};
+use crate::media::{self, Media, MediaDir};
+use crate::settings::{self, SETTINGS_EVENT};
 
-pub const OUTPUT_WINDOW: &str = "output";
+use crate::display::{self, OUTPUT_WINDOW};
+
+pub const MEDIA_CONTROL_EVENT: &str = "media://control";
+pub const REMOTE_KEY_EVENT: &str = "remote://key";
 
 fn conn<'a>(db: &'a State<'_, Db>) -> std::sync::MutexGuard<'a, rusqlite::Connection> {
     db.lock()
@@ -132,67 +137,149 @@ pub fn live_get(live: State<'_, Live>) -> LiveState {
     live.lock().clone()
 }
 
+/// Mengubah status Live lalu menyiarkannya ke semua jendela.
+fn update_live(app: &AppHandle, live: &State<'_, Live>, f: impl FnOnce(&mut LiveState)) -> Result<LiveState> {
+    let state = {
+        let mut guard = live.lock();
+        f(&mut guard);
+        guard.clone()
+    };
+    broadcast(app, &state)?;
+    Ok(state)
+}
+
 #[tauri::command]
 pub fn live_set_slide(
     app: AppHandle,
     live: State<'_, Live>,
     slide: Option<LiveSlide>,
+    next: Option<LiveSlide>,
 ) -> Result<LiveState> {
-    let state = {
-        let mut guard = live.lock();
-        guard.show(slide);
-        guard.clone()
-    };
-    broadcast(&app, &state)?;
-    Ok(state)
+    update_live(&app, &live, |s| {
+        s.show(slide);
+        s.next = next;
+    })
+}
+
+/// Memperbarui slide berikutnya (untuk layar panggung) tanpa mengubah proyektor.
+#[tauri::command]
+pub fn live_set_next(app: AppHandle, live: State<'_, Live>, next: Option<LiveSlide>) -> Result<LiveState> {
+    update_live(&app, &live, |s| s.next = next)
 }
 
 #[tauri::command]
 pub fn live_set_mode(app: AppHandle, live: State<'_, Live>, mode: LiveMode) -> Result<LiveState> {
-    let state = {
-        let mut guard = live.lock();
-        guard.mode = mode;
-        guard.clone()
-    };
-    broadcast(&app, &state)?;
-    Ok(state)
+    if mode == LiveMode::Countdown && live.lock().countdown.is_none() {
+        return Err(Error::Invalid("Hitung mundur belum diatur".into()));
+    }
+    update_live(&app, &live, |s| s.mode = mode)
 }
 
-// ---------- Jendela output (proyektor) ----------
+#[tauri::command]
+pub fn live_set_message(app: AppHandle, live: State<'_, Live>, message: Option<String>) -> Result<LiveState> {
+    let message = message.map(|m| m.trim().chars().take(300).collect::<String>()).filter(|m| !m.is_empty());
+    update_live(&app, &live, |s| s.message = message)
+}
 
-/// Membuka jendela output. Bila ada monitor kedua, jendela dibuka layar
-/// penuh di sana; bila tidak, dibuka sebagai jendela biasa untuk uji coba.
-///
+/// Memulai (Some) atau menghentikan (None) hitung mundur di layar.
+#[tauri::command]
+pub fn live_set_countdown(app: AppHandle, live: State<'_, Live>, countdown: Option<Countdown>) -> Result<LiveState> {
+    update_live(&app, &live, |s| {
+        match countdown {
+            Some(_) => s.mode = LiveMode::Countdown,
+            None if s.mode == LiveMode::Countdown => s.mode = LiveMode::Normal,
+            None => {}
+        }
+        s.countdown = countdown;
+    })
+}
+
+/// Kendali video tayangan di proyektor: "play", "pause", atau "restart".
+#[tauri::command]
+pub fn live_media_control(app: AppHandle, action: String) -> Result<()> {
+    if !matches!(action.as_str(), "play" | "pause" | "restart") {
+        return Err(Error::Invalid(format!("Perintah tidak dikenal: {action}")));
+    }
+    app.emit(MEDIA_CONTROL_EVENT, action)?;
+    Ok(())
+}
+
+// ---------- Jendela tampilan (proyektor dan layar panggung) ----------
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MonitorInfo {
+    pub name: String,
+    pub width: u32,
+    pub height: u32,
+    pub x: i32,
+    pub y: i32,
+    pub primary: bool,
+}
+
+#[tauri::command]
+pub fn monitors_list(app: AppHandle) -> Result<Vec<MonitorInfo>> {
+    let primary = app.primary_monitor()?.map(|m| *m.position());
+    Ok(app
+        .available_monitors()?
+        .into_iter()
+        .enumerate()
+        .map(|(i, m)| MonitorInfo {
+            name: m.name().cloned().unwrap_or_else(|| format!("Monitor {}", i + 1)),
+            width: m.size().width,
+            height: m.size().height,
+            x: m.position().x,
+            y: m.position().y,
+            primary: Some(*m.position()) == primary,
+        })
+        .collect())
+}
+
 /// Harus `async`: membuat jendela dari command sinkron bisa deadlock di Windows.
 #[tauri::command]
 pub async fn output_open(app: AppHandle) -> Result<()> {
-    if let Some(window) = app.get_webview_window(OUTPUT_WINDOW) {
-        window.show()?;
-        window.set_focus()?;
-        return Ok(());
+    display::open_output(&app).await
+}
+
+#[tauri::command]
+pub async fn stage_open(app: AppHandle) -> Result<()> {
+    display::open_stage(&app).await
+}
+
+/// Proyektor keluar dari layar penuh (Esc di jendela proyektor pada mode satu layar).
+#[tauri::command]
+pub fn output_windowed(app: AppHandle) -> Result<()> {
+    display::place(&app, OUTPUT_WINDOW, &display::Placement::Windowed)?;
+    if let Some(main) = app.get_webview_window("main") {
+        main.set_focus()?;
     }
+    display::emit_status(&app);
+    Ok(())
+}
 
-    let primary_pos = app.primary_monitor()?.map(|m| *m.position());
-    let secondary = app
-        .available_monitors()?
-        .into_iter()
-        .find(|m| Some(*m.position()) != primary_pos);
+/// Menerapkan ulang pengaturan monitor pada jendela proyektor yang terbuka.
+#[tauri::command]
+pub fn output_reposition(app: AppHandle) -> Result<()> {
+    let s = display::read_settings(&app)?;
+    let placement = display::resolve(&app, &s.output_monitor, s.single_fullscreen)?;
+    display::place(&app, OUTPUT_WINDOW, &placement)?;
+    display::emit_status(&app);
+    Ok(())
+}
 
-    let builder = WebviewWindowBuilder::new(&app, OUTPUT_WINDOW, WebviewUrl::App("index.html".into()))
-        .title("Presenter Gereja — Output");
+#[tauri::command]
+pub fn display_status(app: AppHandle) -> Result<display::DisplayStatus> {
+    display::status(&app)
+}
 
-    let builder = match secondary {
-        Some(monitor) => {
-            let pos = monitor.position().to_logical::<f64>(monitor.scale_factor());
-            builder
-                .position(pos.x, pos.y)
-                .decorations(false)
-                .fullscreen(true)
-        }
-        None => builder.inner_size(960.0, 540.0),
-    };
-
-    builder.build()?;
+/// Tombol yang ditekan di jendela proyektor/panggung diteruskan ke operator,
+/// agar clicker tetap berfungsi walau jendela proyektor yang aktif.
+#[tauri::command]
+pub fn remote_key(app: AppHandle, key: String) -> Result<()> {
+    if key.len() > 20 {
+        return Err(Error::Invalid("Tombol tidak valid".into()));
+    }
+    app.emit_to("main", REMOTE_KEY_EVENT, key)?;
     Ok(())
 }
 
@@ -201,5 +288,94 @@ pub fn output_close(app: AppHandle) -> Result<()> {
     if let Some(window) = app.get_webview_window(OUTPUT_WINDOW) {
         window.close()?;
     }
+    display::emit_status(&app);
+    Ok(())
+}
+
+// ---------- Media ----------
+
+fn media_dir<'a>(dir: &'a State<'_, MediaDir>) -> &'a std::path::Path {
+    &dir.0
+}
+
+#[tauri::command]
+pub fn media_list(db: State<'_, Db>, dir: State<'_, MediaDir>) -> Result<Vec<Media>> {
+    media::list(&conn(&db), media_dir(&dir))
+}
+
+/// Menyalin file ke folder media. Penyalinan dilakukan di luar kunci
+/// database agar video besar tidak membuat layar operator macet.
+#[tauri::command]
+pub async fn media_import(db: State<'_, Db>, dir: State<'_, MediaDir>, path: String) -> Result<Media> {
+    let src = std::path::PathBuf::from(&path);
+    let folder = media_dir(&dir).to_path_buf();
+    let (pending, _kind) = media::begin_import(&conn(&db), &src)?;
+    if let Err(e) = std::fs::copy(&src, folder.join(&pending.file)) {
+        media::abort_import(&conn(&db), &folder, &pending);
+        return Err(e.into());
+    }
+    let guard = conn(&db);
+    media::finish_import(&guard, &pending)?;
+    media::get(&guard, &folder, pending.id)?.ok_or_else(|| Error::Invalid("Media hilang setelah impor".into()))
+}
+
+#[tauri::command]
+pub fn media_update(db: State<'_, Db>, id: i64, name: String, dim: i64) -> Result<()> {
+    media::update(&conn(&db), id, &name, dim)
+}
+
+#[tauri::command]
+pub fn media_set_thumb(db: State<'_, Db>, dir: State<'_, MediaDir>, id: i64, jpeg: Vec<u8>) -> Result<()> {
+    media::set_thumb(&conn(&db), media_dir(&dir), id, &jpeg)
+}
+
+#[tauri::command]
+pub fn media_delete(db: State<'_, Db>, dir: State<'_, MediaDir>, id: i64) -> Result<()> {
+    media::delete(&conn(&db), media_dir(&dir), id)
+}
+
+// ---------- Pengaturan ----------
+
+#[tauri::command]
+pub fn settings_get(db: State<'_, Db>) -> Result<std::collections::HashMap<String, String>> {
+    settings::all(&conn(&db))
+}
+
+#[tauri::command]
+pub fn settings_set(app: AppHandle, db: State<'_, Db>, key: String, value: Option<String>) -> Result<()> {
+    settings::set(&conn(&db), &key, value.as_deref())?;
+    app.emit(SETTINGS_EVENT, ())?;
+    Ok(())
+}
+
+// ---------- Data: cadangan dan pemulihan ----------
+
+#[tauri::command]
+pub async fn data_backup(db: State<'_, Db>, path: String) -> Result<()> {
+    db::backup(&conn(&db), std::path::Path::new(&path))
+}
+
+#[tauri::command]
+pub async fn data_restore(app: AppHandle, db: State<'_, Db>, path: String) -> Result<()> {
+    {
+        let mut guard = conn(&db);
+        db::restore(&mut guard, std::path::Path::new(&path))?;
+        media::cleanup_pending(&guard)?;
+    }
+    app.emit(SETTINGS_EVENT, ())?;
+    Ok(())
+}
+
+/// Membuka folder data aplikasi (database dan media) di pengelola file.
+#[tauri::command]
+pub fn data_folder_open(app: AppHandle) -> Result<()> {
+    let dir = app.path().app_data_dir()?;
+    #[cfg(target_os = "windows")]
+    let program = "explorer";
+    #[cfg(target_os = "macos")]
+    let program = "open";
+    #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+    let program = "xdg-open";
+    std::process::Command::new(program).arg(&dir).spawn()?;
     Ok(())
 }

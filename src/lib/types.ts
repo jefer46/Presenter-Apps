@@ -24,7 +24,7 @@ export interface SongInput {
   sequence?: string | null;
 }
 
-export type LiveMode = "normal" | "black" | "clear";
+export type LiveMode = "normal" | "black" | "clear" | "logo" | "countdown";
 
 export interface LiveSlide {
   text: string;
@@ -35,6 +35,52 @@ export interface LiveSlide {
   /** Id tema tampilan (lihat themes.ts). */
   theme?: string | null;
   layout?: SlideLayout | null;
+  /** Foto/video latar; tanpa nilai = latar tema. */
+  background?: LiveMedia | null;
+}
+
+/** Foto/video yang tampil di layar (sama dengan struct Rust LiveMedia). */
+export interface LiveMedia {
+  kind: MediaKind;
+  /** URL hasil convertFileSrc. */
+  src: string;
+  poster?: string | null;
+  /** Penggelapan dalam persen (0–90). */
+  dim: number;
+  fit?: "cover" | "contain" | null;
+  /** Diputar dengan suara (tayangan video), bukan latar bisu. */
+  sound?: boolean;
+  loop?: boolean;
+}
+
+export interface Countdown {
+  /** Waktu target, milidetik sejak epoch. */
+  until: number;
+  title: string;
+  theme?: string | null;
+  background?: LiveMedia | null;
+}
+
+export type MediaKind = "image" | "video";
+
+export interface Media {
+  id: number;
+  kind: MediaKind;
+  name: string;
+  /** Path absolut di komputer. */
+  path: string;
+  thumbPath: string | null;
+  dim: number;
+  missing: boolean;
+}
+
+export interface MonitorInfo {
+  name: string;
+  width: number;
+  height: number;
+  x: number;
+  y: number;
+  primary: boolean;
 }
 
 /** Bagian template: sampul, isi, atau penutup. */
@@ -73,6 +119,10 @@ export interface PassageQuery {
 export interface LiveState {
   mode: LiveMode;
   slide: LiveSlide | null;
+  /** Slide berikutnya, untuk layar panggung. */
+  next?: LiveSlide | null;
+  message?: string | null;
+  countdown?: Countdown | null;
 }
 
 export type ServiceItemKind = "song" | "text" | "bible";
@@ -85,6 +135,8 @@ export interface ServiceItem {
   body: string;
   songId: number | null;
   sequence: string | null;
+  /** Foto/video latar khusus butir; null = ikut latar ibadah. */
+  backgroundId: number | null;
   song: Song | null;
 }
 
@@ -98,6 +150,8 @@ export interface Service {
   coverText: string | null;
   /** Teks slide penutup; null = teks bawaan. */
   closingText: string | null;
+  /** Foto/video latar seluruh ibadah; null = latar tema. */
+  backgroundId: number | null;
   items: ServiceItem[];
 }
 
@@ -116,6 +170,7 @@ export interface ServiceItemInput {
   body: string;
   songId?: number | null;
   sequence?: string | null;
+  backgroundId?: number | null;
 }
 
 export interface ServiceInput {
@@ -125,5 +180,6 @@ export interface ServiceInput {
   theme?: string | null;
   coverText?: string | null;
   closingText?: string | null;
+  backgroundId?: number | null;
   items: ServiceItemInput[];
 }
