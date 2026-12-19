@@ -20,6 +20,8 @@ pub const KEYS: &[&str] = &[
     "transition",     // "fade" atau "none"
     "lyric_lines",    // baris lirik per slide: 2–8
     "default_theme",  // id tema bawaan
+    "ui_theme",       // tampilan aplikasi operator: "dark" (bawaan), "light", atau "system"
+    "ui_language",    // bahasa antarmuka: "id" (bawaan) atau "en"
 ];
 
 pub fn all(conn: &Connection) -> Result<HashMap<String, String>> {

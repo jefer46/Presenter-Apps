@@ -151,7 +151,7 @@ pub async fn open(app: &AppHandle, label: &str, title: &str, placement: Placemen
 pub async fn open_output(app: &AppHandle) -> Result<()> {
     let s = read_settings(app)?;
     let placement = resolve(app, &s.output_monitor, s.single_fullscreen)?;
-    open(app, OUTPUT_WINDOW, "Presenter Gereja — Proyektor", placement).await
+    open(app, OUTPUT_WINDOW, "RISEN — Proyektor", placement).await
 }
 
 pub async fn open_stage(app: &AppHandle) -> Result<()> {
@@ -164,7 +164,7 @@ pub async fn open_stage(app: &AppHandle) -> Result<()> {
             .find(|m| m.name().map(String::as_str) == Some(name))
             .map_or(Placement::Windowed, Placement::Fullscreen),
     };
-    open(app, STAGE_WINDOW, "Presenter Gereja — Layar Panggung", placement).await
+    open(app, STAGE_WINDOW, "RISEN — Layar Panggung", placement).await
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -222,7 +222,7 @@ async fn on_monitors_changed(app: &AppHandle) -> Result<()> {
         place(app, OUTPUT_WINDOW, &placement)?;
     } else if s.autostart && s.output_monitor != "window" && secondary(app)?.is_some() {
         // Mode Extend terdeteksi: proyektor langsung tampil di monitor kedua.
-        open(app, OUTPUT_WINDOW, "Presenter Gereja — Proyektor", placement).await?;
+        open(app, OUTPUT_WINDOW, "RISEN — Proyektor", placement).await?;
     }
     emit_status(app);
     Ok(())

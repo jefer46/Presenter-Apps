@@ -21,6 +21,9 @@ export interface Settings {
   /** Baris lirik per slide. */
   lyricLines: number;
   defaultTheme: string;
+  /** Tampilan aplikasi operator (bukan tema slide). */
+  uiTheme: "dark" | "light" | "system";
+  uiLanguage: "id" | "en";
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -34,6 +37,8 @@ export const DEFAULT_SETTINGS: Settings = {
   transition: "fade",
   lyricLines: 4,
   defaultTheme: DEFAULT_THEME_ID,
+  uiTheme: "dark",
+  uiLanguage: "id",
 };
 
 function clamp(value: number, min: number, max: number, fallback: number): number {
@@ -59,6 +64,8 @@ export function parseSettings(raw: Record<string, string>): Settings {
     lyricLines: Math.round(clamp(Number(raw.lyric_lines ?? d.lyricLines), 2, 8, d.lyricLines)),
     // Versi sebelumnya menyimpan tema bawaan di localStorage.
     defaultTheme: themeById(raw.default_theme ?? legacyTheme()).id,
+    uiTheme: raw.ui_theme === "light" || raw.ui_theme === "system" ? raw.ui_theme : "dark",
+    uiLanguage: raw.ui_language === "en" ? "en" : "id",
   };
 }
 
@@ -73,6 +80,8 @@ const KEY_OF: Record<keyof Settings, string> = {
   transition: "transition",
   lyricLines: "lyric_lines",
   defaultTheme: "default_theme",
+  uiTheme: "ui_theme",
+  uiLanguage: "ui_language",
 };
 
 export function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void> {

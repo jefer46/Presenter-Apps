@@ -137,6 +137,24 @@ export function SettingsDialog({ settings, media, onError, onClose }: Props) {
       </section>
 
       <section className="settings__section">
+        <h3>Tampilan aplikasi</h3>
+        <div className="settings__grid">
+          <label className="field">
+            Tema aplikasi
+            <select
+              value={settings.uiTheme}
+              onChange={(e) => void save("uiTheme", e.target.value as Settings["uiTheme"])}
+            >
+              <option value="dark">Gelap</option>
+              <option value="light">Terang</option>
+              <option value="system">Ikuti Windows</option>
+            </select>
+            <span className="hint">Hanya layar operator; tampilan proyektor mengikuti tema slide.</span>
+          </label>
+        </div>
+      </section>
+
+      <section className="settings__section">
         <h3>Teks dan slide</h3>
         <div className="settings__grid settings__grid--3">
           <label className="field">

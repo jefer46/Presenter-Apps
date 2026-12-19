@@ -222,12 +222,12 @@ pub fn restore(conn: &mut Connection, src: &Path) -> Result<()> {
             .map_err(|_| Error::Invalid("File cadangan tidak bisa dibuka".into()))?;
         let version: i64 = check
             .pragma_query_value(None, "user_version", |r| r.get(0))
-            .map_err(|_| Error::Invalid("Bukan file cadangan Presenter Gereja".into()))?;
+            .map_err(|_| Error::Invalid("Bukan file cadangan RISEN".into()))?;
         let has_songs: bool = check
             .query_row("SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'songs')", [], |r| r.get(0))
             .unwrap_or(false);
         if !has_songs || version < 1 {
-            return Err(Error::Invalid("Bukan file cadangan Presenter Gereja".into()));
+            return Err(Error::Invalid("Bukan file cadangan RISEN".into()));
         }
         if version as usize > MIGRATIONS.len() {
             return Err(Error::Invalid("File cadangan dibuat oleh versi aplikasi yang lebih baru".into()));

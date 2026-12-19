@@ -76,7 +76,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item("help.guide", "Panduan Singkat", None)?)
         .item(&item("help.shortcuts", "Pintasan Keyboard", Some("F1"))?)
         .separator()
-        .item(&item("help.about", "Tentang Presenter Gereja", None)?)
+        .item(&item("help.about", "Tentang RISEN Worship Presenter", None)?)
         .build()?;
 
     MenuBuilder::new(app)

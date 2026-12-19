@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Presenter Gereja",
+  "productName": "RISEN Worship Presenter",
   "version": "0.1.0",
   "identifier": "app.presenter.gereja",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Presenter Gereja — Operator",
+        "title": "RISEN Worship Presenter — Operator",
         "width": 1280,
         "height": 800,
         "minWidth": 1024,

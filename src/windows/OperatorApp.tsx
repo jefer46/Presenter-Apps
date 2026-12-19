@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
+import { RisenMark, Splash } from "../components/Brand";
 import { open as openDialog, save as saveDialog, ask } from "@tauri-apps/plugin-dialog";
 import {
   api,
@@ -109,6 +110,23 @@ function buildServiceDecks(
     })),
     { ...closingDeck(service), background: serviceBackground },
   ];
+}
+
+/** Terapkan tampilan gelap/terang ke dokumen; "system" mengikuti Windows. */
+function useUiTheme(choice: "dark" | "light" | "system"): "dark" | "light" {
+  const query = "(prefers-color-scheme: light)";
+  const [systemLight, setSystemLight] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const onChange = () => setSystemLight(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  const resolved = choice === "system" ? (systemLight ? "light" : "dark") : choice;
+  useEffect(() => {
+    document.documentElement.dataset.ui = resolved;
+  }, [resolved]);
+  return resolved;
 }
 
 function liveSlideOf(deck: Deck, index: number, theme: string): LiveSlide | null {
@@ -695,8 +713,8 @@ export function OperatorApp() {
     const today = new Date().toISOString().slice(0, 10);
     const path = await saveDialog({
       title: "Simpan cadangan data",
-      defaultPath: `presenter-gereja-cadangan-${today}.db`,
-      filters: [{ name: "Cadangan Presenter Gereja", extensions: ["db"] }],
+      defaultPath: `risen-cadangan-${today}.db`,
+      filters: [{ name: "Cadangan RISEN", extensions: ["db"] }],
     });
     if (!path) return;
     await api.backupData(path);
@@ -707,7 +725,7 @@ export function OperatorApp() {
     const path = await openDialog({
       title: "Pilih file cadangan",
       multiple: false,
-      filters: [{ name: "Cadangan Presenter Gereja", extensions: ["db"] }],
+      filters: [{ name: "Cadangan RISEN", extensions: ["db"] }],
     });
     if (typeof path !== "string") return;
     const ok = await ask(
@@ -816,6 +834,7 @@ export function OperatorApp() {
     api.setLiveNext(nextLive).catch(report);
   }, [nextLive, report]);
 
+  const uiDark = useUiTheme(settings.uiTheme) === "dark";
   const liveVideo = live.slide?.background?.kind === "video" && live.slide.background.sound;
   const displayLabel = !display
     ? "Memeriksa layar…"
@@ -827,11 +846,11 @@ export function OperatorApp() {
     <div className="operator">
       <header className="topbar">
         <div className="brand">
-          <span className="brand__mark" aria-hidden="true">
-            ✝
-          </span>
+          <RisenMark size={34} />
           <div className="brand__text">
-            <h1>Presenter Gereja</h1>
+            <h1 className="brand__name">
+              RISEN <small>Worship Presenter</small>
+            </h1>
             <span className="topbar__service">{service ? service.title : "Belum ada ibadah dibuka"}</span>
           </div>
         </div>
@@ -846,6 +865,15 @@ export function OperatorApp() {
         </button>
         <button type="button" className="ghost icon-only" onClick={() => setSettingsOpen(true)} title="Pengaturan (Ctrl+,)" aria-label="Pengaturan">
           <Icon name="settings" />
+        </button>
+        <button
+          type="button"
+          className="ghost icon-only"
+          onClick={() => void saveSetting("uiTheme", uiDark ? "light" : "dark").catch(report)}
+          title={uiDark ? "Ganti ke tampilan terang" : "Ganti ke tampilan gelap"}
+          aria-label="Ganti tampilan gelap/terang"
+        >
+          <Icon name={uiDark ? "sun" : "moon"} />
         </button>
         <button type="button" className="ghost" onClick={() => setPickingTheme(true)} title="Tema, latar, sampul & penutup (Ctrl+T)">
           <Icon name="theme" /> {themeById(service ? serviceTheme : defaultTheme).name}
@@ -1211,6 +1239,7 @@ export function OperatorApp() {
         />
       )}
       {help && <HelpDialog initial={help} onClose={() => setHelp(null)} />}
+      <Splash />
     </div>
   );
 }

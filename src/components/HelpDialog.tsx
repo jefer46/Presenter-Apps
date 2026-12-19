@@ -86,7 +86,7 @@ export function HelpDialog({ initial, onClose }: { initial: HelpTab; onClose: ()
       {tab === "about" && (
         <div className="about">
           <p>
-            <strong>Presenter Gereja</strong> versi 0.1.0. Aplikasi presenter ibadah yang ringan dan berjalan tanpa
+            <strong>RISEN Worship Presenter</strong> versi 0.1.0. Aplikasi presenter ibadah yang ringan dan berjalan tanpa
             internet.
           </p>
           <p className="muted">

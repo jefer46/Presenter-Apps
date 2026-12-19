@@ -1316,16 +1316,17 @@ button.link:hover {
    ========================================================================== */
 
 :root {
-  --bg: #0d1017;
-  --panel: #151a24;
+  --bg: #0b0d14;
+  --panel: #141823;
   --panel-2: #1d2431;
   --panel-3: #262f3f;
   --border: #283142;
   --border-soft: #1f2735;
   --text: #eef1f7;
   --muted: #8d97ab;
-  --accent: #f5c451;
-  --accent-2: #7c9cff;
+  --accent: #ffb020;
+  --accent-2: #7b73ff;
+  --brand: #4338ca;
   --live: #ff4d5a;
   --ok: #3ecf8e;
   --danger: #ff5c66;
@@ -1775,4 +1776,261 @@ h3 {
 }
 .item-row__actions button:hover:not(:disabled) {
   background: var(--panel-2);
+}
+
+/* ==========================================================================
+   Merek RISEN & layar pembuka (dari desain "Animasi Logo layar pembuka")
+   ========================================================================== */
+
+.rz {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  font-family: "Outfit", sans-serif;
+  color: #fff;
+  --rz-dur: 4.4s;
+}
+.rz * {
+  transform-box: fill-box;
+}
+.rz__word {
+  margin: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  font-size: 128px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+.rz__cross {
+  width: 70px;
+  height: 152px;
+  margin-bottom: 6px;
+  overflow: visible;
+}
+.rz__tagline {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: #9aa3b8;
+}
+.rz--animate .rz-glow {
+  transform-origin: center;
+  animation: rzGlow var(--rz-dur) ease-out both;
+}
+.rz--animate .rz-v {
+  transform-origin: center bottom;
+  animation: rzV var(--rz-dur) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rz--animate .rz-h {
+  transform-origin: center;
+  animation: rzH var(--rz-dur) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rz--animate .rz-r {
+  animation: rzR var(--rz-dur) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rz--animate .rz-s {
+  animation: rzS var(--rz-dur) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rz--animate .rz-t {
+  animation: rzT var(--rz-dur) ease-out both;
+}
+/* Sama dengan desain, tetapi diputar sekali dan berhenti di keadaan akhir. */
+@keyframes rzGlow {
+  0%, 5% { opacity: 0; transform: scale(0.2); }
+  22% { opacity: 0.8; transform: scale(1.7); }
+  34%, 100% { opacity: 0.35; transform: scale(1); }
+}
+@keyframes rzV {
+  0%, 8% { transform: scaleY(0); }
+  25%, 100% { transform: scaleY(1); }
+}
+@keyframes rzH {
+  0%, 22% { transform: scaleX(0); }
+  34%, 100% { transform: scaleX(1); }
+}
+@keyframes rzR {
+  0%, 32% { opacity: 0; transform: translateX(48px); }
+  46%, 100% { opacity: 1; transform: none; }
+}
+@keyframes rzS {
+  0%, 32% { opacity: 0; transform: translateX(-48px); }
+  46%, 100% { opacity: 1; transform: none; }
+}
+@keyframes rzT {
+  0%, 46% { opacity: 0; transform: translateY(14px); }
+  58%, 100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rz--animate *,
+  .rz--animate .rz-r,
+  .rz--animate .rz-s,
+  .rz--animate .rz-t {
+    animation: none;
+  }
+}
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: #0b0d14;
+  cursor: pointer;
+  transition: opacity 0.45s ease;
+}
+.splash.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 900px) {
+  .splash .rz__word { font-size: 88px; }
+  .splash .rz__cross { width: 48px; height: 104px; }
+}
+
+/* Merek kecil di bilah atas */
+.brand__name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-family: "Outfit", sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.brand__name small {
+  font-family: "Inter", sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.risen-mark {
+  flex: none;
+  border-radius: 9px;
+  box-shadow: 0 4px 14px rgb(67 56 202 / 0.4);
+}
+
+/* ==========================================================================
+   Tampilan terang (Pengaturan → Tampilan aplikasi, atau tombol matahari/bulan)
+   ========================================================================== */
+
+:root[data-ui="light"] {
+  color-scheme: light;
+  --bg: #f3f4f9;
+  --panel: #ffffff;
+  --panel-2: #f1f3f9;
+  --panel-3: #e5e8f2;
+  --border: #d5dae7;
+  --border-soft: #e3e6ef;
+  --text: #151927;
+  --muted: #5d6680;
+  --accent: #c27c00;
+  --accent-2: #4338ca;
+  --live: #e0313e;
+  --ok: #12945f;
+  --danger: #d92d3a;
+  --shadow: 0 1px 2px rgb(20 24 40 / 0.06), 0 6px 18px rgb(20 24 40 / 0.06);
+}
+:root[data-ui="light"] .topbar {
+  background: linear-gradient(180deg, #ffffff, #f8f9fc);
+}
+:root[data-ui="light"] .screen-controls,
+:root[data-ui="light"] .tabs {
+  background: #eceff6;
+}
+:root[data-ui="light"] .screen-controls .mode {
+  color: #39405a;
+}
+:root[data-ui="light"] .screen-controls .mode:hover:not(:disabled),
+:root[data-ui="light"] .tabs button[aria-selected="true"] {
+  background: #ffffff;
+}
+:root[data-ui="light"] .mode--logo.is-active {
+  background: linear-gradient(180deg, #5b51e0, #4338ca);
+  border-color: #4338ca;
+  color: #fff;
+}
+:root[data-ui="light"] input,
+:root[data-ui="light"] textarea,
+:root[data-ui="light"] select {
+  background: #ffffff;
+}
+:root[data-ui="light"] button:hover:not(:disabled) {
+  border-color: #b9c0d3;
+}
+:root[data-ui="light"] button.ghost:hover:not(:disabled) {
+  background: var(--panel-3);
+}
+:root[data-ui="light"] kbd {
+  border-color: rgb(20 24 40 / 0.18);
+  background: rgb(20 24 40 / 0.04);
+}
+:root[data-ui="light"] .error-bar {
+  background: #fdecee;
+  border-color: #f3b7bd;
+  color: #8f1a24;
+}
+:root[data-ui="light"] .notice-bar {
+  background: #e8f7f0;
+  border-color: #a8dfc6;
+  color: #0c5c3b;
+}
+:root[data-ui="light"] .chip.display-chip {
+  color: #8a5a00;
+  border-color: #f0d08a;
+  background: #fff7e3;
+}
+:root[data-ui="light"] .chip.display-chip.is-ok {
+  color: #0c6e45;
+  border-color: #a8dfc6;
+  background: #e8f7f0;
+}
+:root[data-ui="light"] .display-status {
+  border-color: #f0d08a;
+  background: #fff7e3;
+}
+:root[data-ui="light"] .display-status--ok {
+  border-color: #a8dfc6;
+  background: #e8f7f0;
+}
+:root[data-ui="light"] button.danger,
+:root[data-ui="light"] .error {
+  color: var(--danger);
+}
+:root[data-ui="light"] .live-tools button.is-active {
+  color: var(--live);
+  background: #fdecee;
+}
+:root[data-ui="light"] .song-item.is-selected,
+:root[data-ui="light"] .item-row.is-selected,
+:root[data-ui="light"] .media-row.is-selected {
+  background: rgb(67 56 202 / 0.07);
+  border-color: rgb(67 56 202 / 0.45);
+}
+:root[data-ui="light"] .slide-card {
+  background: var(--panel-2);
+}
+:root[data-ui="light"] .modal-backdrop {
+  background: rgb(20 24 40 / 0.35);
+}
+:root[data-ui="light"] .modal {
+  box-shadow: 0 24px 64px rgb(20 24 40 / 0.25);
+}
+:root[data-ui="light"] * {
+  scrollbar-color: #c3c9d8 transparent;
+}
+:root[data-ui="light"] .badge--song { color: #1c5d91; border-color: #9cc4e4; background: #eef6fd; }
+:root[data-ui="light"] .badge--bible { color: #5b3bb5; border-color: #c7b6ef; background: #f4f0fd; }
+:root[data-ui="light"] .badge--text { color: #8a5a00; border-color: #ecd29a; background: #fff7e3; }
+:root[data-ui="light"] .badge--special { color: #0c6e45; border-color: #a8dfc6; background: #e8f7f0; }
+
+body.splash-on .operator > :not(.splash) {
+  visibility: hidden;
 }
