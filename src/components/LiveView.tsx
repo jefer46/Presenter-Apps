@@ -14,6 +14,8 @@ interface Props {
   /** Jendela proyektor: putar video dan animasi. */
   playback?: boolean;
   animate?: boolean;
+  /** Salinan diam untuk transisi keluar. */
+  still?: boolean;
   scale?: number;
   videoRef?: Ref<HTMLVideoElement>;
 }
@@ -37,7 +39,7 @@ function messageDuration(message: string): string {
 }
 
 /** Menampilkan status Live apa adanya: dipakai proyektor dan panel Live operator. */
-export function LiveView({ state, logo, churchName, theme, playback, animate, scale, videoRef }: Props) {
+export function LiveView({ state, logo, churchName, theme, playback, still, animate, scale, videoRef }: Props) {
   const { mode, slide, message, countdown } = state;
   const now = useNow(mode === "countdown");
 
@@ -51,7 +53,7 @@ export function LiveView({ state, logo, churchName, theme, playback, animate, sc
       </div>
     ) : null;
 
-  const common = { playback, animate, scale, videoRef };
+  const common = { playback, still, animate, scale, videoRef };
 
   if (mode === "logo") {
     if (logo && !logo.missing) {

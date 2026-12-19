@@ -18,6 +18,8 @@ interface Props {
    * pratinjau, video diwakili gambar kecilnya agar ringan.
    */
   playback?: boolean;
+  /** Salinan diam (adegan yang sedang ditransisikan keluar): foto tajam, video diwakili gambarnya. */
+  still?: boolean;
   /** Teks muncul dengan efek pudar saat berganti (proyektor). */
   animate?: boolean;
   /** Pengali ukuran teks maksimum (pengaturan). */
@@ -151,6 +153,7 @@ export function SlideRenderer({
   layout,
   background,
   playback = false,
+  still = false,
   animate = false,
   scale = 1,
   videoRef,
@@ -177,7 +180,7 @@ export function SlideRenderer({
       data-media={media ? media.fit ?? "cover" : undefined}
     >
       {media ? (
-        <MediaLayer media={media} playback={playback} videoRef={videoRef} />
+        <MediaLayer media={media} playback={playback && !still} sharp={playback || still} videoRef={videoRef} />
       ) : (
         visible && (
           <div className="slide__decor" aria-hidden="true">
@@ -223,10 +226,13 @@ export function SlideRenderer({
 function MediaLayer({
   media,
   playback,
+  sharp,
   videoRef,
 }: {
   media: LiveMedia;
   playback: boolean;
+  /** Foto memakai berkas aslinya, bukan gambar kecil. */
+  sharp: boolean;
   videoRef?: Ref<HTMLVideoElement>;
 }) {
   const dim = Math.min(90, Math.max(0, media.dim)) / 100;
@@ -247,7 +253,7 @@ function MediaLayer({
       ) : media.kind === "video" ? (
         media.poster && <img src={media.poster} alt="" />
       ) : (
-        <img src={playback || !media.poster ? media.src : media.poster} alt="" />
+        <img src={sharp || !media.poster ? media.src : media.poster} alt="" />
       )}
     </div>
   );

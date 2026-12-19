@@ -47,6 +47,7 @@ import { MediaPanel } from "../components/MediaPanel";
 import { MediaPreview } from "../components/MediaPreview";
 import { MessageDialog } from "../components/MessageDialog";
 import { SettingsDialog } from "../components/SettingsDialog";
+import { TransitionDialog } from "../components/TransitionDialog";
 import { ServiceItemEditor } from "../components/ServiceItemEditor";
 import { ServicePanel } from "../components/ServicePanel";
 import { SlideGrid } from "../components/SlideGrid";
@@ -179,6 +180,7 @@ export function OperatorApp() {
 
   // ---- Dialog dan permintaan dari menu
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [transitionsOpen, setTransitionsOpen] = useState(false);
   const [countdownOpen, setCountdownOpen] = useState(false);
   const [messageOpen, setMessageOpen] = useState(false);
   const [help, setHelp] = useState<HelpTab | null>(null);
@@ -387,6 +389,7 @@ export function OperatorApp() {
     importingBook ||
     pickingTheme ||
     settingsOpen ||
+    transitionsOpen ||
     countdownOpen ||
     messageOpen ||
     help !== null;
@@ -813,6 +816,9 @@ export function OperatorApp() {
       case "tools.settings":
         setSettingsOpen(true);
         break;
+      case "view.transition":
+        setTransitionsOpen(true);
+        break;
       case "help.guide":
         setHelp("guide");
         break;
@@ -1235,7 +1241,19 @@ export function OperatorApp() {
         />
       )}
       {settingsOpen && (
-        <SettingsDialog settings={settings} media={media} onError={report} onClose={() => setSettingsOpen(false)} />
+        <SettingsDialog
+          settings={settings}
+          media={media}
+          onError={report}
+          onClose={() => setSettingsOpen(false)}
+          onTransitions={() => {
+            setSettingsOpen(false);
+            setTransitionsOpen(true);
+          }}
+        />
+      )}
+      {transitionsOpen && (
+        <TransitionDialog settings={settings} onError={report} onClose={() => setTransitionsOpen(false)} />
       )}
       {countdownOpen && (
         <CountdownDialog

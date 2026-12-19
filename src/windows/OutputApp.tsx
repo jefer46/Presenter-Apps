@@ -3,6 +3,8 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { REMOTE_KEYS, api, onLiveChange, onMediaControl, onSettingsChange } from "../lib/api";
 import { useSettings } from "../lib/settings";
 import type { LiveState, Media } from "../lib/types";
+import { SceneTransition } from "../components/SceneTransition";
+import { liveSceneKey } from "../lib/transitions";
 import { LiveView } from "../components/LiveView";
 
 /** Logo dari pengaturan, dimuat ulang bila pengaturan atau media berubah. */
@@ -103,15 +105,27 @@ export function OutputApp() {
 
   return (
     <main className="output-stage" onDoubleClick={() => void toggleFullscreen().catch(console.error)}>
-      <LiveView
-        state={live}
-        logo={logo}
-        churchName={settings.churchName}
-        theme={settings.defaultTheme}
-        playback
-        animate={settings.transition === "fade"}
-        scale={settings.textScale}
-        videoRef={videoRef}
+      <SceneTransition
+        className="scene--output"
+        scene={live}
+        sceneKey={liveSceneKey(live, settings.defaultTheme)}
+        textEffect={settings.transition}
+        textMs={settings.transitionMs}
+        sceneEffect={settings.sceneTransition}
+        sceneMs={settings.sceneTransitionMs}
+        render={(state, leaving) => (
+          <LiveView
+            state={leaving ? { ...state, message: null } : state}
+            logo={logo}
+            churchName={settings.churchName}
+            theme={settings.defaultTheme}
+            playback
+            still={leaving}
+            animate={!leaving && settings.transition !== "none"}
+            scale={settings.textScale}
+            videoRef={leaving ? undefined : videoRef}
+          />
+        )}
       />
     </main>
   );

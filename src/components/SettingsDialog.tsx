@@ -9,13 +9,14 @@ interface Props {
   media: Media[];
   onError: (e: unknown) => void;
   onClose: () => void;
+  onTransitions: () => void;
 }
 
 function monitorLabel(m: MonitorInfo, i: number): string {
   return `Monitor ${i + 1}${m.primary ? " (utama)" : ""} — ${m.width}×${m.height}`;
 }
 
-export function SettingsDialog({ settings, media, onError, onClose }: Props) {
+export function SettingsDialog({ settings, media, onError, onClose, onTransitions }: Props) {
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const [status, setStatus] = useState<DisplayStatus | null>(null);
   const [churchName, setChurchName] = useState(settings.churchName);
@@ -179,16 +180,13 @@ export function SettingsDialog({ settings, media, onError, onClose }: Props) {
               ))}
             </select>
           </label>
-          <label className="field">
-            Transisi slide
-            <select
-              value={settings.transition}
-              onChange={(e) => void save("transition", e.target.value === "none" ? "none" : "fade")}
-            >
-              <option value="fade">Pudar halus</option>
-              <option value="none">Langsung</option>
-            </select>
-          </label>
+          <div className="field">
+            Transisi
+            <button type="button" onClick={onTransitions}>
+              Atur transisi…
+            </button>
+            <small>Efek teks, efek ganti latar/mode, dan durasinya.</small>
+          </div>
         </div>
         <label className="checkbox">
           <input

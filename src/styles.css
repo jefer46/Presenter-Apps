@@ -689,7 +689,8 @@ button.link:hover {
   gap: 2px;
   padding-right: 4px;
 }
-.item-row:hover .item-row__actions,
+/* Hanya di butir terpilih: tombol yang muncul saat kursor lewat bisa
+   terklik tanpa sengaja ketika operator memilih butir lain. */
 .item-row.is-selected .item-row__actions {
   display: flex;
 }
@@ -940,17 +941,172 @@ button.link:hover {
 /* ---------- Transisi ---------- */
 
 .slide__fade {
-  animation: slide-fade 0.35s ease-out;
+  animation: tx-fade var(--tx-ms, 0.35s) ease-out backwards;
 }
-@keyframes slide-fade {
+.scene[data-tx="none"] .slide__fade {
+  animation: none;
+}
+.scene[data-tx="rise"] .slide__fade {
+  animation-name: tx-rise;
+}
+.scene[data-tx="drop"] .slide__fade {
+  animation-name: tx-drop;
+}
+.scene[data-tx="zoom"] .slide__fade {
+  animation-name: tx-zoom;
+}
+.scene[data-tx="blur"] .slide__fade {
+  animation-name: tx-blur;
+}
+.scene[data-tx="slide"] .slide__fade {
+  animation-name: tx-slide;
+}
+.scene[data-tx="wipe"] .slide__fade {
+  animation-name: tx-wipe;
+  animation-timing-function: ease-in-out;
+}
+/* Judul lagu ikut muncul bersama teks (hanya adegan aktif, bukan salinan keluar). */
+.scene:not([data-tx="none"]) > .slide .slide__song {
+  animation: tx-fade var(--tx-ms, 0.35s) ease-out backwards;
+}
+@keyframes tx-fade {
   from {
     opacity: 0;
     transform: translateY(0.8cqh);
   }
-  to {
-    opacity: 1;
-    transform: none;
+}
+@keyframes tx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(7cqh);
   }
+}
+@keyframes tx-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-7cqh);
+  }
+}
+@keyframes tx-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+@keyframes tx-blur {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+  }
+}
+@keyframes tx-slide {
+  from {
+    opacity: 0;
+    transform: translateX(10cqw);
+  }
+}
+@keyframes tx-wipe {
+  from {
+    clip-path: inset(-20% 100% -20% -20%);
+  }
+  to {
+    clip-path: inset(-20% -20% -20% -20%);
+  }
+}
+
+/* Pergantian adegan: salinan adegan lama di atas yang baru, lalu keluar. */
+.scene {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.scene > .slide,
+.scene__leaving > .slide {
+  width: 100%;
+}
+.scene__leaving {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  animation: scene-fade var(--scene-ms, 0.6s) ease-in-out forwards;
+}
+.scene[data-scene="dip"] .scene__leaving {
+  animation-name: scene-dip;
+  animation-timing-function: linear;
+}
+.scene[data-scene="dip"] .scene__leaving::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: #000;
+  animation: scene-dip-black var(--scene-ms, 0.6s) linear forwards;
+}
+.scene[data-scene="zoom"] .scene__leaving {
+  animation-name: scene-zoom;
+}
+.scene[data-scene="slide"] .scene__leaving {
+  animation-name: scene-slide;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+.scene[data-scene="up"] .scene__leaving {
+  animation-name: scene-up;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+.scene[data-scene="blur"] .scene__leaving {
+  animation-name: scene-blur;
+}
+@keyframes scene-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes scene-dip {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes scene-dip-black {
+  0% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes scene-zoom {
+  to {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+@keyframes scene-slide {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes scene-up {
+  to {
+    transform: translateY(-100%);
+  }
+}
+@keyframes scene-blur {
+  to {
+    opacity: 0;
+    filter: blur(24px);
+  }
+}
+.output-stage .scene--output {
+  width: min(100vw, calc(100vh * 16 / 9));
+}
+.output-stage .scene .slide {
+  width: 100%;
 }
 
 /* ---------- Pesan berjalan dan hitung mundur ---------- */
@@ -2160,4 +2316,63 @@ body.splash-on .operator > :not(.splash) {
 .row > button {
   white-space: nowrap;
   flex: none;
+}
+
+/* ---------- Dialog transisi ---------- */
+
+.modal.transitions {
+  width: min(980px, 94vw);
+}
+.transitions__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.transitions__preview {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 10px;
+}
+.transitions__preview .scene {
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+.transitions__preview .slide {
+  border-radius: 0;
+}
+.effect-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.effect {
+  padding: 8px 10px;
+  text-align: left;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.effect.is-selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.field--range input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.field--range strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .transitions__layout {
+    grid-template-columns: 1fr;
+  }
+  .transitions__preview {
+    position: static;
+  }
 }

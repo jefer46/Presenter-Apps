@@ -67,6 +67,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item("view.media", "Media (Foto/Video)", Some("CmdOrCtrl+4"))?)
         .separator()
         .item(&item("view.theme", "Tema, Latar, Sampul & Penutup…", Some("CmdOrCtrl+T"))?)
+        .item(&item("view.transition", "Transisi…", Some("CmdOrCtrl+Shift+T"))?)
         .build()?;
 
     let tools = SubmenuBuilder::new(app, "Alat")

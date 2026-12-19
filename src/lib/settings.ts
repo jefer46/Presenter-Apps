@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, onSettingsChange } from "./api";
 import { DEFAULT_THEME_ID, THEME_KEY, themeById } from "./themes";
+import { parseMs, parseSceneEffect, parseTextEffect, type SceneEffect, type TextEffect } from "./transitions";
 
 export interface Settings {
   /** Nama monitor proyektor, "auto" (monitor kedua), atau "window". */
@@ -17,7 +18,12 @@ export interface Settings {
   churchName: string;
   /** Pengali ukuran teks maksimum (0,8–1,4). */
   textScale: number;
-  transition: "fade" | "none";
+  /** Efek teks saat slide berganti di latar yang sama. */
+  transition: TextEffect;
+  transitionMs: number;
+  /** Efek saat latar, tema, atau mode (Logo/Hitam/Sembunyi) berganti. */
+  sceneTransition: SceneEffect;
+  sceneTransitionMs: number;
   /** Baris lirik per slide. */
   lyricLines: number;
   defaultTheme: string;
@@ -37,6 +43,9 @@ export const DEFAULT_SETTINGS: Settings = {
   churchName: "",
   textScale: 1,
   transition: "fade",
+  transitionMs: 400,
+  sceneTransition: "fade",
+  sceneTransitionMs: 600,
   lyricLines: 4,
   defaultTheme: DEFAULT_THEME_ID,
   uiTheme: "dark",
@@ -63,7 +72,10 @@ export function parseSettings(raw: Record<string, string>): Settings {
     logoMediaId: Number.isInteger(logo) && logo > 0 ? logo : null,
     churchName: raw.church_name ?? "",
     textScale: clamp(Number(raw.text_scale ?? d.textScale), 0.8, 1.4, d.textScale),
-    transition: raw.transition === "none" ? "none" : "fade",
+    transition: parseTextEffect(raw.transition, d.transition),
+    transitionMs: parseMs(raw.transition_ms, d.transitionMs),
+    sceneTransition: parseSceneEffect(raw.scene_transition, d.sceneTransition),
+    sceneTransitionMs: parseMs(raw.scene_transition_ms, d.sceneTransitionMs),
     lyricLines: Math.round(clamp(Number(raw.lyric_lines ?? d.lyricLines), 2, 8, d.lyricLines)),
     // Versi sebelumnya menyimpan tema bawaan di localStorage.
     defaultTheme: themeById(raw.default_theme ?? legacyTheme()).id,
@@ -82,6 +94,9 @@ const KEY_OF: Record<keyof Settings, string> = {
   churchName: "church_name",
   textScale: "text_scale",
   transition: "transition",
+  transitionMs: "transition_ms",
+  sceneTransition: "scene_transition",
+  sceneTransitionMs: "scene_transition_ms",
   lyricLines: "lyric_lines",
   defaultTheme: "default_theme",
   uiTheme: "ui_theme",

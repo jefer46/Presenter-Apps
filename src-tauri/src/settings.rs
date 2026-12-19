@@ -17,7 +17,10 @@ pub const KEYS: &[&str] = &[
     "logo_media_id",  // id media untuk layar logo
     "church_name",    // nama gereja (layar logo bila belum ada gambar logo)
     "text_scale",     // ukuran teks maksimum: 0.8–1.4
-    "transition",     // "fade" atau "none"
+    "transition",     // efek teks: none, fade, rise, drop, zoom, blur, slide, wipe
+    "transition_ms",  // durasi efek teks (ms)
+    "scene_transition", // efek ganti latar/mode: none, fade, dip, zoom, slide, up, blur
+    "scene_transition_ms", // durasi efek ganti latar/mode (ms)
     "lyric_lines",    // baris lirik per slide: 2–8
     "default_theme",  // id tema bawaan
     "ui_theme",       // tampilan aplikasi operator: "dark" (bawaan), "light", atau "system"

@@ -19,6 +19,7 @@ const SHORTCUTS: [string, string][] = [
   ["Ctrl+O", "Impor tata ibadah Word"],
   ["Ctrl+I", "Impor foto/video"],
   ["Ctrl+T", "Tema, latar, sampul & penutup"],
+  ["Ctrl+Shift+T", "Transisi tayangan"],
   ["Ctrl+1 … Ctrl+4", "Tab Ibadah / Lagu / Alkitab / Media"],
   ["Ctrl+,", "Pengaturan"],
   ["Ctrl+S", "Simpan (di editor)"],
