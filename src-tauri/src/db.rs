@@ -371,6 +371,109 @@ pub fn save_song(conn: &Connection, input: SongInput) -> Result<Song> {
     get_song(conn, id)?.ok_or_else(|| Error::Invalid(format!("Lagu #{id} tidak ditemukan")))
 }
 
+/// Hasil impor banyak lagu sekaligus.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SongImportReport {
+    /// Id lagu untuk setiap masukan (lagu baru atau lagu yang sudah ada).
+    pub ids: Vec<i64>,
+    pub added: u32,
+    pub skipped: u32,
+}
+
+/// Huruf/angka saja, huruf kecil: "Kar'na Tuhan!" → "karnatuhan".
+fn norm(text: &str) -> String {
+    text.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
+}
+
+/// "NNBT", "nnbt." → "NNBT"; nomor "007" → "7".
+fn norm_code(book: &str, number: &str) -> Option<String> {
+    let book = norm(book).to_uppercase();
+    let number = norm(number);
+    let number = number.trim_start_matches('0');
+    (!book.is_empty() && !number.is_empty()).then(|| format!("{book} {number}"))
+}
+
+/// Awal lirik (tanpa penanda bagian) untuk mengenali lagu yang sama dengan judul berbeda.
+fn lyric_key(lyrics: &str) -> Option<String> {
+    let body: String = lyrics.lines().filter(|l| !l.trim_start().starts_with('[')).collect::<Vec<_>>().join(" ");
+    let key: String = norm(&body).chars().take(120).collect();
+    (key.chars().count() >= 40).then_some(key)
+}
+
+/// Menyimpan banyak lagu dalam satu transaksi. Lagu yang sudah ada tidak
+/// ditambahkan lagi: nomor buku sama (mis. NNBT 1), atau judul sama (bila
+/// bukunya kosong/sama), atau awal liriknya sama.
+pub fn import_songs(conn: &mut Connection, inputs: Vec<SongInput>) -> Result<SongImportReport> {
+    use std::collections::HashMap;
+    let tx = conn.transaction()?;
+    let mut by_code: HashMap<String, i64> = HashMap::new();
+    let mut by_title: HashMap<String, Vec<(i64, Option<String>)>> = HashMap::new();
+    let mut by_lyrics: HashMap<String, i64> = HashMap::new();
+    {
+        let mut stmt = tx.prepare("SELECT id, title, book, number, lyrics FROM songs")?;
+        let rows = stmt.query_map([], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<String>>(2)?, r.get::<_, Option<String>>(3)?, r.get::<_, String>(4)?))
+        })?;
+        for row in rows {
+            let (id, title, book, number, lyrics) = row?;
+            if let (Some(b), Some(n)) = (&book, &number) {
+                if let Some(code) = norm_code(b, n) {
+                    by_code.entry(code).or_insert(id);
+                }
+            }
+            by_title.entry(norm(&title)).or_default().push((id, book.as_deref().map(|b| norm(b).to_uppercase())));
+            if let Some(k) = lyric_key(&lyrics) {
+                by_lyrics.entry(k).or_insert(id);
+            }
+        }
+    }
+
+    let mut report = SongImportReport { ids: Vec::with_capacity(inputs.len()), added: 0, skipped: 0 };
+    for input in inputs {
+        let title = input.title.trim();
+        if title.is_empty() || input.lyrics.trim().is_empty() {
+            report.ids.push(0);
+            report.skipped += 1;
+            continue;
+        }
+        let book = none_if_blank(input.book.clone());
+        let code = match (&book, none_if_blank(input.number.clone())) {
+            (Some(b), Some(n)) => norm_code(b, &n),
+            _ => None,
+        };
+        let book_key = book.as_deref().map(|b| norm(b).to_uppercase());
+        let title_key = norm(title);
+        let existing = code
+            .as_ref()
+            .and_then(|c| by_code.get(c).copied())
+            .or_else(|| {
+                by_title.get(&title_key).and_then(|list| {
+                    list.iter().find(|(_, b)| b.is_none() || book_key.is_none() || *b == book_key).map(|(id, _)| *id)
+                })
+            })
+            .or_else(|| lyric_key(&input.lyrics).and_then(|k| by_lyrics.get(&k).copied()));
+        if let Some(id) = existing {
+            report.ids.push(id);
+            report.skipped += 1;
+            continue;
+        }
+        let lyrics_key = lyric_key(&input.lyrics);
+        let song = save_song(&tx, SongInput { id: None, ..input })?;
+        if let Some(c) = code {
+            by_code.insert(c, song.id);
+        }
+        by_title.entry(title_key).or_default().push((song.id, book_key));
+        if let Some(k) = lyrics_key {
+            by_lyrics.insert(k, song.id);
+        }
+        report.ids.push(song.id);
+        report.added += 1;
+    }
+    tx.commit()?;
+    Ok(report)
+}
+
 pub fn delete_song(conn: &Connection, id: i64) -> Result<()> {
     conn.execute("DELETE FROM songs WHERE id = ?1", params![id])?;
     Ok(())
@@ -478,5 +581,29 @@ mod tests {
         // Karakter khusus LIKE diperlakukan sebagai teks biasa.
         assert_eq!(titles("100%"), vec!["100% Bahagia"]);
         assert!(titles("tidak-ada").is_empty());
+    }
+
+    #[test]
+    fn import_songs_skips_existing() {
+        let mut conn = open_in_memory().unwrap();
+        let lyrics = "[V1]\nBaris contoh pertama untuk lagu uji coba ini\nBaris contoh kedua untuk lagu uji coba";
+        save_song(&conn, input("Lagu Lama", Some("NNBT"), Some("1"), lyrics)).unwrap();
+        let report = import_songs(
+            &mut conn,
+            vec![
+                input("LAGU LAMA versi lain", Some("nnbt."), Some("001"), "[V1]\nlain"),
+                input("Lagu Baru", Some("NNBT"), Some("2"), "[V1]\nIsi lagu baru yang cukup panjang untuk dikenali kembali"),
+                input("lagu baru", None, None, "[V1]\nbeda"),
+                input("Judul Lain", None, None, lyrics),
+                input("Lagu Baru Kedua", None, None, "[V1]\nIsi lagu kedua"),
+            ],
+        )
+        .unwrap();
+        assert_eq!(report.added, 2);
+        assert_eq!(report.skipped, 3);
+        assert_eq!(report.ids[0], report.ids[3]);
+        assert_eq!(report.ids[1], report.ids[2]);
+        // Lagu contoh bawaan + lagu lama + 2 lagu baru.
+        assert_eq!(search_songs(&conn, "", 50).unwrap().len(), 4);
     }
 }

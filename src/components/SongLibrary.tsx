@@ -7,13 +7,14 @@ interface Props {
   selectedId: number | null;
   onSelect: (id: number) => void;
   onNew: () => void;
+  onImportBook: () => void;
 }
 
 export function songCode(song: Pick<SongSummary, "book" | "number">): string {
   return [song.book, song.number].filter(Boolean).join(" ");
 }
 
-export function SongLibrary({ query, onQueryChange, songs, selectedId, onSelect, onNew }: Props) {
+export function SongLibrary({ query, onQueryChange, songs, selectedId, onSelect, onNew, onImportBook }: Props) {
   return (
     <div className="library">
       <div className="row">
@@ -28,6 +29,9 @@ export function SongLibrary({ query, onQueryChange, songs, selectedId, onSelect,
           + Baru
         </button>
       </div>
+      <button type="button" className="link" onClick={onImportBook}>
+        Impor buku lagu (PDF NNBT, dll.)…
+      </button>
       <ul className="song-list">
         {songs.map((song) => (
           <li key={song.id}>

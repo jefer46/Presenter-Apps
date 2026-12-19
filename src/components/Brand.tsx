@@ -1,28 +1,29 @@
-// Logo RISEN (salib bercahaya dari tulisan RISEN) — dibuat ulang dari desain
-// referensi "Animasi Logo layar pembuka": warna #0B0D14, #4338CA, #FFB020.
+// Logo RISEN — dibuat ulang dari desain referensi "Animasi Logo layar
+// pembuka": latar biru (#0E2F9C → #071A5C), salib putih bercahaya amber.
 import { useEffect, useState } from "react";
+import iconUrl from "../assets/risen-icon.svg";
 
-/** Salib amber dengan cahaya (viewBox 44×96, sama dengan desain). */
+/** Salib putih dengan cahaya amber di persilangan (viewBox 44×96, sama dengan desain). */
 function Cross({ animate }: { animate?: boolean }) {
   return (
     <>
-      <circle className={animate ? "rz-glow" : undefined} cx="22" cy="14" r="12" fill="#FFB020" opacity="0.35" />
-      <rect className={animate ? "rz-v" : undefined} x="15" y="6" width="14" height="86" rx="3" fill="#FFB020" />
-      <rect className={animate ? "rz-h" : undefined} x="0" y="26" width="44" height="13" rx="3" fill="#FFB020" />
+      <rect className={animate ? "rz-v" : undefined} x="15" y="6" width="14" height="86" rx="3" fill="#F2F6FF" />
+      <rect className={animate ? "rz-h" : undefined} x="0" y="26" width="44" height="13" rx="3" fill="#F2F6FF" />
+      <defs>
+        <radialGradient id="rzGl">
+          <stop offset="0" stopColor="#FFF3C4" />
+          <stop offset="0.3" stopColor="#FFB020" />
+          <stop offset="1" stopColor="#FFB020" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle className={animate ? "rz-glow" : undefined} cx="22" cy="32" r="26" fill="url(#rzGl)" opacity="0.9" />
     </>
   );
 }
 
-/** Ikon aplikasi: kotak indigo membulat dengan salib. */
+/** Ikon aplikasi: layar proyektor, huruf R dengan salib bercahaya. */
 export function RisenMark({ size = 32 }: { size?: number }) {
-  return (
-    <svg className="risen-mark" width={size} height={size} viewBox="0 0 1024 1024" aria-hidden="true">
-      <rect x="0" y="0" width="1024" height="1024" rx="230" fill="#4338CA" />
-      <g transform="translate(376 215) scale(6.19)">
-        <Cross />
-      </g>
-    </svg>
-  );
+  return <img className="risen-mark" src={iconUrl} width={size} height={size} alt="" aria-hidden="true" />;
 }
 
 /** Tulisan "R✝SEN" dengan salib sebagai huruf I. */

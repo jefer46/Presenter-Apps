@@ -1815,7 +1815,7 @@ h3 {
   font-size: 22px;
   letter-spacing: 0.4em;
   text-transform: uppercase;
-  color: #9aa3b8;
+  color: #c9d6f5;
 }
 .rz--animate .rz-glow {
   transform-origin: center;
@@ -1842,7 +1842,7 @@ h3 {
 @keyframes rzGlow {
   0%, 5% { opacity: 0; transform: scale(0.2); }
   22% { opacity: 0.8; transform: scale(1.7); }
-  34%, 100% { opacity: 0.35; transform: scale(1); }
+  34%, 100% { opacity: 0.9; transform: scale(1); }
 }
 @keyframes rzV {
   0%, 8% { transform: scaleY(0); }
@@ -1879,7 +1879,7 @@ h3 {
   z-index: 1000;
   display: grid;
   place-items: center;
-  background: #0b0d14;
+  background: linear-gradient(135deg, #0e2f9c 0%, #071a5c 55%, #0a2a8e 100%);
   cursor: pointer;
   transition: opacity 0.45s ease;
 }
@@ -1913,8 +1913,7 @@ h3 {
 }
 .risen-mark {
   flex: none;
-  border-radius: 9px;
-  box-shadow: 0 4px 14px rgb(67 56 202 / 0.4);
+  filter: drop-shadow(0 4px 10px rgb(29 78 216 / 0.45));
 }
 
 /* ==========================================================================
@@ -2136,4 +2135,29 @@ body.splash-on .operator > :not(.splash) {
 /* Lirik sedikit turun agar tidak tertutup judul. */
 .slide--song .slide__text {
   margin-top: 11cqh;
+}
+
+.songbook-import {
+  width: min(640px, 94vw);
+}
+.songbook-list {
+  max-height: 46vh;
+  overflow: auto;
+  margin: 0;
+  padding: 8px 12px 8px 36px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--panel-2);
+  line-height: 1.7;
+}
+.notice-inline {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgb(62 207 142 / 0.4);
+  background: rgb(62 207 142 / 0.1);
+}
+
+.row > button {
+  white-space: nowrap;
+  flex: none;
 }

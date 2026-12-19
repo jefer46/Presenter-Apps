@@ -24,6 +24,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item("service.duplicate", "Salin Ibadah untuk Minggu Berikutnya…", None)?)
         .separator()
         .item(&item("import.word", "Impor Tata Ibadah (Word)…", Some("CmdOrCtrl+O"))?)
+        .item(&item("import.songbook", "Impor Buku Lagu (PDF)…", None)?)
         .item(&item("import.bible", "Impor Alkitab (EasyWorship .ewb)…", None)?)
         .item(&item("import.media", "Impor Foto / Video…", Some("CmdOrCtrl+I"))?)
         .separator()

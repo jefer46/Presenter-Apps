@@ -24,6 +24,14 @@ export interface SongInput {
   sequence?: string | null;
 }
 
+/** Hasil impor banyak lagu (lihat db::SongImportReport). */
+export interface SongImportReport {
+  /** Id lagu per masukan: lagu baru atau lagu yang sudah ada (0 = tidak sah). */
+  ids: number[];
+  added: number;
+  skipped: number;
+}
+
 export type LiveMode = "normal" | "black" | "clear" | "logo" | "countdown";
 
 export interface LiveSlide {

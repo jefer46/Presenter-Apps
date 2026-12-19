@@ -38,6 +38,32 @@ pub fn song_save(db: State<'_, Db>, song: SongInput) -> Result<Song> {
     db::save_song(&conn(&db), song)
 }
 
+/// Menyimpan banyak lagu sekaligus (impor buku lagu atau tata ibadah);
+/// lagu yang sudah ada tidak ditambahkan lagi.
+#[tauri::command]
+pub fn songs_import(db: State<'_, Db>, songs: Vec<SongInput>) -> Result<db::SongImportReport> {
+    db::import_songs(&mut conn(&db), songs)
+}
+
+/// File dokumen terbesar yang dibaca untuk impor (PDF buku lagu, PowerPoint).
+const MAX_DOCUMENT_FILE: u64 = 200 * 1024 * 1024;
+
+/// Membaca file PDF/PowerPoint pilihan pengguna sebagai data biner
+/// (diproses di jendela aplikasi, mis. oleh pdf.js). Hanya ekstensi
+/// yang diizinkan agar perintah ini tidak bisa membaca file sembarang.
+#[tauri::command]
+pub async fn document_read(path: String) -> Result<tauri::ipc::Response> {
+    let path = std::path::PathBuf::from(path);
+    let ext = path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
+    if !matches!(ext.as_deref(), Some("pdf" | "pptx")) {
+        return Err(crate::error::Error::Invalid("Hanya file PDF atau PowerPoint (.pptx)".into()));
+    }
+    if std::fs::metadata(&path)?.len() > MAX_DOCUMENT_FILE {
+        return Err(crate::error::Error::Invalid("File terlalu besar".into()));
+    }
+    Ok(tauri::ipc::Response::new(std::fs::read(&path)?))
+}
+
 #[tauri::command]
 pub fn song_delete(db: State<'_, Db>, id: i64) -> Result<()> {
     db::delete_song(&conn(&db), id)

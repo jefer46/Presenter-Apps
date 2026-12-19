@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
+import { SongbookImportDialog } from "../components/SongbookImportDialog";
 import { RisenMark, Splash } from "../components/Brand";
 import { open as openDialog, save as saveDialog, ask } from "@tauri-apps/plugin-dialog";
 import {
@@ -215,6 +216,7 @@ export function OperatorApp() {
   const selectedItemId = itemIdOf(selectedKey);
   const [editingItem, setEditingItem] = useState<ServiceItem | { kind: ServiceItemKind } | null>(null);
   const [importingWord, setImportingWord] = useState(false);
+  const [importingBook, setImportingBook] = useState(false);
 
   // ---- Tema
   const defaultTheme = settings.defaultTheme;
@@ -382,6 +384,7 @@ export function OperatorApp() {
     editingSong !== null ||
     editingItem !== null ||
     importingWord ||
+    importingBook ||
     pickingTheme ||
     settingsOpen ||
     countdownOpen ||
@@ -757,6 +760,9 @@ export function OperatorApp() {
       case "import.word":
         setImportingWord(true);
         break;
+      case "import.songbook":
+        setImportingBook(true);
+        break;
       case "import.bible":
         setTab("bible");
         setBibleImportRequest((n) => n + 1);
@@ -979,6 +985,7 @@ export function OperatorApp() {
               selectedId={previewKind === "songs" ? selectedId : null}
               onSelect={selectSong}
               onNew={() => setEditingSong("new")}
+              onImportBook={() => setImportingBook(true)}
             />
           </div>
           <div className="sidebar__body" hidden={tab !== "bible"}>
@@ -1213,6 +1220,12 @@ export function OperatorApp() {
             openService(s);
           }}
           onClose={() => setImportingWord(false)}
+        />
+      )}
+      {importingBook && (
+        <SongbookImportDialog
+          onImported={() => setSongsVersion((v) => v + 1)}
+          onClose={() => setImportingBook(false)}
         />
       )}
       {settingsOpen && (

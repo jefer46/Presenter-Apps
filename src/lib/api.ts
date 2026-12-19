@@ -7,6 +7,7 @@ import type {
   BibleInfo,
   BookInfo,
   Countdown,
+  SongImportReport,
   LiveMode,
   LiveSlide,
   LiveState,
@@ -47,6 +48,10 @@ export const api = {
   getSong: (id: number) => invoke<Song | null>("song_get", { id }),
   saveSong: (song: SongInput) => invoke<Song>("song_save", { song }),
   deleteSong: (id: number) => invoke<void>("song_delete", { id }),
+  /** Simpan banyak lagu; lagu yang sudah ada dilewati. */
+  importSongs: (songs: SongInput[]) => invoke<SongImportReport>("songs_import", { songs }),
+  /** Isi file PDF/PPTX pilihan pengguna. */
+  readDocument: async (path: string) => new Uint8Array(await invoke<ArrayBuffer>("document_read", { path })),
 
   importBible: (path: string, name: string) => invoke<BibleInfo>("bible_import", { path, name }),
   listBibles: () => invoke<BibleInfo[]>("bibles_list"),
