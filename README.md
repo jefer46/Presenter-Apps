@@ -44,8 +44,9 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 Aplikasi ini berjalan di **Windows 10 dan 11** (64-bit). Setiap push ke GitHub membangun installer Windows secara
 otomatis lewat GitHub Actions (`.github/workflows/build.yml`):
 
-1. Buka tab **Actions** di repositori, lalu pilih run **Build** terbaru yang berhasil.
-2. Unduh artifact **presenter-gereja-windows**. Isinya installer `.exe` (disarankan) dan `.msi`.
+1. Buka halaman **Releases** di repositori, lalu pilih **Build terbaru** (pre-release yang diperbarui setiap push).
+   Tag `v*` (misalnya `v0.1.0`) menghasilkan rilis resmi dengan nama versinya.
+2. Unduh `Presenter Gereja_…_x64-setup.exe` (disarankan) atau `.msi`.
 3. Jalankan installer. Karena installer belum ditandatangani (code signing), Windows SmartScreen bisa menampilkan
    peringatan "Windows protected your PC". Klik **More info → Run anyway**.
 

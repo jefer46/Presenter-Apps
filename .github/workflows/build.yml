@@ -38,6 +38,8 @@ jobs:
   windows:
     name: Installer Windows
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,10 +53,33 @@ jobs:
       - run: npm ci
       - name: Build installer (.exe dan .msi)
         run: npx tauri build
+      # Kuota artefak Actions dipakai bersama semua repo di akun, jadi bisa penuh.
+      # Installer utama diterbitkan sebagai Release (tidak memakai kuota itu).
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: presenter-gereja-windows
+          retention-days: 7
+          compression-level: 0
           path: |
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: error
+      - name: Terbitkan ke Release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=(src-tauri/target/release/bundle/nsis/*.exe src-tauri/target/release/bundle/msi/*.msi)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="$GITHUB_REF_NAME"
+            gh release create "$tag" "${files[@]}" --title "Presenter Gereja $tag" --generate-notes \
+              || gh release upload "$tag" "${files[@]}" --clobber
+          else
+            tag="build-terbaru"
+            gh release delete "$tag" --yes --cleanup-tag || true
+            gh release create "$tag" "${files[@]}" --prerelease --target "$GITHUB_SHA" \
+              --title "Build terbaru ($GITHUB_REF_NAME)" \
+              --notes "Dibangun otomatis dari commit $GITHUB_SHA. Untuk uji coba; belum ditandatangani (Windows SmartScreen akan memperingatkan)."
+          fi
