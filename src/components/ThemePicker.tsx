@@ -3,7 +3,15 @@ import { BackgroundPicker } from "./BackgroundPicker";
 import { SlideRenderer } from "./SlideRenderer";
 import { toLiveMedia } from "../lib/media";
 import { closingText, coverText, formatDate } from "../lib/service";
-import { DEFAULT_CLOSING_TEXT, THEMES, autoCoverText, themeById, type Theme } from "../lib/themes";
+import {
+  DEFAULT_CLOSING_TEXT,
+  THEMES,
+  THEME_GROUPS,
+  autoCoverText,
+  themeById,
+  type Theme,
+  type ThemeGroup,
+} from "../lib/themes";
 import type { Media, Service, SlideLayout } from "../lib/types";
 
 /** Contoh isi buatan sendiri bila ibadah belum punya slide liturgi. */
@@ -70,6 +78,8 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
   );
 
   const selected = themeById(themeId);
+  const [group, setGroup] = useState<ThemeGroup | "all">("all");
+  const shownGroups = THEME_GROUPS.filter(([g]) => group === "all" || g === group);
 
   const apply = () =>
     onApply({
@@ -91,24 +101,56 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
         </header>
 
         <div className="theme-picker__body">
-          <ul className="theme-grid">
-            {THEMES.map((t) => (
-              <li key={t.id}>
-                <ThemeCard theme={t} selected={t.id === themeId} samples={samples} onSelect={() => setThemeId(t.id)} />
-              </li>
-            ))}
-          </ul>
+          <div className="theme-list">
+            <div className="theme-filter" role="tablist" aria-label="Kelompok tema">
+              {([["all", "Semua"], ...THEME_GROUPS] as [ThemeGroup | "all", string][]).map(([g, label]) => (
+                <button
+                  key={g}
+                  type="button"
+                  role="tab"
+                  aria-selected={group === g}
+                  className={group === g ? "chip is-selected" : "chip"}
+                  onClick={() => setGroup(g)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {shownGroups.map(([g, label]) => {
+              const list = THEMES.filter((t) => t.group === g);
+              return (
+                <section key={g} className="theme-group">
+                  <h4>
+                    {label} <span className="muted">{list.length}</span>
+                  </h4>
+                  <ul className="theme-grid">
+                    {list.map((t) => (
+                      <li key={t.id}>
+                        <ThemeCard
+                          theme={t}
+                          selected={t.id === themeId}
+                          samples={samples}
+                          onSelect={() => setThemeId(t.id)}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
 
           <section className="theme-detail">
             <h3>
               {selected.name}
               {selected.tone === "light" && <span className="badge badge--light">Latar terang</span>}
+              {selected.animated && <span className="badge badge--motion">Latar bergerak</span>}
             </h3>
             <p className="muted">{selected.description}</p>
             <div className="theme-detail__slides">
               {LAYOUTS.map(([layout, label]) => (
                 <figure key={layout}>
-                  <SlideRenderer theme={themeId} layout={layout} background={background} {...samples[layout]} />
+                  <SlideRenderer theme={themeId} layout={layout} background={background} motion {...samples[layout]} />
                   <figcaption>{label}</figcaption>
                 </figure>
               ))}
@@ -196,21 +238,26 @@ function ThemeCard({
   samples: Record<SlideLayout, { text: string; caption?: string }>;
   onSelect: () => void;
 }) {
+  // Latar bergerak hanya diputar saat kartu disorot, agar daftar tetap ringan.
+  const [hover, setHover] = useState(false);
   return (
     <button
       type="button"
       className={selected ? "theme-card is-selected" : "theme-card"}
       onClick={onSelect}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
       aria-pressed={selected}
     >
       <span className="theme-card__slides">
         {LAYOUTS.map(([layout]) => (
-          <SlideRenderer key={layout} theme={theme.id} layout={layout} {...samples[layout]} />
+          <SlideRenderer key={layout} theme={theme.id} layout={layout} motion={hover} {...samples[layout]} />
         ))}
       </span>
       <span className="theme-card__name">
         {theme.name}
         {theme.tone === "light" && <span className="badge badge--light">Terang</span>}
+        {theme.animated && <span className="badge badge--motion">Bergerak</span>}
       </span>
     </button>
   );

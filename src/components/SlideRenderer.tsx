@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { LiveMedia, LiveMode, SlideLayout } from "../lib/types";
 import { parseCoverText, themeById } from "../lib/themes";
 import { splitRole, type RoleKind } from "../lib/roles";
@@ -18,6 +18,8 @@ interface Props {
    * pratinjau, video diwakili gambar kecilnya agar ringan.
    */
   playback?: boolean;
+  /** Jalankan latar bergerak tema meski bukan proyektor (pratinjau besar). */
+  motion?: boolean;
   /** Salinan diam (adegan yang sedang ditransisikan keluar): foto tajam, video diwakili gambarnya. */
   still?: boolean;
   /** Teks muncul dengan efek pudar saat berganti (proyektor). */
@@ -154,6 +156,7 @@ export function SlideRenderer({
   background,
   playback = false,
   still = false,
+  motion = false,
   animate = false,
   scale = 1,
   videoRef,
@@ -170,6 +173,10 @@ export function SlideRenderer({
   const media = visible ? background : null;
   // Kunci berubah saat teks berganti: elemen dibuat ulang dan animasi pudar diputar.
   const key = animate ? `${kind}:${text}` : undefined;
+  // Latar bergerak: fase animasi dihitung dari jam dinding saat slide dibuat,
+  // sehingga salinan yang sedang ditransisikan tetap selaras.
+  const [motionDelay] = useState(() => `${(-((Date.now() / 1000) % 3600)).toFixed(3)}s`);
+  const moving = visible && !media && t.animated && (playback || motion);
 
   return (
     <div
@@ -177,6 +184,9 @@ export function SlideRenderer({
       data-theme={visible ? t.id : undefined}
       data-layout={kind}
       data-tone={t.tone}
+      data-group={visible ? t.group : undefined}
+      data-motion={moving ? "" : undefined}
+      style={moving ? ({ "--md": motionDelay } as CSSProperties) : undefined}
       data-media={media ? media.fit ?? "cover" : undefined}
     >
       {media ? (

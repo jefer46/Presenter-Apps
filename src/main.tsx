@@ -8,6 +8,7 @@ import { StageApp } from "./windows/StageApp";
 import "./fonts.css";
 import "./styles.css";
 import "./themes.css";
+import "./themes-extra.css";
 
 // Satu bundle untuk semua jendela; label jendela menentukan tampilannya.
 const label = getCurrentWebviewWindow().label;

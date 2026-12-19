@@ -5,6 +5,16 @@
 // ringan, tajam di resolusi apa pun, dan tanpa urusan lisensi gambar.
 // Gaya ada di src/themes.css dengan selektor [data-theme="<id>"].
 
+export type ThemeGroup = "klasik" | "pola" | "loop" | "natal" | "tahunbaru";
+
+export const THEME_GROUPS: [ThemeGroup, string][] = [
+  ["klasik", "Klasik"],
+  ["pola", "Pola & Grafik"],
+  ["loop", "Latar Bergerak"],
+  ["natal", "Natal"],
+  ["tahunbaru", "Tahun Baru"],
+];
+
 export interface Theme {
   id: string;
   name: string;
@@ -23,9 +33,12 @@ export interface Theme {
   titleCharWidth: number;
   /** Lebar area judul sampul (persen lebar slide), mengikuti src/themes.css. */
   coverWidth: number;
+  group: ThemeGroup;
+  /** Latar bergerak berulang (looping) di proyektor. */
+  animated?: boolean;
 }
 
-export const THEMES: readonly Theme[] = [
+const CLASSIC: readonly Omit<Theme, "group">[] = [
   {
     id: "samudra",
     name: "Samudra",
@@ -126,6 +139,79 @@ export const THEMES: readonly Theme[] = [
     titleCharWidth: 0.66,
     coverWidth: 48,
   },
+];
+
+type Extra = [id: string, name: string, description: string, tone: Theme["tone"], swatch: Theme["swatch"], animated?: boolean];
+
+/**
+ * Tema tambahan (src/themes-extra.css). Hurufnya seragam per kelompok agar
+ * perkiraan lebar huruf tetap akurat.
+ */
+function extra(group: ThemeGroup, list: Extra[], charWidth = 0.58, titleCharWidth = 0.6): Theme[] {
+  return list.map(([id, name, description, tone, swatch, animated]) => ({
+    id,
+    name,
+    description,
+    tone,
+    swatch,
+    charWidth,
+    titleCharWidth,
+    coverWidth: 72,
+    group,
+    animated: animated ?? false,
+  }));
+}
+
+const PATTERN = extra("pola", [
+  ["kawung", "Kawung", "Motif batik kawung cokelat-emas. Khas Nusantara, untuk ibadah syukur dan budaya.", "dark", ["#2a1a10", "#6b4423", "#e3b66b"]],
+  ["mozaik", "Mozaik", "Kaca patri warna permata di tepi slide. Agung, untuk ibadah raya dan perayaan.", "dark", ["#101528", "#2c3e8f", "#e0a43a"]],
+  ["deko", "Deko Emas", "Kipas dan garis emas bergaya art deco di atas biru tua. Elegan dan formal.", "dark", ["#0c1a2e", "#14365e", "#d8b25a"]],
+  ["heksagon", "Heksagon", "Pola sarang lebah garis tipis hijau toska. Modern dan rapi.", "dark", ["#06221f", "#0d4d46", "#5ee0c8"]],
+  ["titik", "Titik Ceria", "Titik-titik halftone koral di atas krem. Terang dan ramah untuk acara keluarga.", "light", ["#fbf3ea", "#ef6f5e", "#283044"]],
+  ["diagonal", "Diagonal", "Pita diagonal magenta dan ungu yang tegas. Energik, untuk ibadah pemuda.", "dark", ["#14081f", "#c0267e", "#7b5cff"]],
+  ["kontur", "Kontur", "Garis kontur seperti peta bukit, hijau hutan. Tenang dan alami.", "dark", ["#0f2418", "#1f4a32", "#a7d7a0"]],
+  ["origami", "Origami", "Bidang segitiga biru bertingkat seperti kertas lipat. Bersih dan modern.", "dark", ["#0a1e3c", "#1e4f8a", "#9cc9ff"]],
+  ["salib-pola", "Salib Kecil", "Pola salib kecil samar di atas merah anggur. Untuk Jumat Agung dan Perjamuan.", "dark", ["#2a0a14", "#5c1528", "#f0c987"]],
+  ["tenun", "Tenun", "Garis tenun ikat merah, hitam, dan emas di tepi. Hangat dan bercorak Nusantara.", "dark", ["#1a0d0a", "#8e2a1e", "#e7b04b"]],
+]);
+
+const LOOP = extra("loop", [
+  ["bokeh", "Cahaya Bokeh", "Bulatan cahaya lembut melayang perlahan. Hangat untuk lagu penyembahan.", "dark", ["#120c24", "#5b2a86", "#ffc78a"], true],
+  ["aurora-gerak", "Aurora Bergerak", "Tirai cahaya hijau-ungu yang bergerak pelan. Megah untuk ibadah malam.", "dark", ["#050b1a", "#14b8a6", "#8b5cf6"], true],
+  ["bintang-kelip", "Bintang Berkelip", "Langit malam dengan bintang yang berkelip dan bergeser pelan.", "dark", ["#03061a", "#1c2560", "#e6ecff"], true],
+  ["awan", "Awan Berarak", "Langit biru dengan awan yang berarak. Cerah untuk ibadah pagi dan anak.", "light", ["#d9eeff", "#7cc0f5", "#1f4e79"], true],
+  ["ombak", "Ombak", "Gelombang laut yang terus bergulir di bagian bawah. Tenang dan menyejukkan.", "dark", ["#041c33", "#0b5d8a", "#7fe0f0"], true],
+  ["sinar", "Sinar Surga", "Berkas cahaya dari atas yang berputar perlahan. Untuk pujian kemuliaan.", "dark", ["#1a1206", "#7a5414", "#ffe7a3"], true],
+  ["partikel", "Partikel Emas", "Butiran emas naik perlahan seperti doa yang dinaikkan. Khidmat.", "dark", ["#0d0a05", "#3a2a10", "#f5c45a"], true],
+  ["gradien", "Gradien Mengalir", "Warna lembut yang mengalir dan berganti perlahan. Kekinian dan netral.", "dark", ["#2b1055", "#d53369", "#2a9df4"], true],
+  ["neon", "Garis Neon", "Garis cahaya neon yang melintas miring. Untuk ibadah pemuda dan KKR.", "dark", ["#05010f", "#ff2fb4", "#22e3ff"], true],
+  ["riak", "Riak Air", "Lingkaran riak yang menyebar perlahan. Damai untuk doa dan perenungan.", "dark", ["#04202a", "#0e5160", "#9ee7f0"], true],
+]);
+
+const CHRISTMAS = extra("natal", [
+  ["natal-klasik", "Natal Klasik", "Merah marun dan emas dengan hiasan bola dan bintang. Hangat khas Natal.", "dark", ["#4a0d12", "#8e1b22", "#f1c75b"]],
+  ["malam-kudus", "Malam Kudus", "Langit malam, bintang Betlehem, dan siluet kota kecil. Untuk ibadah malam Natal.", "dark", ["#060c26", "#18245a", "#ffe9a8"]],
+  ["natal-putih", "Natal Putih", "Putih bersalju dengan pohon cemara hijau dan aksen merah. Terang dan ceria.", "light", ["#f4f8fb", "#1f6b46", "#c8202f"]],
+  ["salju", "Salju Turun", "Salju turun perlahan di atas malam biru dan pohon cemara.", "dark", ["#071a33", "#123b66", "#ffffff"], true],
+  ["bintang-betlehem", "Bintang Betlehem", "Bintang besar bersinar dengan cahaya berdenyut dan langit berkelip.", "dark", ["#090720", "#2a1f5c", "#ffd56b"], true],
+  ["lampu-natal", "Lampu Natal", "Untaian lampu warna-warni yang berkedip di atas hijau cemara.", "dark", ["#06241a", "#0f4a33", "#ff5a5a"], true],
+]);
+
+const NEW_YEAR = extra("tahunbaru", [
+  ["tahun-emas", "Tahun Baru Emas", "Hitam dan emas dengan taburan kilau. Mewah untuk ibadah akhir dan awal tahun.", "dark", ["#0a0a0a", "#2a2212", "#f2c94c"]],
+  ["fajar-baru", "Fajar Baru", "Cakrawala dengan sinar matahari pertama. Penuh harapan untuk awal tahun.", "dark", ["#1b1f4a", "#e86a5c", "#ffd59e"]],
+  ["konfeti", "Konfeti Ceria", "Konfeti warna-warni di atas putih. Ceria untuk syukur tahun baru keluarga.", "light", ["#fffaf2", "#ff6b6b", "#3d5afe"]],
+  ["kembang-api", "Kembang Api", "Kembang api yang meletup bergantian di langit malam.", "dark", ["#05030f", "#1b1240", "#ffcf4a"], true],
+  ["kilau-emas", "Kilau Emas", "Kilau emas yang berkedip dan sapuan cahaya yang melintas.", "dark", ["#0c0a06", "#3b2e12", "#ffd977"], true],
+  ["konfeti-jatuh", "Konfeti Jatuh", "Konfeti berjatuhan perlahan di atas biru malam.", "dark", ["#0b1030", "#24307a", "#ff8fb1"], true],
+]);
+
+export const THEMES: readonly Theme[] = [
+  ...CLASSIC.map((t) => ({ ...t, group: "klasik" as const })),
+  ...PATTERN,
+  ...LOOP,
+  ...CHRISTMAS,
+  ...NEW_YEAR,
 ];
 
 export const DEFAULT_THEME_ID = "samudra";
