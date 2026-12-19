@@ -2034,3 +2034,106 @@ h3 {
 body.splash-on .operator > :not(.splash) {
   visibility: hidden;
 }
+
+/* ==========================================================================
+   Simbol peran liturgi: kotak berwarna (P biru, J amber, P+J hijau)
+   ========================================================================== */
+.slide {
+  --role-leader-bg: #2563eb;
+  --role-leader-fg: #ffffff;
+  --role-people-bg: #f59e0b;
+  --role-people-fg: #1c1204;
+  --role-together-bg: #16a34a;
+  --role-together-fg: #ffffff;
+}
+.slide__role {
+  display: inline-block;
+  min-width: 1.9em;
+  margin-right: 0.45em;
+  padding: 0.06em 0.34em 0.02em;
+  font-family: "Inter", var(--slide-font), sans-serif;
+  font-size: 0.6em;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  text-align: center;
+  vertical-align: 0.22em;
+  border: 0;
+  border-radius: 0.24em;
+  opacity: 1;
+  box-shadow: 0 0.06em 0.25em rgb(0 0 0 / 0.3);
+  /* Teks peran tidak ikut bayangan/gradasi teks tema. */
+  text-shadow: none;
+  -webkit-text-fill-color: currentColor;
+}
+.slide__role--leader {
+  background: var(--role-leader-bg);
+  color: var(--role-leader-fg);
+}
+.slide__role--people {
+  background: var(--role-people-bg);
+  color: var(--role-people-fg);
+}
+.slide__role--together {
+  background: var(--role-together-bg);
+  color: var(--role-together-fg);
+}
+.stage__role {
+  min-width: 2.6em;
+  padding: 0.05em 0.3em;
+  border-radius: 0.2em;
+  text-align: center;
+  font-weight: 800;
+}
+.stage__role.slide__role--leader { background: #2563eb; color: #fff; }
+.stage__role.slide__role--people { background: #f59e0b; color: #1c1204; }
+.stage__role.slide__role--together { background: #16a34a; color: #fff; }
+
+/* ==========================================================================
+   Judul lagu di atas lirik (disorot, berbeda dari teks lagu)
+   ========================================================================== */
+.slide__song {
+  position: absolute;
+  z-index: 2;
+  top: 5cqh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  max-width: 84%;
+  border-radius: 1.4cqh;
+  overflow: hidden;
+  font-family: var(--slide-font);
+  font-size: 5.6cqh;
+  line-height: 1.2;
+  white-space: nowrap;
+  background: rgb(0 0 0 / 0.38);
+  box-shadow:
+    0 0 0 0.25cqh color-mix(in srgb, var(--slide-heading) 70%, transparent),
+    0 0.8cqh 2.4cqh rgb(0 0 0 / 0.3);
+  backdrop-filter: blur(6px);
+}
+.slide__song-code {
+  padding: 0.35em 0.6em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #111;
+  background: var(--slide-heading);
+}
+.slide__song-name {
+  padding: 0.35em 0.8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+  color: var(--slide-heading);
+}
+.slide[data-tone="light"]:not([data-media]) .slide__song {
+  background: rgb(255 255 255 / 0.7);
+}
+.slide[data-tone="light"]:not([data-media]) .slide__song-code {
+  color: #fff;
+}
+/* Lirik sedikit turun agar tidak tertutup judul. */
+.slide--song .slide__text {
+  margin-top: 11cqh;
+}

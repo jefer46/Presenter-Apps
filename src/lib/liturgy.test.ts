@@ -219,3 +219,25 @@ describe.runIf(!!realFile)("dokumen asli", () => {
     expect(draft.items.length).toBeGreaterThan(5);
   });
 });
+
+describe("simbol peran P / J / P+J", () => {
+  it("tetap terbawa di setiap slide bila teks panjang dipecah", () => {
+    const long = Array.from({ length: 30 }, (_, k) => `Kalimat pengakuan bersama nomor ${k + 1}.`).join(" ");
+    const doc = [heading("PENGAKUAN"), p(`P+J : ${long}`), p("P : Kalimat pemimpin.")];
+    const item = parseLiturgy(doc).items.find((x) => x.kind === "text")!;
+    const slides = buildSlides(item.body, null, 4);
+    const withText = slides.filter((s) => !s.text.startsWith("# "));
+    expect(withText.length).toBeGreaterThan(2);
+    // Setiap baris isi di setiap slide diawali simbolnya.
+    for (const s of withText) {
+      for (const line of s.text.split("\n")) expect(line).toMatch(/^(P\+J|P|J): /);
+    }
+    expect(withText.filter((s) => s.text.startsWith("P+J: ")).length).toBeGreaterThan(1);
+  });
+
+  it("baris tanpa simbol setelah label pemimpin dibaca P", () => {
+    const doc = [heading("BERKAT"), p("Penyelenggara Ibadah :"), p("Tuhan memberkati engkau.")];
+    const item = parseLiturgy(doc).items.find((x) => x.kind === "text")!;
+    expect(item.body).toContain("P: Tuhan memberkati engkau.");
+  });
+});

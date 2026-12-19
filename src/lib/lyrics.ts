@@ -28,6 +28,10 @@ export interface Slide {
   caption?: string;
   /** Bagian template; tanpa nilai = isi. */
   layout?: SlideLayout;
+  /** Judul lagu di atas lirik (tanpa kata "Menyanyi"). */
+  songTitle?: string;
+  /** Nomor lagu, mis. "KJ 54". */
+  songCode?: string;
 }
 
 const HEADER = /^\s*\[([^\]]+)\]\s*$/;

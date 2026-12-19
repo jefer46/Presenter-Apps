@@ -22,6 +22,7 @@ pub const KEYS: &[&str] = &[
     "default_theme",  // id tema bawaan
     "ui_theme",       // tampilan aplikasi operator: "dark" (bawaan), "light", atau "system"
     "ui_language",    // bahasa antarmuka: "id" (bawaan) atau "en"
+    "song_title",     // judul lagu di slide lirik: "on" (bawaan) atau "off"
 ];
 
 pub fn all(conn: &Connection) -> Result<HashMap<String, String>> {

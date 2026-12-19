@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from "react";
 import type { LiveMedia, LiveMode, SlideLayout } from "../lib/types";
 import { parseCoverText, themeById } from "../lib/themes";
+import { splitRole, type RoleKind } from "../lib/roles";
 
 interface Props {
   text?: string;
@@ -22,13 +23,14 @@ interface Props {
   /** Pengali ukuran teks maksimum (pengaturan). */
   scale?: number;
   videoRef?: Ref<HTMLVideoElement>;
+  /** Judul lagu yang disorot di atas lirik, dan nomornya. */
+  songTitle?: string | null;
+  songCode?: string | null;
   /** Lapisan tambahan di atas slide, mis. pesan berjalan. */
   children?: ReactNode;
 }
 
 /** Penanda pembicara di liturgi berbalas: "P: …", "J: …", "P+J: …". */
-const ROLE = /^(P\s*\+\s*J|P|J|Pnt|Pemimpin|Jemaat|Semua)\s*:\s*(.*)$/i;
-const PEOPLE = /^(J|Jemaat|P\s*\+\s*J|Semua)$/i;
 
 /** Lebar slide 16:9 dalam cqh. */
 const SLIDE_WIDTH = 177.8;
@@ -36,17 +38,15 @@ const SLIDE_WIDTH = 177.8;
 interface Line {
   text: string;
   role?: string;
+  roleKind?: RoleKind;
   people?: boolean;
   heading?: boolean;
 }
 
 function parseLine(raw: string): Line {
   if (raw.startsWith("# ")) return { text: raw.slice(2), heading: true };
-  const m = ROLE.exec(raw);
-  if (m) {
-    const role = m[1].replace(/\s+/g, "").toUpperCase();
-    return { text: m[2], role, people: PEOPLE.test(m[1]) };
-  }
+  const r = splitRole(raw);
+  if (r) return { text: r.text, role: r.role, roleKind: r.kind, people: r.kind !== "leader" };
   return { text: raw };
 }
 
@@ -89,9 +89,17 @@ interface TextProps {
   animate: boolean;
 }
 
-function ContentText({ text, caption, charWidth, scale, animate }: TextProps & { caption?: string | null }) {
+function ContentText({
+  text,
+  caption,
+  charWidth,
+  scale,
+  animate,
+  song,
+}: TextProps & { caption?: string | null; song?: boolean }) {
   const lines = text.split("\n").map(parseLine);
-  const size = fitSize(lines, caption ? 68 : 78, charWidth, 9 * scale);
+  // Judul lagu di atas memakai ±14cqh tinggi slide.
+  const size = fitSize(lines, (caption ? 68 : 78) - (song ? 14 : 0), charWidth, 9 * scale);
   return (
     <div className={animate ? "slide__text slide__fade" : "slide__text"} style={{ fontSize: `${size.toFixed(2)}cqh` }}>
       {lines.map((line, i) => (
@@ -99,7 +107,7 @@ function ContentText({ text, caption, charWidth, scale, animate }: TextProps & {
           key={i}
           className={line.heading ? "slide__heading" : line.people ? "slide__line slide__line--people" : "slide__line"}
         >
-          {line.role && <span className="slide__role">{line.role}</span>}
+          {line.role && <span className={`slide__role slide__role--${line.roleKind}`}>{line.role}</span>}
           {line.text}
         </div>
       ))}
@@ -146,6 +154,8 @@ export function SlideRenderer({
   animate = false,
   scale = 1,
   videoRef,
+  songTitle,
+  songCode,
   children,
 }: Props) {
   const t = themeById(theme);
@@ -160,7 +170,7 @@ export function SlideRenderer({
 
   return (
     <div
-      className={`slide slide--${mode}`}
+      className={showText && kind === "content" && songTitle ? `slide slide--${mode} slide--song` : `slide slide--${mode}`}
       data-theme={visible ? t.id : undefined}
       data-layout={kind}
       data-tone={t.tone}
@@ -179,7 +189,15 @@ export function SlideRenderer({
       )}
       {showText &&
         (kind === "content" ? (
-          <ContentText key={key} text={text} caption={caption} charWidth={t.charWidth} scale={scale} animate={animate} />
+          <ContentText
+            key={key}
+            text={text}
+            caption={caption}
+            charWidth={t.charWidth}
+            scale={scale}
+            animate={animate}
+            song={!!songTitle}
+          />
         ) : (
           <CoverText
             key={key}
@@ -190,6 +208,12 @@ export function SlideRenderer({
             animate={animate}
           />
         ))}
+      {showText && kind === "content" && songTitle && (
+        <div className="slide__song" key={animate ? `song:${songTitle}` : undefined}>
+          {songCode && <span className="slide__song-code">{songCode}</span>}
+          <span className="slide__song-name">{songTitle}</span>
+        </div>
+      )}
       {textMode && caption && <div className="slide__caption">{caption}</div>}
       {children}
     </div>

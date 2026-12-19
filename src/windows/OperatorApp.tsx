@@ -10,7 +10,7 @@ import {
   onRemoteKey,
   type DisplayStatus,
 } from "../lib/api";
-import { getLyricLines, setLyricLines, songDeck, type Deck } from "../lib/deck";
+import { getLyricLines, setLyricLines, setSongTitles, songDeck, type Deck } from "../lib/deck";
 import { toLiveMedia } from "../lib/media";
 import { saveSetting, useSettings } from "../lib/settings";
 import {
@@ -140,6 +140,8 @@ function liveSlideOf(deck: Deck, index: number, theme: string): LiveSlide | null
     theme,
     layout: slide.layout ?? "content",
     background: deck.background ?? null,
+    songTitle: slide.songTitle ?? null,
+    songCode: slide.songCode ?? null,
   };
 }
 
@@ -162,6 +164,7 @@ export function OperatorApp() {
   const logo = useLogo(settings.logoMediaId);
   // Batas baris lirik dipakai saat membangun deck; perbarui sebelum render.
   if (getLyricLines() !== settings.lyricLines) setLyricLines(settings.lyricLines);
+  setSongTitles(settings.songTitle);
 
   // ---- Media
   const [media, setMedia] = useState<Media[]>([]);
@@ -300,7 +303,7 @@ export function OperatorApp() {
     () => buildServiceDecks(service, bibleItems, mediaById),
     // settings.lyricLines: deck dibangun ulang bila batas baris berubah.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [service, bibleItems, mediaById, settings.lyricLines],
+    [service, bibleItems, mediaById, settings.lyricLines, settings.songTitle],
   );
 
   const preview: Deck | null = useMemo(() => {
@@ -1155,6 +1158,8 @@ export function OperatorApp() {
           <SlideRenderer
             text={nextSlide?.slide.text}
             caption={nextSlide?.slide.caption}
+            songTitle={nextSlide?.slide.songTitle}
+            songCode={nextSlide?.slide.songCode}
             theme={nextTheme}
             layout={nextSlide?.slide.layout}
             background={nextSlide?.deck.background}

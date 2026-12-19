@@ -3,7 +3,7 @@
 
 import { api } from "./api";
 import { bookDisplayName, normalizeBookName } from "./bibleBooks";
-import { getLyricLines, bibleDeck, type Deck } from "./deck";
+import { getLyricLines, bibleDeck, songCodeOf, withSongTitle, type Deck } from "./deck";
 import { buildSlides } from "./lyrics";
 import { parseReferenceInput } from "./reference";
 import { DEFAULT_CLOSING_TEXT, autoCoverText } from "./themes";
@@ -63,7 +63,8 @@ export function serviceItemDeck(item: ServiceItem, bible?: Deck): Deck {
   if (item.kind === "bible") return { ...base, slides: bible?.slides ?? [] };
   if (item.kind === "song") {
     const { lyrics, sequence } = songSource(item);
-    return { ...base, slides: buildSlides(lyrics, sequence, getLyricLines()) };
+    const code = songCodeOf(item.subtitle) ?? songCodeOf([item.song?.book, item.song?.number].filter(Boolean).join(" "));
+    return { ...base, slides: withSongTitle(buildSlides(lyrics, sequence, getLyricLines()), base.title, code) };
   }
   const slides = buildSlides(item.body, null, getLyricLines());
   return {

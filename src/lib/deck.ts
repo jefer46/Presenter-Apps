@@ -18,6 +18,37 @@ export function setLyricLines(lines: number): void {
   lyricLines = Math.min(8, Math.max(2, Math.round(lines) || 4));
 }
 
+let songTitles = true;
+
+/** Tampilkan judul lagu di slide lirik (pengaturan). */
+export function setSongTitles(on: boolean): void {
+  songTitles = on;
+}
+
+const SONG_WORD = /^\s*(menyanyikan|menyanyi|nyanyian|nyanyi|lagu|kidung)\b[\s:.,-]*/i;
+const SONG_CODE = /^(KJ|NKB|NNBT|PKJ|KPJ|PPK|GB|MZM|Mazmur|NJ|KK|DSL|KPRI|LS)\.?\s*(No\.?\s*)?(\d+[a-z]?)/i;
+
+/** "Menyanyi: Tak Kita Menyerahkan" → "Tak Kita Menyerahkan". */
+export function songDisplayTitle(title: string): string {
+  let t = title.trim();
+  for (let k = 0; k < 2 && SONG_WORD.test(t); k++) t = t.replace(SONG_WORD, "");
+  return t.trim() || title.trim();
+}
+
+/** Nomor lagu dari keterangan, mis. "KJ 450:1-5 · Penutup" → "KJ 450". */
+export function songCodeOf(text: string | null | undefined): string | undefined {
+  const m = text ? SONG_CODE.exec(text.trim()) : null;
+  return m ? `${m[1].toUpperCase()} ${m[3]}` : undefined;
+}
+
+/** Menempelkan judul lagu ke setiap slide lirik (bukan sampul/penutup). */
+export function withSongTitle(slides: Slide[], title: string, code?: string): Slide[] {
+  if (!songTitles) return slides;
+  const songTitle = songDisplayTitle(title);
+  if (!songTitle) return slides;
+  return slides.map((s) => (s.layout && s.layout !== "content" ? s : { ...s, songTitle, songCode: code }));
+}
+
 export interface DeckBackground {
   /** Latar foto/video deck; tanpa nilai = latar tema. */
   background?: import("./types").LiveMedia | null;
@@ -37,7 +68,7 @@ export function songDeck(song: Song): Deck {
     key: `song:${song.id}`,
     title: song.title,
     subtitle: code || undefined,
-    slides: buildSlides(song.lyrics, song.sequence, lyricLines),
+    slides: withSongTitle(buildSlides(song.lyrics, song.sequence, lyricLines), song.title, code || undefined),
   };
 }
 

@@ -90,6 +90,8 @@ export function LiveView({ state, logo, churchName, theme, playback, animate, sc
       mode={mode === "countdown" ? "normal" : mode}
       text={slide?.text}
       caption={slide?.caption}
+      songTitle={slide?.songTitle}
+      songCode={slide?.songCode}
       theme={slide?.theme ?? theme}
       layout={slide?.layout}
       background={slide?.background}

@@ -37,6 +37,9 @@ export interface LiveSlide {
   layout?: SlideLayout | null;
   /** Foto/video latar; tanpa nilai = latar tema. */
   background?: LiveMedia | null;
+  /** Judul & nomor lagu di atas lirik. */
+  songTitle?: string | null;
+  songCode?: string | null;
 }
 
 /** Foto/video yang tampil di layar (sama dengan struct Rust LiveMedia). */

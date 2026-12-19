@@ -190,6 +190,14 @@ export function SettingsDialog({ settings, media, onError, onClose }: Props) {
             </select>
           </label>
         </div>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={settings.songTitle}
+            onChange={(e) => void save("songTitle", e.target.checked)}
+          />
+          Tampilkan judul lagu (dengan nomor, mis. KJ 54) di atas setiap slide lirik
+        </label>
       </section>
 
       <section className="settings__section">

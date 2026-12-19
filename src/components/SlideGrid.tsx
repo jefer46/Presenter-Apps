@@ -27,7 +27,15 @@ export function SlideGrid({ slides, liveIndex, onShow, emptyText = "Tidak ada sl
             <span className="slide-card__label">
               {slide.index + 1}. {slide.label}
             </span>
-            <SlideRenderer text={slide.text} caption={slide.caption} theme={theme} layout={slide.layout} background={background} />
+            <SlideRenderer
+              text={slide.text}
+              caption={slide.caption}
+              theme={theme}
+              layout={slide.layout}
+              background={background}
+              songTitle={slide.songTitle}
+              songCode={slide.songCode}
+            />
           </button>
         </li>
       ))}

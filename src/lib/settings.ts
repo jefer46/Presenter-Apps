@@ -24,6 +24,8 @@ export interface Settings {
   /** Tampilan aplikasi operator (bukan tema slide). */
   uiTheme: "dark" | "light" | "system";
   uiLanguage: "id" | "en";
+  /** Judul lagu tampil di atas lirik. */
+  songTitle: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -39,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultTheme: DEFAULT_THEME_ID,
   uiTheme: "dark",
   uiLanguage: "id",
+  songTitle: true,
 };
 
 function clamp(value: number, min: number, max: number, fallback: number): number {
@@ -66,6 +69,7 @@ export function parseSettings(raw: Record<string, string>): Settings {
     defaultTheme: themeById(raw.default_theme ?? legacyTheme()).id,
     uiTheme: raw.ui_theme === "light" || raw.ui_theme === "system" ? raw.ui_theme : "dark",
     uiLanguage: raw.ui_language === "en" ? "en" : "id",
+    songTitle: raw.song_title !== "off",
   };
 }
 
@@ -82,6 +86,7 @@ const KEY_OF: Record<keyof Settings, string> = {
   defaultTheme: "default_theme",
   uiTheme: "ui_theme",
   uiLanguage: "ui_language",
+  songTitle: "song_title",
 };
 
 export function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void> {

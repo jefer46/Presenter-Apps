@@ -26,6 +26,11 @@ pub struct LiveSlide {
     /// Foto/video latar; `None` = latar tema.
     #[serde(default)]
     pub background: Option<LiveMedia>,
+    /// Judul lagu di atas lirik (tanpa kata "Menyanyi") dan nomornya, mis. "KJ 54".
+    #[serde(default)]
+    pub song_title: Option<String>,
+    #[serde(default)]
+    pub song_code: Option<String>,
 }
 
 /// Foto/video yang tampil di layar, sebagai latar slide, logo, atau tayangan.

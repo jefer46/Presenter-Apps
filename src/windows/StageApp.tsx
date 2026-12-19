@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useNow } from "../components/LiveView";
 import { formatRemaining } from "../lib/time";
 import { useForwardKeys, useLiveState } from "./OutputApp";
+import { splitRole } from "../lib/roles";
 
 const MODE_LABEL: Record<string, string> = {
   black: "LAYAR HITAM",
@@ -17,11 +18,11 @@ function StageText({ text, className }: { text: string; className: string }) {
     <div className={className}>
       {text.split("\n").map((line, i) => {
         if (line.startsWith("# ")) return <div key={i} className="stage__heading">{line.slice(2)}</div>;
-        const m = /^(P\s*\+\s*J|P|J)\s*:\s*(.*)$/i.exec(line);
-        return m ? (
+        const r = splitRole(line);
+        return r ? (
           <div key={i}>
-            <span className="stage__role">{m[1].replace(/\s+/g, "").toUpperCase()}</span>
-            {m[2]}
+            <span className={`stage__role slide__role--${r.kind}`}>{r.role}</span>
+            {r.text}
           </div>
         ) : (
           <div key={i}>{line}</div>
