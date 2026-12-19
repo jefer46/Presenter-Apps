@@ -2,11 +2,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, onLiveChange } from "../lib/api";
 import { MAX_LYRIC_LINES, songDeck, type Deck } from "../lib/deck";
 import {
+  COVER_KEY,
+  closingDeck,
+  coverDeck,
+  itemKey,
   resolveBibleItems,
   serviceItemDeck,
   toItemInput,
   toServiceInput,
 } from "../lib/service";
+import { THEME_KEY, defaultThemeId, themeById } from "../lib/themes";
 import type {
   LiveMode,
   LiveState,
@@ -26,6 +31,7 @@ import { SlideGrid } from "../components/SlideGrid";
 import { SlideRenderer } from "../components/SlideRenderer";
 import { SongEditor } from "../components/SongEditor";
 import { SongLibrary } from "../components/SongLibrary";
+import { ThemePicker, type ThemeChoice } from "../components/ThemePicker";
 import { WordImportDialog } from "../components/WordImportDialog";
 
 type Tab = "service" | "songs" | "bible";
@@ -45,6 +51,21 @@ function isTyping(target: EventTarget | null): boolean {
     target instanceof HTMLElement &&
     (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
   );
+}
+
+/** id butir dari kunci "item:12"; null untuk sampul/penutup. */
+function itemIdOf(key: string | null): number | null {
+  return key?.startsWith("item:") ? Number(key.slice("item:".length)) : null;
+}
+
+/** Sampul, semua butir, lalu penutup: urutan tampil satu ibadah. */
+function buildServiceDecks(service: Service | null, bibleItems: Map<number, Deck>): Deck[] {
+  if (!service) return [];
+  return [
+    coverDeck(service),
+    ...service.items.map((item) => serviceItemDeck(item, bibleItems.get(item.id))),
+    closingDeck(service),
+  ];
 }
 
 function sameSlides(a: Deck, b: Deck): boolean {
@@ -74,9 +95,16 @@ export function OperatorApp() {
   const [serviceId, setServiceId] = useState<number | null>(() => Number(localStorage.getItem(SERVICE_KEY)) || null);
   const [service, setService] = useState<Service | null>(null);
   const [bibleItems, setBibleItems] = useState<Map<number, Deck>>(new Map());
-  const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
+  /** Butir terpilih: "item:12", atau kunci sampul/penutup. */
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const selectedItemId = itemIdOf(selectedKey);
   const [editingItem, setEditingItem] = useState<ServiceItem | { kind: ServiceItemKind } | null>(null);
   const [importingWord, setImportingWord] = useState(false);
+
+  // ---- Tema
+  const [defaultTheme, setDefaultTheme] = useState(defaultThemeId);
+  const [pickingTheme, setPickingTheme] = useState(false);
+  const serviceTheme = themeById(service?.theme ?? defaultTheme).id;
 
   // ---- Live
   const [live, setLive] = useState<LiveState>({ mode: "normal", slide: null });
@@ -156,16 +184,14 @@ export function OperatorApp() {
     };
   }, [report]);
 
-  const serviceDecks = useMemo(
-    () => (service ? service.items.map((item) => serviceItemDeck(item, bibleItems.get(item.id))) : []),
-    [service, bibleItems],
-  );
+  const serviceDecks = useMemo(() => buildServiceDecks(service, bibleItems), [service, bibleItems]);
 
   const preview: Deck | null = useMemo(() => {
     if (previewKind === "bible") return bibleDeck;
     if (previewKind === "songs") return selected ? songDeck(selected) : null;
-    return serviceDecks.find((d) => d.key === `item:${selectedItemId}`) ?? null;
-  }, [previewKind, bibleDeck, selected, serviceDecks, selectedItemId]);
+    return serviceDecks.find((d) => d.key === selectedKey) ?? null;
+  }, [previewKind, bibleDeck, selected, serviceDecks, selectedKey]);
+  const previewTheme = previewKind === "service" ? serviceTheme : defaultTheme;
 
   // Bila isi deck yang sedang live berubah (lagu/butir diedit), perbarui slidenya
   // tanpa mengubah layar proyektor.
@@ -183,15 +209,22 @@ export function OperatorApp() {
   }, [serviceDecks, selected]);
 
   const showSlide = useCallback(
-    (deck: Deck, index: number, fromService: boolean) => {
+    (deck: Deck, index: number, fromService: boolean, theme = fromService ? serviceTheme : defaultTheme) => {
       const slide = deck.slides[index];
       if (!slide) return;
       setLiveDeck({ deck, index, fromService });
       api
-        .setLiveSlide({ text: slide.text, label: slide.label, title: deck.title, caption: slide.caption ?? null })
+        .setLiveSlide({
+          text: slide.text,
+          label: slide.label,
+          title: deck.title,
+          caption: slide.caption ?? null,
+          theme,
+          layout: slide.layout ?? "content",
+        })
         .catch(report);
     },
-    [report],
+    [report, serviceTheme, defaultTheme],
   );
 
   const showFromPreview = useCallback(
@@ -219,13 +252,11 @@ export function OperatorApp() {
         if (deck.slides.length === 0) continue;
         showSlide(deck, delta > 0 ? 0 : deck.slides.length - 1, true);
         // Pratinjau ikut pindah bila operator sedang melihat butir yang live.
-        if (previewKind === "service" && selectedItemId !== null && `item:${selectedItemId}` === liveDeck.deck.key) {
-          setSelectedItemId(Number(deck.key.slice("item:".length)));
-        }
+        if (previewKind === "service" && selectedKey === liveDeck.deck.key) setSelectedKey(deck.key);
         return;
       }
     },
-    [liveDeck, preview, previewKind, selectedItemId, serviceDecks, showFromPreview, showSlide],
+    [liveDeck, preview, previewKind, selectedKey, serviceDecks, showFromPreview, showSlide],
   );
 
   const toggleMode = useCallback(
@@ -235,7 +266,7 @@ export function OperatorApp() {
     [live.mode, report],
   );
 
-  const modalOpen = editingSong !== null || editingItem !== null || importingWord;
+  const modalOpen = editingSong !== null || editingItem !== null || importingWord || pickingTheme;
 
   // Pintasan keyboard. PageUp/PageDown/B juga dikirim oleh clicker presentasi.
   useEffect(() => {
@@ -303,7 +334,7 @@ export function OperatorApp() {
     setServiceId(s.id);
     setTab("service");
     setPreviewKind("service");
-    setSelectedItemId(s.items[0]?.id ?? null);
+    setSelectedKey(s.items[0] ? itemKey(s.items[0]) : null);
     void refreshServices();
   };
 
@@ -341,7 +372,7 @@ export function OperatorApp() {
     await api.deleteService(service.id).catch(report);
     localStorage.removeItem(SERVICE_KEY);
     setServiceId(null);
-    setSelectedItemId(null);
+    setSelectedKey(null);
     setLiveDeck((current) => (current?.fromService ? null : current));
     void refreshServices();
   };
@@ -359,19 +390,20 @@ export function OperatorApp() {
     if (!service) return;
     const items = service.items.map(toItemInput);
     const [removed] = items.splice(index, 1);
-    if (removed.id === selectedItemId) setSelectedItemId(null);
+    if (removed.id === selectedItemId) setSelectedKey(null);
     void saveItems(items);
   };
 
-  /** Butir baru disisipkan setelah butir yang dipilih, atau di akhir. */
+  /** Butir baru disisipkan setelah butir yang dipilih (sampul: di awal), atau di akhir. */
   const insertItem = async (input: ServiceItemInput) => {
     if (!service) return;
     const items = service.items.map(toItemInput);
-    const at = service.items.findIndex((i) => i.id === selectedItemId);
-    items.splice(at >= 0 ? at + 1 : items.length, 0, input);
+    const selectedAt = service.items.findIndex((i) => i.id === selectedItemId);
+    const position = selectedKey === COVER_KEY ? 0 : selectedAt >= 0 ? selectedAt + 1 : items.length;
+    items.splice(position, 0, input);
     const saved = await saveItems(items);
-    const added = saved?.items[at >= 0 ? at + 1 : saved.items.length - 1];
-    if (added) setSelectedItemId(added.id);
+    const added = saved?.items[position];
+    if (added) setSelectedKey(itemKey(added));
   };
 
   const saveItem = (input: ServiceItemInput) => {
@@ -410,9 +442,57 @@ export function OperatorApp() {
   }, [liveDeck, serviceDecks]);
 
   const slideCounts = useMemo(
-    () => new Map(serviceDecks.map((d) => [Number(d.key.slice("item:".length)), d.slides.length])),
+    () =>
+      new Map(
+        serviceDecks.flatMap((d) => {
+          const id = itemIdOf(d.key);
+          return id === null ? [] : [[id, d.slides.length] as const];
+        }),
+      ),
     [serviceDecks],
   );
+
+  /** Contoh slide isi untuk pemilih tema: utamakan liturgi berbalas. */
+  const themeSample = useMemo(() => {
+    const slides = serviceDecks.flatMap((d) => (d.key.startsWith("item:") ? d.slides : []));
+    const slide =
+      slides.find((s) => /^P:/m.test(s.text) && /^J:/m.test(s.text) && s.text.length < 220) ??
+      slides.find((s) => s.text.split("\n").length >= 2 && s.text.length < 200);
+    return slide ? { text: slide.text, caption: slide.caption } : undefined;
+  }, [serviceDecks]);
+
+  const applyTheme = async (choice: ThemeChoice) => {
+    setPickingTheme(false);
+    if (choice.makeDefault || !service) {
+      localStorage.setItem(THEME_KEY, choice.themeId);
+      setDefaultTheme(choice.themeId);
+    }
+    let theme = choice.makeDefault || !service ? choice.themeId : serviceTheme;
+    let decks = serviceDecks;
+    if (service) {
+      try {
+        const saved = await api.saveService({
+          ...toServiceInput(service),
+          theme: choice.themeId,
+          coverText: choice.coverText,
+          closingText: choice.closingText,
+        });
+        setService(saved);
+        theme = choice.themeId;
+        decks = buildServiceDecks(saved, bibleItems);
+      } catch (e) {
+        report(e);
+        return;
+      }
+    }
+    // Slide yang sedang tampil langsung memakai tema baru (kecuali layar sedang hitam/kosong).
+    if (liveDeck && live.mode === "normal") {
+      const deck = liveDeck.fromService ? decks.find((d) => d.key === liveDeck.deck.key) : liveDeck.deck;
+      if (deck && (liveDeck.fromService || choice.makeDefault || !service)) {
+        showSlide(deck, Math.min(liveDeck.index, deck.slides.length - 1), liveDeck.fromService, theme);
+      }
+    }
+  };
 
   return (
     <div className="operator">
@@ -420,6 +500,9 @@ export function OperatorApp() {
         <h1>Presenter Gereja</h1>
         {service && <span className="muted topbar__service">{service.title}</span>}
         <span className="spacer" />
+        <button type="button" onClick={() => setPickingTheme(true)} title="Pilih tema tampilan">
+          Tema: {themeById(service ? serviceTheme : defaultTheme).name}
+        </button>
         <button type="button" onClick={() => api.openOutput().catch(report)}>
           Buka Layar Proyektor
         </button>
@@ -470,21 +553,23 @@ export function OperatorApp() {
             <ServicePanel
               services={services}
               service={service}
-              selectedKey={previewKind === "service" && selectedItemId !== null ? `item:${selectedItemId}` : null}
+              selectedKey={previewKind === "service" ? selectedKey : null}
               liveKey={liveDeck?.fromService ? liveDeck.deck.key : null}
               slideCounts={slideCounts}
               onOpen={(id) => {
                 setServiceId(id);
-                setSelectedItemId(null);
+                setSelectedKey(null);
               }}
               onCreate={createService}
               onDuplicate={duplicateService}
               onDelete={deleteService}
               onImportWord={() => setImportingWord(true)}
-              onSelectItem={(item) => {
-                setSelectedItemId(item.id);
+              onSelect={(key) => {
+                setSelectedKey(key);
                 setPreviewKind("service");
               }}
+              themeName={themeById(serviceTheme).name}
+              onOpenTheme={() => setPickingTheme(true)}
               onMoveItem={moveItem}
               onEditItem={setEditingItem}
               onRemoveItem={removeItem}
@@ -535,15 +620,17 @@ export function OperatorApp() {
                       onClick={() => {
                         const item = service.items.find((i) => i.id === selectedItemId);
                         if (item) setEditingItem(item);
+                        else setPickingTheme(true);
                       }}
                     >
-                      Ubah
+                      {selectedItemId === null ? "Ubah teks & tema" : "Ubah"}
                     </button>
                   )}
                 </span>
               </header>
               <SlideGrid
                 slides={preview.slides}
+                theme={previewTheme}
                 liveIndex={liveIndexInPreview}
                 onShow={showFromPreview}
                 emptyText={
@@ -567,12 +654,23 @@ export function OperatorApp() {
             </h2>
             <span className="muted">{live.mode === "normal" ? "" : live.mode === "black" ? "HITAM" : "KOSONG"}</span>
           </header>
-          <SlideRenderer text={live.slide?.text} caption={live.slide?.caption} mode={live.mode} />
+          <SlideRenderer
+            text={live.slide?.text}
+            caption={live.slide?.caption}
+            mode={live.mode}
+            theme={live.slide?.theme}
+            layout={live.slide?.layout}
+          />
           <p className="live__meta">
             {live.slide ? `${live.slide.title} — ${live.slide.label}` : "Belum ada slide"}
           </p>
           <h3>Berikutnya</h3>
-          <SlideRenderer text={nextSlide?.slide.text} caption={nextSlide?.slide.caption} />
+          <SlideRenderer
+            text={nextSlide?.slide.text}
+            caption={nextSlide?.slide.caption}
+            theme={liveDeck?.fromService ? serviceTheme : defaultTheme}
+            layout={nextSlide?.slide.layout}
+          />
           <p className="live__meta">
             {nextSlide
               ? nextSlide.deck.key === liveDeck?.deck.key
@@ -601,6 +699,15 @@ export function OperatorApp() {
         />
       )}
       {editingItem && <ServiceItemEditor item={editingItem} onSave={saveItem} onClose={() => setEditingItem(null)} />}
+      {pickingTheme && (
+        <ThemePicker
+          service={service}
+          sampleContent={themeSample}
+          defaultThemeId={defaultTheme}
+          onApply={(choice) => void applyTheme(choice)}
+          onClose={() => setPickingTheme(false)}
+        />
+      )}
       {importingWord && (
         <WordImportDialog
           onImported={(s) => {

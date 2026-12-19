@@ -1,0 +1,845 @@
+/*
+ * Tema tampilan slide. Setiap tema mengisi variabel slide dan menghias
+ * .slide__decor (::before, ::after, dan tiga <i>) untuk tiga tata letak:
+ *   [data-layout="cover"]    sampul: dekorasi paling kuat
+ *   [data-layout="content"]  isi: dekorasi di tepi saja agar teks tetap jelas
+ *   [data-layout="closing"]  penutup
+ * Semua ukuran memakai cqw/cqh sehingga thumbnail dan proyektor identik.
+ * Daftar tema ada di src/lib/themes.ts.
+ */
+
+.slide[data-theme] {
+  --slide-shadow: 0 0.04em 0.14em rgb(0 0 0 / 0.55);
+}
+.slide[data-tone="light"] {
+  --slide-shadow: none;
+}
+
+/* ===================================================================== */
+/* 1. Samudra: biru laut dengan gelombang                                */
+/* ===================================================================== */
+
+.slide[data-theme="samudra"] {
+  --slide-bg: linear-gradient(160deg, #052038 0%, #0a3d62 55%, #0b6e7f 100%);
+  --slide-text: #ffffff;
+  --slide-heading: #7fd3e0;
+  --slide-people: #ffe08a;
+  --slide-caption: #b6d4e3;
+  --slide-accent: #7fd3e0;
+  --slide-font: "Montserrat", "Segoe UI", sans-serif;
+  --slide-title-font: "Montserrat", "Segoe UI", sans-serif;
+  --slide-title-weight: 800;
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320' preserveAspectRatio='none'%3E%3Cpath d='M0 160C240 96 480 240 720 200S1200 80 1440 120V320H0Z' fill='%23fff' fill-opacity='.08'/%3E%3Cpath d='M0 240C300 180 600 300 900 250S1300 190 1440 210V320H0Z' fill='%237fd3e0' fill-opacity='.22'/%3E%3Cpath d='M0 290C360 250 720 320 1080 285S1380 260 1440 270V320H0Z' fill='%23021a30' fill-opacity='.45'/%3E%3C/svg%3E");
+}
+.slide[data-theme="samudra"] .slide__decor::before {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16cqh;
+  background: var(--wave) bottom / 100% 100% no-repeat;
+  opacity: 0.7;
+}
+.slide[data-theme="samudra"] .slide__decor i:nth-child(1) {
+  /* cahaya dari atas */
+  top: -40cqh;
+  left: 50%;
+  width: 150cqh;
+  height: 80cqh;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, rgb(127 211 224 / 0.16), transparent 70%);
+}
+.slide[data-theme="samudra"][data-layout="cover"] .slide__decor::before {
+  height: 46cqh;
+  opacity: 1;
+}
+.slide[data-theme="samudra"][data-layout="cover"] .slide__cover {
+  margin-bottom: 16cqh;
+}
+.slide[data-theme="samudra"][data-layout="cover"] .slide__title::after,
+.slide[data-theme="samudra"][data-layout="closing"] .slide__title::after {
+  content: "";
+  display: block;
+  width: 14cqh;
+  height: 0.8cqh;
+  margin: 3.4cqh auto 0;
+  border-radius: 1cqh;
+  background: var(--slide-accent);
+}
+.slide[data-theme="samudra"][data-layout="closing"] .slide__decor::before {
+  height: 34cqh;
+  opacity: 1;
+}
+.slide[data-theme="samudra"][data-layout="closing"] .slide__decor::after {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 22cqh;
+  background: var(--wave) bottom / 100% 100% no-repeat;
+  transform: scaleY(-1);
+  opacity: 0.6;
+}
+
+/* ===================================================================== */
+/* 2. Fajar: matahari terbit                                             */
+/* ===================================================================== */
+
+.slide[data-theme="fajar"] {
+  --slide-bg: linear-gradient(160deg, #cf5b6c 0%, #9b3f82 55%, #4b2a85 100%);
+  --slide-text: #ffffff;
+  --slide-heading: #ffe2a8;
+  --slide-people: #ffe08a;
+  --slide-caption: #ffd9df;
+  --slide-accent: #ffe2a8;
+  --slide-font: "Poppins", "Segoe UI", sans-serif;
+  --slide-title-font: "Poppins", "Segoe UI", sans-serif;
+  --slide-title-weight: 700;
+}
+.slide[data-theme="fajar"] .slide__decor i:nth-child(1) {
+  /* matahari */
+  width: 44cqh;
+  height: 44cqh;
+  right: -10cqh;
+  top: -14cqh;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 226 168 / 0.55) 0 35%, rgb(255 180 140 / 0.18) 55%, transparent 70%);
+}
+.slide[data-theme="fajar"][data-layout="cover"] {
+  --slide-bg: linear-gradient(175deg, #ffb26b 0%, #ff7a7a 38%, #c3487f 68%, #4b2a85 100%);
+}
+.slide[data-theme="fajar"][data-layout="cover"] .slide__decor i:nth-child(1) {
+  width: 62cqh;
+  height: 62cqh;
+  right: auto;
+  left: 50%;
+  top: auto;
+  bottom: -26cqh;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, #fff1c9 0 48%, rgb(255 214 150 / 0.55) 56%, transparent 70%);
+}
+.slide[data-theme="fajar"][data-layout="cover"] .slide__decor i:nth-child(2) {
+  /* garis cakrawala */
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 18cqh;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 2.4cqh, rgb(75 42 133 / 0.55) 2.4cqh 3.4cqh),
+    linear-gradient(to bottom, transparent, rgb(75 42 133 / 0.55));
+}
+.slide[data-theme="fajar"][data-layout="cover"] .slide__cover {
+  margin-bottom: 30cqh;
+}
+.slide[data-theme="fajar"][data-layout="cover"] .slide__caption {
+  /* label di atas matahari agar tetap terbaca */
+  bottom: 4cqh;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  padding: 0.6cqh 2.6cqh;
+  border-radius: 3cqh;
+  white-space: nowrap;
+  color: #ffffff;
+  background: rgb(75 42 133 / 0.7);
+}
+.slide[data-theme="fajar"][data-layout="closing"] {
+  --slide-bg: linear-gradient(180deg, #4b2a85 0%, #9b3f82 45%, #ff7a7a 80%, #ffb26b 100%);
+}
+.slide[data-theme="fajar"][data-layout="closing"] .slide__decor i:nth-child(1) {
+  width: 120cqh;
+  height: 120cqh;
+  right: auto;
+  left: 50%;
+  top: auto;
+  bottom: -84cqh;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgb(255 241 201 / 0.95) 0 38%, rgb(255 214 150 / 0.35) 50%, transparent 66%);
+}
+.slide[data-theme="fajar"][data-layout="closing"] .slide__cover {
+  margin-bottom: 14cqh;
+}
+
+/* ===================================================================== */
+/* 3. Terang: minimalis latar terang                                     */
+/* ===================================================================== */
+
+.slide[data-theme="terang"] {
+  --slide-bg: #f7f5f0;
+  --slide-text: #1b1d22;
+  --slide-heading: #c2562b;
+  --slide-people: #1d3f8f;
+  --slide-caption: #6f6a62;
+  --slide-accent: #c2562b;
+  --slide-font: "Inter", "Segoe UI", sans-serif;
+  --slide-title-font: "Inter", "Segoe UI", sans-serif;
+  --slide-title-weight: 800;
+  --slide-title-spacing: -0.03em;
+}
+.slide[data-theme="terang"] .slide__decor i:nth-child(1) {
+  top: 6cqh;
+  left: 5cqw;
+  width: 9cqh;
+  height: 0.7cqh;
+  background: var(--slide-accent);
+}
+.slide[data-theme="terang"] .slide__decor i:nth-child(2) {
+  bottom: 6cqh;
+  right: 5cqw;
+  width: 3.6cqh;
+  height: 3.6cqh;
+  border-radius: 50%;
+  border: 0.5cqh solid #e3dccd;
+}
+.slide[data-theme="terang"][data-layout="cover"] .slide__decor i:nth-child(1) {
+  top: 24cqh;
+  left: 7cqw;
+  width: 0.9cqh;
+  height: 52cqh;
+}
+.slide[data-theme="terang"][data-layout="cover"] .slide__decor i:nth-child(2) {
+  top: 50%;
+  bottom: auto;
+  right: -30cqh;
+  width: 96cqh;
+  height: 96cqh;
+  transform: translateY(-50%);
+  border: 1.4cqh solid #ebe4d6;
+}
+.slide[data-theme="terang"][data-layout="cover"] .slide__decor i:nth-child(3) {
+  top: 18cqh;
+  right: 24cqh;
+  width: 7cqh;
+  height: 7cqh;
+  border-radius: 50%;
+  background: var(--slide-accent);
+}
+.slide[data-theme="terang"][data-layout="cover"] .slide__cover {
+  width: 62cqw;
+  margin-right: auto;
+  margin-left: 11cqw;
+  align-items: flex-start;
+  text-align: left;
+}
+.slide[data-theme="terang"][data-layout="cover"] .slide__caption {
+  left: 11cqw;
+  text-align: left;
+}
+.slide[data-theme="terang"][data-layout="closing"] .slide__decor i:nth-child(1) {
+  top: 20cqh;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.slide[data-theme="terang"][data-layout="closing"] .slide__decor i:nth-child(2) {
+  top: 50%;
+  left: 50%;
+  bottom: auto;
+  right: auto;
+  width: 78cqh;
+  height: 78cqh;
+  transform: translate(-50%, -50%);
+  border: 1cqh solid #eee8dc;
+}
+
+/* ===================================================================== */
+/* 4. Kosmos: langit malam berbintang                                    */
+/* ===================================================================== */
+
+.slide[data-theme="kosmos"] {
+  --slide-bg:
+    radial-gradient(ellipse at 78% 12%, rgb(76 70 180 / 0.55), transparent 55%),
+    radial-gradient(ellipse at 8% 95%, rgb(110 40 150 / 0.45), transparent 50%), #0a0b1e;
+  --slide-text: #f3f4ff;
+  --slide-heading: #a5b4fc;
+  --slide-people: #fde68a;
+  --slide-caption: #b5bbe6;
+  --slide-accent: #a5b4fc;
+  --slide-font: "Space Grotesk", "Segoe UI", sans-serif;
+  --slide-title-font: "Space Grotesk", "Segoe UI", sans-serif;
+  --slide-title-weight: 700;
+  --slide-title-spacing: -0.02em;
+}
+.slide[data-theme="kosmos"] .slide__decor::before {
+  /* bintang */
+  inset: 0;
+  opacity: 0.8;
+  background:
+    radial-gradient(circle at 6% 14%, #fff 0 0.22cqh, transparent 0.34cqh),
+    radial-gradient(circle at 17% 71%, #fff 0 0.18cqh, transparent 0.3cqh),
+    radial-gradient(circle at 27% 33%, #fff 0 0.28cqh, transparent 0.42cqh),
+    radial-gradient(circle at 36% 88%, #fff 0 0.2cqh, transparent 0.32cqh),
+    radial-gradient(circle at 44% 9%, #fff 0 0.16cqh, transparent 0.28cqh),
+    radial-gradient(circle at 53% 58%, #fff 0 0.14cqh, transparent 0.26cqh),
+    radial-gradient(circle at 61% 24%, #fff 0 0.24cqh, transparent 0.36cqh),
+    radial-gradient(circle at 69% 80%, #fff 0 0.2cqh, transparent 0.32cqh),
+    radial-gradient(circle at 77% 44%, #fff 0 0.16cqh, transparent 0.28cqh),
+    radial-gradient(circle at 86% 7%, #fff 0 0.26cqh, transparent 0.4cqh),
+    radial-gradient(circle at 92% 63%, #fff 0 0.2cqh, transparent 0.32cqh),
+    radial-gradient(circle at 97% 92%, #fff 0 0.16cqh, transparent 0.28cqh),
+    radial-gradient(circle at 12% 46%, #fff 0 0.14cqh, transparent 0.26cqh),
+    radial-gradient(circle at 81% 30%, #fff 0 0.12cqh, transparent 0.24cqh);
+}
+.slide[data-theme="kosmos"][data-layout="content"] .slide__decor::before {
+  opacity: 0.45;
+}
+.slide[data-theme="kosmos"] .slide__decor i:nth-child(1) {
+  /* planet */
+  right: -9cqh;
+  bottom: -11cqh;
+  width: 30cqh;
+  height: 30cqh;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #7d6dff, #2b2170 60%, #120f3a);
+  box-shadow: 0 0 8cqh rgb(109 93 252 / 0.45);
+  opacity: 0.8;
+}
+.slide[data-theme="kosmos"][data-layout="cover"] .slide__decor i:nth-child(1) {
+  right: 8cqw;
+  bottom: auto;
+  top: 50%;
+  width: 62cqh;
+  height: 62cqh;
+  transform: translateY(-50%);
+  opacity: 1;
+  box-shadow: 0 0 14cqh rgb(109 93 252 / 0.5);
+}
+.slide[data-theme="kosmos"][data-layout="cover"] .slide__decor i:nth-child(2) {
+  /* cincin planet */
+  right: calc(8cqw - 26cqh);
+  top: 50%;
+  width: 114cqh;
+  height: 22cqh;
+  border-radius: 50%;
+  border: 0.6cqh solid rgb(165 180 252 / 0.7);
+  border-top-color: rgb(165 180 252 / 0.2);
+  transform: translateY(-50%) rotate(-16deg);
+}
+.slide[data-theme="kosmos"][data-layout="cover"] .slide__cover {
+  width: 58cqw;
+  margin-right: auto;
+  margin-left: 8cqw;
+  align-items: flex-start;
+  text-align: left;
+}
+.slide[data-theme="kosmos"][data-layout="cover"] .slide__caption {
+  left: 8cqw;
+  text-align: left;
+}
+.slide[data-theme="kosmos"][data-layout="closing"] .slide__decor i:nth-child(1) {
+  right: auto;
+  left: 50%;
+  bottom: -104cqh;
+  width: 130cqh;
+  height: 130cqh;
+  transform: translateX(-50%);
+  opacity: 1;
+  box-shadow: 0 0 16cqh rgb(129 113 255 / 0.7);
+}
+.slide[data-theme="kosmos"][data-layout="closing"] .slide__cover {
+  margin-bottom: 14cqh;
+}
+
+/* ===================================================================== */
+/* 5. Zaitun: hijau dan krem, motif daun dan jendela lengkung            */
+/* ===================================================================== */
+
+.slide[data-theme="zaitun"] {
+  --slide-bg: linear-gradient(150deg, #1b3326 0%, #2a4d39 60%, #355e45 100%);
+  --slide-text: #f4efe1;
+  --slide-heading: #d9c48a;
+  --slide-people: #f3dc9b;
+  --slide-caption: #c9cdb5;
+  --slide-accent: #d9c48a;
+  --slide-font: "Inter", "Segoe UI", sans-serif;
+  --slide-title-font: "DM Serif Display", Georgia, serif;
+  --slide-title-weight: 400;
+  --slide-title-spacing: 0;
+  --leaf: rgb(217 196 138 / 0.14);
+}
+.slide[data-theme="zaitun"] .slide__decor i:nth-child(1),
+.slide[data-theme="zaitun"] .slide__decor i:nth-child(2) {
+  /* daun */
+  width: 26cqh;
+  height: 26cqh;
+  border-radius: 0 100% 0 100%;
+  background: var(--leaf);
+}
+.slide[data-theme="zaitun"] .slide__decor i:nth-child(1) {
+  left: -6cqh;
+  bottom: -6cqh;
+}
+.slide[data-theme="zaitun"] .slide__decor i:nth-child(2) {
+  left: 12cqh;
+  bottom: -12cqh;
+  transform: rotate(40deg);
+  opacity: 0.6;
+}
+.slide[data-theme="zaitun"][data-layout="cover"] .slide__decor i:nth-child(1) {
+  left: -14cqh;
+  bottom: auto;
+  top: -14cqh;
+  width: 56cqh;
+  height: 56cqh;
+}
+.slide[data-theme="zaitun"][data-layout="cover"] .slide__decor i:nth-child(2) {
+  left: auto;
+  right: -14cqh;
+  bottom: -14cqh;
+  width: 56cqh;
+  height: 56cqh;
+  transform: none;
+  opacity: 1;
+}
+.slide[data-theme="zaitun"][data-layout="cover"] .slide__decor i:nth-child(3),
+.slide[data-theme="zaitun"][data-layout="closing"] .slide__decor i:nth-child(3) {
+  /* bingkai jendela lengkung */
+  left: 50%;
+  top: 7cqh;
+  bottom: 7cqh;
+  width: 120cqh;
+  transform: translateX(-50%);
+  border: 0.4cqh solid rgb(217 196 138 / 0.55);
+  border-radius: 60cqh 60cqh 1.5cqh 1.5cqh;
+}
+.slide[data-theme="zaitun"][data-layout="cover"] .slide__cover {
+  width: 64cqw;
+  margin-top: 8cqh;
+}
+.slide[data-theme="zaitun"][data-layout="cover"] .slide__kicker::after {
+  content: "";
+  display: block;
+  width: 10cqh;
+  height: 0.3cqh;
+  margin: 2.4cqh auto 0;
+  background: currentColor;
+}
+.slide[data-theme="zaitun"][data-layout="closing"] .slide__decor i:nth-child(1),
+.slide[data-theme="zaitun"][data-layout="closing"] .slide__decor i:nth-child(2) {
+  left: 50%;
+  bottom: 9cqh;
+  width: 13cqh;
+  height: 13cqh;
+  background: rgb(217 196 138 / 0.35);
+}
+.slide[data-theme="zaitun"][data-layout="closing"] .slide__decor i:nth-child(1) {
+  transform: translateX(-100%);
+}
+.slide[data-theme="zaitun"][data-layout="closing"] .slide__decor i:nth-child(2) {
+  transform: scaleX(-1);
+  opacity: 1;
+}
+.slide[data-theme="zaitun"][data-layout="closing"] .slide__cover {
+  margin-bottom: 10cqh;
+}
+
+/* ===================================================================== */
+/* 6. Mahkota: hitam dan emas                                            */
+/* ===================================================================== */
+
+.slide[data-theme="mahkota"] {
+  --slide-bg: radial-gradient(ellipse at 50% 40%, #221d14 0%, #0c0c0d 72%);
+  --slide-text: #f6f1e3;
+  --slide-heading: #d4af37;
+  --slide-people: #f1d27a;
+  --slide-caption: #b9ad8c;
+  --slide-accent: #d4af37;
+  --slide-font: "Lora", Georgia, serif;
+  --slide-title-font: "Playfair Display", Georgia, serif;
+  --slide-title-weight: 700;
+  --slide-title-spacing: 0;
+  --gold: linear-gradient(135deg, #b8892d 0%, #f3d98b 45%, #c99a36 70%, #f0d58a 100%);
+}
+.slide[data-theme="mahkota"] .slide__decor::before {
+  /* bingkai */
+  inset: 3.5cqh;
+  border: 0.25cqh solid rgb(212 175 55 / 0.35);
+}
+.slide[data-theme="mahkota"][data-layout="cover"] .slide__decor::before,
+.slide[data-theme="mahkota"][data-layout="closing"] .slide__decor::before {
+  inset: 5cqh;
+  border: 0.45cqh solid #c9a43c;
+}
+.slide[data-theme="mahkota"][data-layout="cover"] .slide__decor::after,
+.slide[data-theme="mahkota"][data-layout="closing"] .slide__decor::after {
+  inset: 7.5cqh;
+  border: 0.18cqh solid rgb(212 175 55 / 0.5);
+}
+.slide[data-theme="mahkota"][data-layout="cover"] .slide__decor i,
+.slide[data-theme="mahkota"][data-layout="closing"] .slide__decor i {
+  /* ornamen belah ketupat di tepi bingkai */
+  width: 2.6cqh;
+  height: 2.6cqh;
+  background: #d4af37;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.slide[data-theme="mahkota"][data-layout="cover"] .slide__decor i:nth-child(1),
+.slide[data-theme="mahkota"][data-layout="closing"] .slide__decor i:nth-child(1) {
+  left: 50%;
+  top: 5.2cqh;
+}
+.slide[data-theme="mahkota"][data-layout="cover"] .slide__decor i:nth-child(2),
+.slide[data-theme="mahkota"][data-layout="closing"] .slide__decor i:nth-child(2) {
+  left: 50%;
+  top: calc(100% - 5.2cqh);
+}
+.slide[data-theme="mahkota"] .slide__title {
+  background: var(--gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+}
+.slide[data-theme="mahkota"] .slide__kicker::before,
+.slide[data-theme="mahkota"] .slide__kicker::after {
+  content: "";
+  display: inline-block;
+  width: 7cqh;
+  height: 0.2cqh;
+  margin: 0 2cqh;
+  vertical-align: middle;
+  background: currentColor;
+}
+.slide[data-theme="mahkota"][data-layout="cover"] .slide__caption,
+.slide[data-theme="mahkota"][data-layout="closing"] .slide__caption,
+.slide[data-theme="zaitun"][data-layout="cover"] .slide__caption {
+  bottom: 11cqh;
+}
+.slide[data-theme="mahkota"] .slide__subtitle {
+  font-style: italic;
+}
+
+/* ===================================================================== */
+/* 7. Adven: ungu dengan berkas cahaya                                   */
+/* ===================================================================== */
+
+.slide[data-theme="adven"] {
+  --slide-bg: linear-gradient(135deg, #1e1236 0%, #2d1b4e 45%, #4b2a7b 100%);
+  --slide-text: #ffffff;
+  --slide-heading: #e9c46a;
+  --slide-people: #ffe3a3;
+  --slide-caption: #cbb8e6;
+  --slide-accent: #e9c46a;
+  --slide-font: "Inter", "Segoe UI", sans-serif;
+  --slide-title-font: "Playfair Display", Georgia, serif;
+  --slide-title-weight: 700;
+  --slide-title-spacing: 0;
+  --beam: linear-gradient(90deg, transparent, rgb(255 230 170 / 0.14), transparent);
+}
+.slide[data-theme="adven"] .slide__decor i:nth-child(1),
+.slide[data-theme="adven"] .slide__decor i:nth-child(2) {
+  /* berkas cahaya */
+  top: -60cqh;
+  height: 220cqh;
+  background: var(--beam);
+  transform-origin: top center;
+}
+.slide[data-theme="adven"] .slide__decor i:nth-child(1) {
+  left: 4cqw;
+  width: 22cqw;
+  transform: rotate(-28deg);
+}
+.slide[data-theme="adven"] .slide__decor i:nth-child(2) {
+  left: 24cqw;
+  width: 10cqw;
+  transform: rotate(-28deg);
+  opacity: 0.8;
+}
+.slide[data-theme="adven"][data-layout="content"] .slide__decor i:nth-child(1),
+.slide[data-theme="adven"][data-layout="content"] .slide__decor i:nth-child(2) {
+  opacity: 0.45;
+}
+.slide[data-theme="adven"] .slide__decor i:nth-child(3) {
+  /* sumber cahaya */
+  left: -12cqh;
+  top: -18cqh;
+  width: 60cqh;
+  height: 60cqh;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(233 196 106 / 0.4), transparent 65%);
+}
+.slide[data-theme="adven"][data-layout="content"] .slide__decor i:nth-child(3) {
+  opacity: 0.5;
+}
+.slide[data-theme="adven"][data-layout="cover"] .slide__decor i:nth-child(1) {
+  width: 30cqw;
+}
+.slide[data-theme="adven"][data-layout="cover"] .slide__title::before,
+.slide[data-theme="adven"][data-layout="closing"] .slide__title::before {
+  /* bintang kecil di atas judul */
+  content: "✦";
+  display: block;
+  margin-bottom: 2.4cqh;
+  font-size: 0.45em;
+  color: var(--slide-accent);
+}
+.slide[data-theme="adven"][data-layout="closing"] .slide__decor i:nth-child(1),
+.slide[data-theme="adven"][data-layout="closing"] .slide__decor i:nth-child(2) {
+  left: 50%;
+  top: -20cqh;
+  height: 160cqh;
+  transform-origin: top center;
+}
+.slide[data-theme="adven"][data-layout="closing"] .slide__decor i:nth-child(1) {
+  width: 40cqw;
+  transform: translateX(-50%);
+}
+.slide[data-theme="adven"][data-layout="closing"] .slide__decor i:nth-child(2) {
+  width: 14cqw;
+  transform: translateX(-50%);
+}
+.slide[data-theme="adven"][data-layout="closing"] .slide__decor i:nth-child(3) {
+  left: 50%;
+  top: -40cqh;
+  width: 90cqh;
+  height: 90cqh;
+  transform: translateX(-50%);
+}
+
+/* ===================================================================== */
+/* 8. Pentakosta: merah dan lidah api                                    */
+/* ===================================================================== */
+
+.slide[data-theme="pentakosta"] {
+  --slide-bg: linear-gradient(180deg, #2a0707 0%, #5c120d 60%, #8c1c13 100%);
+  --slide-text: #ffffff;
+  --slide-heading: #ffb347;
+  --slide-people: #ffd58a;
+  --slide-caption: #f3c2b0;
+  --slide-accent: #ffb347;
+  --slide-font: "Montserrat", "Segoe UI", sans-serif;
+  --slide-title-font: "Bebas Neue", "Impact", sans-serif;
+  --slide-title-weight: 400;
+  --slide-title-spacing: 0.03em;
+  --flame: radial-gradient(circle at 60% 60%, #ffe08a 0%, #ff9a1f 40%, #e8590c 70%, rgb(232 89 12 / 0) 100%);
+}
+.slide[data-theme="pentakosta"] .slide__decor::before {
+  /* bara di bawah */
+  left: -10cqw;
+  right: -10cqw;
+  bottom: -30cqh;
+  height: 50cqh;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgb(255 140 40 / 0.45), transparent 70%);
+}
+.slide[data-theme="pentakosta"][data-layout="cover"] {
+  --slide-bg: linear-gradient(180deg, #240606 0%, #6e140f 45%, #b3261e 78%, #e8590c 100%);
+}
+.slide[data-theme="pentakosta"][data-layout="cover"] .slide__decor::before {
+  bottom: -26cqh;
+  height: 60cqh;
+  background: radial-gradient(ellipse at center, rgb(255 190 80 / 0.6), transparent 70%);
+}
+.slide[data-theme="pentakosta"][data-layout="cover"] .slide__decor i,
+.slide[data-theme="pentakosta"][data-layout="closing"] .slide__decor i {
+  /* lidah api: tetes yang ujungnya ke atas */
+  width: 12cqh;
+  height: 12cqh;
+  border-radius: 0 50% 50% 50%;
+  background: var(--flame);
+  transform: translateX(-50%) rotate(45deg);
+  opacity: 0.95;
+}
+.slide[data-theme="pentakosta"][data-layout="cover"] .slide__decor i:nth-child(1) {
+  left: 50%;
+  top: 10cqh;
+}
+.slide[data-theme="pentakosta"][data-layout="cover"] .slide__decor i:nth-child(2) {
+  left: calc(50% - 11cqh);
+  top: 14cqh;
+  width: 8cqh;
+  height: 8cqh;
+  opacity: 0.75;
+}
+.slide[data-theme="pentakosta"][data-layout="cover"] .slide__decor i:nth-child(3) {
+  left: calc(50% + 11cqh);
+  top: 14cqh;
+  width: 8cqh;
+  height: 8cqh;
+  opacity: 0.75;
+}
+.slide[data-theme="pentakosta"][data-layout="cover"] .slide__cover,
+.slide[data-theme="pentakosta"][data-layout="closing"] .slide__cover {
+  margin-top: 16cqh;
+  gap: 1.6cqh;
+}
+.slide[data-theme="pentakosta"][data-layout="closing"] .slide__decor i:nth-child(1) {
+  left: 50%;
+  top: 13cqh;
+}
+.slide[data-theme="pentakosta"][data-layout="closing"] .slide__decor i:nth-child(2),
+.slide[data-theme="pentakosta"][data-layout="closing"] .slide__decor i:nth-child(3) {
+  display: none;
+}
+.slide[data-theme="pentakosta"] .slide__heading {
+  letter-spacing: 0.05em;
+}
+
+/* ===================================================================== */
+/* 9. Aurora: cahaya warna-warni dan panel kaca buram                    */
+/* ===================================================================== */
+
+.slide[data-theme="aurora"] {
+  --slide-bg: #0b0e1c;
+  --slide-text: #ffffff;
+  --slide-heading: #c4b5fd;
+  --slide-people: #fde68a;
+  --slide-caption: #c7cbe0;
+  --slide-accent: #67e8f9;
+  --slide-font: "Outfit", "Segoe UI", sans-serif;
+  --slide-title-font: "Outfit", "Segoe UI", sans-serif;
+  --slide-title-weight: 700;
+  --slide-title-spacing: -0.02em;
+}
+.slide[data-theme="aurora"] .slide__decor i {
+  width: 110cqh;
+  height: 110cqh;
+  border-radius: 50%;
+  opacity: 0.5;
+}
+.slide[data-theme="aurora"] .slide__decor i:nth-child(1) {
+  left: -40cqh;
+  top: -50cqh;
+  background: radial-gradient(circle, #7c3aed 0%, transparent 65%);
+}
+.slide[data-theme="aurora"] .slide__decor i:nth-child(2) {
+  right: -40cqh;
+  top: -20cqh;
+  background: radial-gradient(circle, #06b6d4 0%, transparent 65%);
+}
+.slide[data-theme="aurora"] .slide__decor i:nth-child(3) {
+  left: 30%;
+  bottom: -70cqh;
+  background: radial-gradient(circle, #ec4899 0%, transparent 65%);
+}
+.slide[data-theme="aurora"][data-layout="cover"] .slide__decor i,
+.slide[data-theme="aurora"][data-layout="closing"] .slide__decor i {
+  opacity: 0.9;
+}
+.slide[data-theme="aurora"][data-layout="closing"] .slide__decor i:nth-child(1) {
+  left: auto;
+  right: -30cqh;
+  top: auto;
+  bottom: -50cqh;
+}
+.slide[data-theme="aurora"][data-layout="closing"] .slide__decor i:nth-child(2) {
+  right: auto;
+  left: -40cqh;
+  top: -40cqh;
+}
+.slide[data-theme="aurora"][data-layout="cover"] .slide__cover,
+.slide[data-theme="aurora"][data-layout="closing"] .slide__cover {
+  width: auto;
+  max-width: 78cqw;
+  padding: 7cqh 8cqh;
+  border: 0.25cqh solid rgb(255 255 255 / 0.2);
+  border-radius: 4.5cqh;
+  background: rgb(255 255 255 / 0.07);
+  backdrop-filter: blur(2.5cqh);
+  -webkit-backdrop-filter: blur(2.5cqh);
+  box-shadow: 0 3cqh 8cqh rgb(0 0 0 / 0.3);
+}
+.slide[data-theme="aurora"] .slide__kicker {
+  letter-spacing: 0.2em;
+}
+
+/* ===================================================================== */
+/* 10. Geometri: bentuk datar ceria di atas krem                          */
+/* ===================================================================== */
+
+.slide[data-theme="geometri"] {
+  --slide-bg: #f2ebe0;
+  --slide-text: #1a1a1a;
+  --slide-heading: #e63946;
+  --slide-people: #1d3557;
+  --slide-caption: #6b5e4e;
+  --slide-accent: #e63946;
+  --slide-font: "Montserrat", "Segoe UI", sans-serif;
+  --slide-title-font: "Montserrat", "Segoe UI", sans-serif;
+  --slide-title-weight: 800;
+  --slide-title-spacing: -0.03em;
+}
+.slide[data-theme="geometri"] .slide__decor i:nth-child(1) {
+  right: -4cqh;
+  top: -4cqh;
+  width: 13cqh;
+  height: 13cqh;
+  border-radius: 50%;
+  background: #e63946;
+}
+.slide[data-theme="geometri"] .slide__decor i:nth-child(2) {
+  left: 0;
+  bottom: 0;
+  width: 15cqh;
+  height: 15cqh;
+  border-radius: 0 100% 0 0;
+  background: #1d3557;
+}
+.slide[data-theme="geometri"] .slide__decor i:nth-child(3) {
+  left: 4cqw;
+  top: 6cqh;
+  width: 9cqh;
+  height: 1.4cqh;
+  background: #f4a261;
+}
+.slide[data-theme="geometri"][data-layout="cover"] .slide__decor i:nth-child(1) {
+  right: 9cqw;
+  top: 12cqh;
+  width: 46cqh;
+  height: 46cqh;
+}
+.slide[data-theme="geometri"][data-layout="cover"] .slide__decor i:nth-child(2) {
+  left: auto;
+  right: 0;
+  width: 54cqh;
+  height: 54cqh;
+  border-radius: 100% 0 0 0;
+}
+.slide[data-theme="geometri"][data-layout="cover"] .slide__decor i:nth-child(3) {
+  left: auto;
+  right: calc(54cqh + 2cqw);
+  top: auto;
+  bottom: 0;
+  width: 20cqh;
+  height: 30cqh;
+}
+.slide[data-theme="geometri"][data-layout="cover"] .slide__decor::before {
+  /* pola titik */
+  right: 4cqw;
+  bottom: 62cqh;
+  width: 18cqh;
+  height: 12cqh;
+  background: radial-gradient(circle, #1a1a1a 0 0.45cqh, transparent 0.55cqh) 0 0 / 3cqh 3cqh;
+  opacity: 0.6;
+}
+.slide[data-theme="geometri"][data-layout="cover"] .slide__cover {
+  width: 50cqw;
+  margin-right: auto;
+  margin-left: 7cqw;
+  align-items: flex-start;
+  text-align: left;
+}
+.slide[data-theme="geometri"][data-layout="cover"] .slide__caption {
+  left: 7cqw;
+  text-align: left;
+}
+.slide[data-theme="geometri"][data-layout="closing"] .slide__decor i:nth-child(1) {
+  right: auto;
+  left: calc(50% - 30cqh);
+  top: auto;
+  bottom: -7cqh;
+  width: 22cqh;
+  height: 22cqh;
+}
+.slide[data-theme="geometri"][data-layout="closing"] .slide__decor i:nth-child(2) {
+  left: calc(50% - 6cqh);
+  width: 20cqh;
+  height: 20cqh;
+}
+.slide[data-theme="geometri"][data-layout="closing"] .slide__decor i:nth-child(3) {
+  left: calc(50% + 17cqh);
+  top: auto;
+  bottom: 0;
+  width: 14cqh;
+  height: 15cqh;
+}
+.slide[data-theme="geometri"][data-layout="closing"] .slide__cover {
+  margin-bottom: 14cqh;
+}

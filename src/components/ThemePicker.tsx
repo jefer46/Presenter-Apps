@@ -1,0 +1,201 @@
+import { useEffect, useMemo, useState } from "react";
+import { SlideRenderer } from "./SlideRenderer";
+import { closingText, coverText, formatDate } from "../lib/service";
+import { DEFAULT_CLOSING_TEXT, THEMES, autoCoverText, themeById, type Theme } from "../lib/themes";
+import type { Service, SlideLayout } from "../lib/types";
+
+/** Contoh isi buatan sendiri bila ibadah belum punya slide liturgi. */
+const SAMPLE_CONTENT = "# Salam\nP: Kasih karunia dan damai sejahtera menyertai kamu\nJ: Dan menyertai engkau juga";
+const SAMPLE_COVER = "Ibadah Minggu\n# Selamat Beribadah\nJemaat Kristus";
+
+export interface ThemeChoice {
+  themeId: string;
+  /** null = otomatis. Hanya bila ada ibadah. */
+  coverText: string | null;
+  closingText: string | null;
+  makeDefault: boolean;
+}
+
+interface Props {
+  /** Ibadah yang sedang dibuka; tanpa ibadah, hanya tema bawaan yang diubah. */
+  service: Service | null;
+  /** Contoh slide isi dari ibadah (mis. liturgi berbalas). */
+  sampleContent?: { text: string; caption?: string };
+  defaultThemeId: string;
+  onApply: (choice: ThemeChoice) => void;
+  onClose: () => void;
+}
+
+const LAYOUTS: [SlideLayout, string][] = [
+  ["cover", "Sampul"],
+  ["content", "Isi"],
+  ["closing", "Penutup"],
+];
+
+export function ThemePicker({ service, sampleContent, defaultThemeId, onApply, onClose }: Props) {
+  const [themeId, setThemeId] = useState(themeById(service?.theme ?? defaultThemeId).id);
+  const [autoCover, setAutoCover] = useState(service ? service.coverText === null : true);
+  const [cover, setCover] = useState(service ? coverText(service) : SAMPLE_COVER);
+  const [autoClosing, setAutoClosing] = useState(service ? service.closingText === null : true);
+  const [closing, setClosing] = useState(service ? closingText(service) : DEFAULT_CLOSING_TEXT);
+  const [makeDefault, setMakeDefault] = useState(!service);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const coverValue = autoCover && service ? autoCoverText(service.title) : cover;
+  const closingValue = autoClosing ? DEFAULT_CLOSING_TEXT : closing;
+  const content = sampleContent ?? { text: SAMPLE_CONTENT };
+  const date = service ? formatDate(service.date) : formatDate(new Date().toISOString().slice(0, 10));
+
+  const samples = useMemo(
+    () =>
+      ({
+        cover: { text: coverValue, caption: date },
+        content,
+        closing: { text: closingValue },
+      }) satisfies Record<SlideLayout, { text: string; caption?: string }>,
+    [coverValue, closingValue, content, date],
+  );
+
+  const selected = themeById(themeId);
+
+  const apply = () =>
+    onApply({
+      themeId,
+      coverText: service && !autoCover ? cover : null,
+      closingText: service && !autoClosing ? closing : null,
+      makeDefault,
+    });
+
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal modal--wide theme-picker" role="dialog" aria-label="Pilih tema">
+        <header className="panel__header">
+          <h2>Tema tampilan{service ? ` · ${service.title}` : ""}</h2>
+          <button type="button" onClick={onClose}>
+            Tutup
+          </button>
+        </header>
+
+        <div className="theme-picker__body">
+          <ul className="theme-grid">
+            {THEMES.map((t) => (
+              <li key={t.id}>
+                <ThemeCard theme={t} selected={t.id === themeId} samples={samples} onSelect={() => setThemeId(t.id)} />
+              </li>
+            ))}
+          </ul>
+
+          <section className="theme-detail">
+            <h3>
+              {selected.name}
+              {selected.tone === "light" && <span className="badge badge--light">Latar terang</span>}
+            </h3>
+            <p className="muted">{selected.description}</p>
+            <div className="theme-detail__slides">
+              {LAYOUTS.map(([layout, label]) => (
+                <figure key={layout}>
+                  <SlideRenderer theme={themeId} layout={layout} {...samples[layout]} />
+                  <figcaption>{label}</figcaption>
+                </figure>
+              ))}
+            </div>
+
+            {service && (
+              <div className="theme-detail__texts">
+                <label className="field">
+                  <span className="row">
+                    Teks sampul
+                    <label className="checkbox">
+                      <input type="checkbox" checked={autoCover} onChange={(e) => setAutoCover(e.target.checked)} />
+                      otomatis dari judul ibadah
+                    </label>
+                  </span>
+                  <textarea
+                    rows={3}
+                    value={coverValue}
+                    disabled={autoCover}
+                    onChange={(e) => setCover(e.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  <span className="row">
+                    Teks penutup
+                    <label className="checkbox">
+                      <input type="checkbox" checked={autoClosing} onChange={(e) => setAutoClosing(e.target.checked)} />
+                      bawaan
+                    </label>
+                  </span>
+                  <textarea
+                    rows={3}
+                    value={closingValue}
+                    disabled={autoClosing}
+                    onChange={(e) => setClosing(e.target.value)}
+                  />
+                </label>
+                <p className="muted hint">
+                  Baris yang diawali <code># </code> adalah judul besar. Baris di atasnya menjadi label kecil, baris di
+                  bawahnya subjudul. Tanggal ibadah tampil otomatis di sampul.
+                </p>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <footer className="modal__footer">
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={makeDefault}
+              onChange={(e) => setMakeDefault(e.target.checked)}
+              disabled={!service}
+            />
+            Jadikan tema bawaan (untuk ibadah baru serta lagu dan Alkitab di luar ibadah)
+          </label>
+          <span className="spacer" />
+          <button type="button" onClick={onClose}>
+            Batal
+          </button>
+          <button type="button" className="primary" onClick={apply}>
+            Pakai tema {selected.name}
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+function ThemeCard({
+  theme,
+  selected,
+  samples,
+  onSelect,
+}: {
+  theme: Theme;
+  selected: boolean;
+  samples: Record<SlideLayout, { text: string; caption?: string }>;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={selected ? "theme-card is-selected" : "theme-card"}
+      onClick={onSelect}
+      aria-pressed={selected}
+    >
+      <span className="theme-card__slides">
+        {LAYOUTS.map(([layout]) => (
+          <SlideRenderer key={layout} theme={theme.id} layout={layout} {...samples[layout]} />
+        ))}
+      </span>
+      <span className="theme-card__name">
+        {theme.name}
+        {theme.tone === "light" && <span className="badge badge--light">Terang</span>}
+      </span>
+    </button>
+  );
+}

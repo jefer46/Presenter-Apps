@@ -87,6 +87,12 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX idx_service_items_service ON service_items (service_id, position);
     "#,
+    // v4: tema per ibadah, serta teks slide sampul dan penutup (NULL = otomatis)
+    r#"
+    ALTER TABLE services ADD COLUMN theme TEXT;
+    ALTER TABLE services ADD COLUMN cover_text TEXT;
+    ALTER TABLE services ADD COLUMN closing_text TEXT;
+    "#,
 ];
 
 /// Lirik contoh buatan sendiri (bukan lagu berhak cipta) untuk

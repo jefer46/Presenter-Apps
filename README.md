@@ -23,6 +23,22 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 - **Impor tata ibadah dari Word (.docx)**: judul bagian, petunjuk (`Jemaat berdiri`), liturgi P/J, lagu dengan
   buku+nomor dan baitnya (`KJ 450:1-5`, reff disisipkan otomatis), dan bacaan Alkitab (`Keluaran 20:1-17`) dikenali otomatis.
   Pratinjau ditampilkan dulu sebelum disimpan; lagu yang sudah ada di pustaka dicocokkan berdasarkan buku dan nomor.
+- **10 tema modern**, masing-masing dengan tiga tata letak seperti template desain: **Sampul**, **Isi**, dan **Penutup**.
+  Setiap ibadah otomatis diawali slide sampul (judul dan tanggal) dan diakhiri slide penutup; teks keduanya bisa diubah.
+  Tema dipilih per ibadah lewat galeri pratinjau, dan bisa dijadikan bawaan untuk lagu/Alkitab di luar ibadah.
+
+| Tema | Cocok untuk |
+|---|---|
+| Samudra | Ibadah apa pun (bawaan) |
+| Fajar | Ibadah pagi, syukur |
+| Terang | Ruangan terang/siang hari (latar terang) |
+| Kosmos | Ibadah malam, pemuda |
+| Zaitun | Masa Biasa (liturgi hijau) |
+| Mahkota | Natal, Paskah, Perjamuan Kudus |
+| Adven | Adven, Prapaskah (liturgi ungu) |
+| Pentakosta | Pentakosta, KKR |
+| Aurora | Ibadah pemuda |
+| Geometri | Sekolah Minggu, acara keluarga (latar terang) |
 
 | Tombol | Fungsi |
 |---|---|
@@ -85,7 +101,10 @@ src/                        Frontend React
   lib/bibleBooks.ts         Nama dan singkatan 66 kitab (Indonesia + Inggris)
   lib/deck.ts               Lagu / perikop → deck slide
   lib/liturgy.ts            Paragraf Word → susunan ibadah (+ liturgy.test.ts)
-  lib/service.ts            Butir ibadah → deck slide
+  lib/service.ts            Butir ibadah → deck slide (+ sampul dan penutup)
+  lib/themes.ts             Katalog 10 tema (+ themes.test.ts)
+  themes.css                Tampilan tema: sampul, isi, penutup (CSS murni, tanpa gambar)
+  fonts.css                 Huruf tema (woff2, subset latin, lisensi OFL)
   lib/api.ts                Pembungkus bertipe untuk perintah Rust
 src-tauri/                  Backend Rust
   src/db.rs                 Skema, migrasi (PRAGMA user_version), CRUD lagu, pencarian
@@ -104,6 +123,7 @@ app-icon.svg                Sumber ikon (`npx tauri icon app-icon.svg -o src-tau
 - **Status Live disimpan di Rust**, bukan di React. Jendela operator dan proyektor sama-sama mendengarkan event `live://changed`, sehingga keduanya tidak pernah berbeda isi.
 - **Jendela proyektor adalah webview terpisah.** Bila antarmuka operator error, proyektor tetap menampilkan slide terakhir. Layar operator juga dibungkus `ErrorBoundary`.
 - **Memilih lagu tidak mengubah proyektor.** Pratinjau dan Live terpisah; hanya klik slide (atau tombol panah) yang mengirim ke layar.
+- **Tema murni CSS** (gradien dan bentuk), tanpa gambar: ringan, tajam di resolusi apa pun, dan tanpa urusan lisensi gambar. Huruf dibundel agar tampilan sama di setiap komputer tanpa internet.
 - **Ukuran huruf slide memakai satuan container (`cqh`)**, sehingga thumbnail, pratinjau, dan proyektor memiliki tata letak yang identik.
 - **SQLite memakai WAL** agar data aman bila listrik padam atau aplikasi ditutup paksa.
 - **Migrasi skema bersifat tambah-saja**: tambahkan SQL baru di akhir `MIGRATIONS` di `db.rs`, dan jangan mengubah entri lama.
@@ -116,10 +136,12 @@ Lagu contoh adalah teks buatan sendiri untuk menunjukkan format lirik.
 - Teks Alkitab Terjemahan Baru (TB) memiliki hak cipta LAI. Aplikasi hanya menyediakan **pengimpor**: gereja
   mengimpor file `.ewb` miliknya sendiri, dan teksnya hanya tersimpan di database lokal komputer itu.
   File `*.ewb` diabaikan oleh git agar tidak pernah ter-commit.
+- Huruf tema (Montserrat, Poppins, Inter, Space Grotesk, DM Serif Display, Playfair Display, Lora, Bebas Neue,
+  Outfit) berlisensi SIL Open Font License 1.1 dan boleh dibundel.
 - Lirik dari buku nyanyian (KJ, PKJ, NKB, dll.) dan lagu kontemporer juga berhak cipta. Biarkan tiap gereja mengisi pustakanya sendiri sesuai lisensi yang mereka miliki.
 
 ## Rencana berikutnya
 
-1. **Tema**: latar gambar/video, font, dan warna per lagu atau per ibadah
+1. **Tema lanjutan**: latar gambar/video sendiri, dan tema berbeda per lagu
 2. **Server lokal (HTTP + WebSocket)**: remote lewat HP (kode QR), stage display untuk pemusik, dan output transparan untuk OBS
 3. **Impor**: tempel daftar lagu dari WhatsApp, impor dari OpenLP/EasyWorship, dan PDF/PPT khotbah

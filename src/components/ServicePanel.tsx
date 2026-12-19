@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatDate, itemKey, nextSunday } from "../lib/service";
+import { CLOSING_KEY, COVER_KEY, formatDate, itemKey, nextSunday } from "../lib/service";
 import type { Service, ServiceItem, ServiceSummary } from "../lib/types";
 
 const KIND_LABEL: Record<ServiceItem["kind"], string> = { song: "Lagu", text: "Liturgi", bible: "Alkitab" };
@@ -16,7 +16,10 @@ interface Props {
   onDuplicate: (title: string, date: string | null) => void;
   onDelete: () => void;
   onImportWord: () => void;
-  onSelectItem: (item: ServiceItem) => void;
+  /** Memilih butir ("item:12"), sampul, atau penutup. */
+  onSelect: (key: string) => void;
+  themeName: string;
+  onOpenTheme: () => void;
   onMoveItem: (index: number, delta: number) => void;
   onEditItem: (item: ServiceItem) => void;
   onRemoveItem: (index: number) => void;
@@ -102,7 +105,19 @@ export function ServicePanel(props: Props) {
       ) : (
         <>
           <p className="muted service__date">{formatDate(service.date)}</p>
+          <button type="button" className="theme-button" onClick={props.onOpenTheme} title="Pilih tema tampilan">
+            Tema: <strong>{props.themeName}</strong>
+            <span className="muted"> · ubah tema, sampul, penutup</span>
+          </button>
           <ol className="item-list">
+            <SpecialRow
+              label="Sampul"
+              title="Judul ibadah"
+              rowKey={COVER_KEY}
+              selectedKey={selectedKey}
+              liveKey={liveKey}
+              onSelect={props.onSelect}
+            />
             {service.items.map((item, index) => {
               const key = itemKey(item);
               const empty = (slideCounts.get(item.id) ?? 0) === 0;
@@ -111,7 +126,7 @@ export function ServicePanel(props: Props) {
                 .join(" ");
               return (
                 <li key={item.id} className={classes}>
-                  <button type="button" className="item-row__main" onClick={() => props.onSelectItem(item)}>
+                  <button type="button" className="item-row__main" onClick={() => props.onSelect(key)}>
                     <span className={`badge badge--${item.kind}`}>{KIND_LABEL[item.kind]}</span>
                     <span className="item-row__text">
                       <span className="item-row__title">{item.title || "(tanpa judul)"}</span>
@@ -146,6 +161,14 @@ export function ServicePanel(props: Props) {
                 </li>
               );
             })}
+            <SpecialRow
+              label="Penutup"
+              title="Salam penutup"
+              rowKey={CLOSING_KEY}
+              selectedKey={selectedKey}
+              liveKey={liveKey}
+              onSelect={props.onSelect}
+            />
           </ol>
           {service.items.length === 0 && (
             <p className="empty">Ibadah ini masih kosong. Tambahkan lagu dari tab Lagu, ayat dari tab Alkitab, atau teks liturgi.</p>
@@ -182,5 +205,33 @@ export function ServicePanel(props: Props) {
         </>
       )}
     </div>
+  );
+}
+
+/** Baris sampul/penutup: selalu ada, tidak bisa dipindah atau dihapus. */
+function SpecialRow(props: {
+  label: string;
+  title: string;
+  rowKey: string;
+  selectedKey: string | null;
+  liveKey: string | null;
+  onSelect: (key: string) => void;
+}) {
+  const classes = [
+    "item-row item-row--special",
+    props.rowKey === props.selectedKey && "is-selected",
+    props.rowKey === props.liveKey && "is-live",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <li className={classes}>
+      <button type="button" className="item-row__main" onClick={() => props.onSelect(props.rowKey)}>
+        <span className="badge badge--special">{props.label}</span>
+        <span className="item-row__text">
+          <span className="item-row__title">{props.title}</span>
+        </span>
+      </button>
+    </li>
   );
 }

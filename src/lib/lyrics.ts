@@ -10,6 +10,8 @@
 // Urutan tampil (opsional), mis. "V1 C V2 C B C", mengulang bagian tanpa
 // menulis ulang liriknya. Tanpa urutan, bagian tampil sesuai urutan tulis.
 
+import type { SlideLayout } from "./types";
+
 export interface Section {
   key: string;
   label: string;
@@ -24,6 +26,8 @@ export interface Slide {
   text: string;
   /** Keterangan kecil di bawah slide (mis. referensi ayat). */
   caption?: string;
+  /** Bagian template; tanpa nilai = isi. */
+  layout?: SlideLayout;
 }
 
 const HEADER = /^\s*\[([^\]]+)\]\s*$/;

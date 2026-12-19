@@ -64,6 +64,12 @@ pub struct Service {
     pub id: i64,
     pub title: String,
     pub date: Option<String>,
+    /// Id tema tampilan (lihat `src/lib/themes.ts`); `None` = tema bawaan operator.
+    pub theme: Option<String>,
+    /// Teks slide sampul; `None` = dibuat otomatis dari judul dan tanggal.
+    pub cover_text: Option<String>,
+    /// Teks slide penutup; `None` = teks penutup bawaan.
+    pub closing_text: Option<String>,
     pub items: Vec<ServiceItem>,
 }
 
@@ -87,6 +93,12 @@ pub struct ServiceInput {
     pub id: Option<i64>,
     pub title: String,
     pub date: Option<String>,
+    #[serde(default)]
+    pub theme: Option<String>,
+    #[serde(default)]
+    pub cover_text: Option<String>,
+    #[serde(default)]
+    pub closing_text: Option<String>,
     pub items: Vec<ServiceItemInput>,
 }
 
@@ -95,6 +107,15 @@ const MAX_ITEMS: usize = 500;
 
 fn blank_to_none(value: Option<String>) -> Option<String> {
     value.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+}
+
+/// Teks slide (sampul/penutup): baris kosong di awal dan akhir dibuang.
+fn slide_text(value: Option<String>) -> Option<String> {
+    blank_to_none(value.map(|s| s.replace("\r\n", "\n")))
+}
+
+fn valid_theme(theme: &str) -> bool {
+    !theme.is_empty() && theme.len() <= 32 && theme.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
 pub fn list(conn: &Connection) -> Result<Vec<ServiceSummary>> {
@@ -112,11 +133,24 @@ pub fn list(conn: &Connection) -> Result<Vec<ServiceSummary>> {
 
 pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
     let head = conn
-        .query_row("SELECT id, title, date FROM services WHERE id = ?1", params![id], |r| {
-            Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<String>>(2)?))
-        })
+        .query_row(
+            "SELECT id, title, date, theme, cover_text, closing_text FROM services WHERE id = ?1",
+            params![id],
+            |r| {
+                Ok(Service {
+                    id: r.get(0)?,
+                    title: r.get(1)?,
+                    date: r.get(2)?,
+                    theme: r.get(3)?,
+                    cover_text: r.get(4)?,
+                    closing_text: r.get(5)?,
+                    items: Vec::new(),
+                })
+            },
+        )
         .optional()?;
-    let Some((id, title, date)) = head else { return Ok(None) };
+    let Some(mut service) = head else { return Ok(None) };
+    let id = service.id;
 
     let mut stmt = conn.prepare_cached(
         "SELECT id, kind, title, subtitle, body, song_id, sequence
@@ -140,7 +174,8 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
             item.song = db::get_song(conn, song_id)?;
         }
     }
-    Ok(Some(Service { id, title, date, items }))
+    service.items = items;
+    Ok(Some(service))
 }
 
 /// Menyimpan seluruh susunan ibadah dalam satu transaksi. Butir yang punya
@@ -155,13 +190,23 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         return Err(Error::Invalid(format!("Maksimal {MAX_ITEMS} butir per ibadah")));
     }
     let date = blank_to_none(input.date);
+    let theme = blank_to_none(input.theme);
+    if let Some(theme) = &theme {
+        if !valid_theme(theme) {
+            return Err(Error::Invalid(format!("Id tema tidak valid: {theme}")));
+        }
+    }
+    let cover_text = slide_text(input.cover_text);
+    let closing_text = slide_text(input.closing_text);
 
     let tx = conn.transaction()?;
     let id = match input.id {
         Some(id) => {
             let changed = tx.execute(
-                "UPDATE services SET title = ?1, date = ?2, updated_at = datetime('now') WHERE id = ?3",
-                params![title, date, id],
+                "UPDATE services
+                 SET title = ?1, date = ?2, theme = ?3, cover_text = ?4, closing_text = ?5, updated_at = datetime('now')
+                 WHERE id = ?6",
+                params![title, date, theme, cover_text, closing_text, id],
             )?;
             if changed == 0 {
                 return Err(Error::Invalid(format!("Ibadah #{id} tidak ditemukan")));
@@ -169,7 +214,10 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
             id
         }
         None => {
-            tx.execute("INSERT INTO services (title, date) VALUES (?1, ?2)", params![title, date])?;
+            tx.execute(
+                "INSERT INTO services (title, date, theme, cover_text, closing_text) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![title, date, theme, cover_text, closing_text],
+            )?;
             tx.last_insert_rowid()
         }
     };
@@ -235,7 +283,19 @@ pub fn duplicate(conn: &mut Connection, id: i64, title: String, date: Option<Str
             sequence: i.sequence,
         })
         .collect();
-    save(conn, ServiceInput { id: None, title, date, items })
+    save(
+        conn,
+        ServiceInput {
+            id: None,
+            title,
+            date,
+            theme: source.theme,
+            // Sampul otomatis mengikuti judul/tanggal baru; teks buatan sendiri disalin.
+            cover_text: source.cover_text,
+            closing_text: source.closing_text,
+            items,
+        },
+    )
 }
 
 #[cfg(test)]
@@ -248,7 +308,15 @@ mod tests {
     }
 
     fn input(items: Vec<ServiceItemInput>) -> ServiceInput {
-        ServiceInput { id: None, title: "Ibadah Minggu".into(), date: Some("2026-08-02".into()), items }
+        ServiceInput {
+            id: None,
+            title: "Ibadah Minggu".into(),
+            date: Some("2026-08-02".into()),
+            theme: None,
+            cover_text: None,
+            closing_text: None,
+            items,
+        }
     }
 
     #[test]
@@ -302,6 +370,31 @@ mod tests {
         assert!(get(&conn, service.id).unwrap().is_none());
         let left: i64 = conn.query_row("SELECT COUNT(*) FROM service_items", [], |r| r.get(0)).unwrap();
         assert_eq!(left, 1); // hanya butir salinan
+    }
+
+    #[test]
+    fn theme_and_cover_are_saved_and_duplicated() {
+        let mut conn = open_in_memory().unwrap();
+        let service = save(
+            &mut conn,
+            ServiceInput {
+                theme: Some("fajar".into()),
+                cover_text: Some("\r\n# Ibadah Raya\r\nMinggu\n".into()),
+                closing_text: Some("   ".into()),
+                ..input(vec![])
+            },
+        )
+        .unwrap();
+        assert_eq!(service.theme.as_deref(), Some("fajar"));
+        assert_eq!(service.cover_text.as_deref(), Some("# Ibadah Raya\nMinggu"));
+        assert_eq!(service.closing_text, None);
+
+        let copy = duplicate(&mut conn, service.id, "Salinan".into(), None).unwrap();
+        assert_eq!(copy.theme.as_deref(), Some("fajar"));
+        assert_eq!(copy.cover_text, service.cover_text);
+
+        let bad = ServiceInput { theme: Some("../x".into()), ..input(vec![]) };
+        assert!(save(&mut conn, bad).is_err());
     }
 
     #[test]

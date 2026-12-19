@@ -17,6 +17,12 @@ pub struct LiveSlide {
     /// Keterangan kecil di bawah slide, mis. referensi ayat "Yohanes 3:16 (TB)".
     #[serde(default)]
     pub caption: Option<String>,
+    /// Id tema tampilan, mis. "samudra". `None` = tema bawaan.
+    #[serde(default)]
+    pub theme: Option<String>,
+    /// Tata letak: "cover" (sampul), "content" (isi), atau "closing" (penutup).
+    #[serde(default)]
+    pub layout: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]

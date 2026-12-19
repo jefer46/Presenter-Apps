@@ -6,9 +6,10 @@ interface Props {
   liveIndex: number | null;
   onShow: (index: number) => void;
   emptyText?: string;
+  theme?: string | null;
 }
 
-export function SlideGrid({ slides, liveIndex, onShow, emptyText = "Tidak ada slide." }: Props) {
+export function SlideGrid({ slides, liveIndex, onShow, emptyText = "Tidak ada slide.", theme }: Props) {
   if (slides.length === 0) {
     return <p className="empty">{emptyText}</p>;
   }
@@ -25,7 +26,7 @@ export function SlideGrid({ slides, liveIndex, onShow, emptyText = "Tidak ada sl
             <span className="slide-card__label">
               {slide.index + 1}. {slide.label}
             </span>
-            <SlideRenderer text={slide.text} caption={slide.caption} />
+            <SlideRenderer text={slide.text} caption={slide.caption} theme={theme} layout={slide.layout} />
           </button>
         </li>
       ))}

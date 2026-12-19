@@ -20,7 +20,13 @@ export function OutputApp() {
 
   return (
     <main className="output-stage">
-      <SlideRenderer text={live.slide?.text} caption={live.slide?.caption} mode={live.mode} />
+      <SlideRenderer
+        text={live.slide?.text}
+        caption={live.slide?.caption}
+        mode={live.mode}
+        theme={live.slide?.theme}
+        layout={live.slide?.layout}
+      />
     </main>
   );
 }

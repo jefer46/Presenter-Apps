@@ -6,12 +6,50 @@ import { bookDisplayName, normalizeBookName } from "./bibleBooks";
 import { MAX_LYRIC_LINES, bibleDeck, type Deck } from "./deck";
 import { buildSlides } from "./lyrics";
 import { parseReferenceInput } from "./reference";
+import { DEFAULT_CLOSING_TEXT, autoCoverText } from "./themes";
 import type { Service, ServiceInput, ServiceItem, ServiceItemInput } from "./types";
 
 export const PREFERRED_BIBLE_KEY = "presenter.bibleId";
 
 export function itemKey(item: Pick<ServiceItem, "id">): string {
   return `item:${item.id}`;
+}
+
+/** Kunci deck slide sampul dan penutup (selalu ada di awal dan akhir ibadah). */
+export const COVER_KEY = "service:cover";
+export const CLOSING_KEY = "service:closing";
+
+export function coverText(service: Pick<Service, "title" | "coverText">): string {
+  return service.coverText ?? autoCoverText(service.title);
+}
+
+export function closingText(service: Pick<Service, "closingText">): string {
+  return service.closingText ?? DEFAULT_CLOSING_TEXT;
+}
+
+export function coverDeck(service: Service): Deck {
+  return {
+    key: COVER_KEY,
+    title: "Sampul",
+    slides: [
+      {
+        index: 0,
+        sectionKey: "cover",
+        label: "Sampul",
+        text: coverText(service),
+        caption: formatDate(service.date) || undefined,
+        layout: "cover",
+      },
+    ],
+  };
+}
+
+export function closingDeck(service: Service): Deck {
+  return {
+    key: CLOSING_KEY,
+    title: "Penutup",
+    slides: [{ index: 0, sectionKey: "closing", label: "Penutup", text: closingText(service), layout: "closing" }],
+  };
 }
 
 /** Lirik dari tata ibadah dipakai lebih dulu; bila kosong, lirik dari pustaka. */
@@ -80,7 +118,15 @@ export function toItemInput(item: ServiceItem): ServiceItemInput {
 }
 
 export function toServiceInput(service: Service, items: ServiceItemInput[] = service.items.map(toItemInput)): ServiceInput {
-  return { id: service.id, title: service.title, date: service.date, items };
+  return {
+    id: service.id,
+    title: service.title,
+    date: service.date,
+    theme: service.theme,
+    coverText: service.coverText,
+    closingText: service.closingText,
+    items,
+  };
 }
 
 /** Minggu berikutnya (atau hari ini bila hari Minggu), format YYYY-MM-DD. */
