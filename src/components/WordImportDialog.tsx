@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api } from "../lib/api";
-import { getLyricLines } from "../lib/deck";
+import { getLyricLines, songDisplayTitle } from "../lib/deck";
 import { parseLiturgy, type ServiceDraft } from "../lib/liturgy";
 import { buildSlides } from "../lib/lyrics";
 import type { Service, ServiceItemInput, SongSummary } from "../lib/types";
 
 interface Props {
-  onImported: (service: Service) => void;
+  /** `songs`: jumlah lagu baru yang masuk pustaka dan yang sudah ada. */
+  onImported: (service: Service, songs: { added: number; existing: number } | null) => void;
   onClose: () => void;
 }
 
@@ -30,7 +31,6 @@ export function WordImportDialog({ onImported, onClose }: Props) {
   const [fileName, setFileName] = useState<string | null>(null);
   const [draft, setDraft] = useState<ServiceDraft | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
-  const [saveNewSongs, setSaveNewSongs] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,36 +60,45 @@ export function WordImportDialog({ onImported, onClose }: Props) {
     setBusy(true);
     setError(null);
     try {
-      const items: ServiceItemInput[] = [];
-      for (const [index, item] of draft.items.entries()) {
-        let songId = matches[index]?.song?.id ?? null;
-        if (item.kind === "song" && !songId && saveNewSongs && item.body.trim()) {
-          const saved = await api.saveSong({
-            title: item.title,
-            book: item.songBook ?? null,
-            number: item.songNumber ?? null,
-            lyrics: item.body,
-            sequence: item.sequence,
-          });
-          songId = saved.id;
-        }
-        items.push({
-          kind: item.kind,
-          title: item.title,
-          subtitle: item.subtitle,
-          body: item.body,
-          sequence: item.sequence,
-          songId,
-        });
-      }
-      onImported(await api.saveService({ title: draft.title, date: draft.date, items }));
+      // Semua lagu yang berlirik dikirim ke pustaka sekaligus; yang sudah ada
+      // (KJ/NNBT hasil impor, lagu yang pernah disimpan) dilewati dan dipakai ulang.
+      const songIndexes = draft.items.flatMap((item, index) =>
+        item.kind === "song" && item.body.trim() ? [index] : [],
+      );
+      const report = songIndexes.length
+        ? await api.importSongs(
+            songIndexes.map((index) => {
+              const item = draft.items[index];
+              return {
+                title: songDisplayTitle(item.title),
+                book: item.songBook ?? null,
+                number: item.songNumber ?? null,
+                lyrics: item.body,
+                sequence: item.sequence,
+              };
+            }),
+          )
+        : null;
+      const savedId = new Map(songIndexes.map((index, k) => [index, report?.ids[k] || null]));
+      const items: ServiceItemInput[] = draft.items.map((item, index) => ({
+        kind: item.kind,
+        title: item.title,
+        subtitle: item.subtitle,
+        body: item.body,
+        sequence: item.sequence,
+        songId: matches[index]?.song?.id ?? savedId.get(index) ?? null,
+      }));
+      const service = await api.saveService({ title: draft.title, date: draft.date, items });
+      onImported(service, report ? { added: report.added, existing: report.skipped } : null);
     } catch (e) {
       setError(String(e));
       setBusy(false);
     }
   };
 
-  const newSongs = draft ? draft.items.filter((i, idx) => i.kind === "song" && !matches[idx]?.song).length : 0;
+  const newSongs = draft
+    ? draft.items.filter((i, idx) => i.kind === "song" && i.body.trim() && !matches[idx]?.song).length
+    : 0;
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="word-title">
@@ -149,11 +158,10 @@ export function WordImportDialog({ onImported, onClose }: Props) {
               })}
             </ol>
             {newSongs > 0 && (
-              <label className="checkbox">
-                <input type="checkbox" checked={saveNewSongs} onChange={(e) => setSaveNewSongs(e.target.checked)} />
-                Simpan juga {newSongs} lagu yang belum ada ke pustaka lagu (lirik sesuai dokumen; bisa jadi hanya
-                bait yang dinyanyikan minggu ini)
-              </label>
+              <p className="muted">
+                {newSongs} lagu belum ada di pustaka dan akan disimpan otomatis. Lagu yang sudah ada (mis. KJ/NNBT
+                yang sudah diimpor atau lagu yang pernah disimpan) tidak ditambahkan lagi.
+              </p>
             )}
           </>
         )}

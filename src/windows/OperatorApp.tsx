@@ -1214,10 +1214,16 @@ export function OperatorApp() {
       )}
       {importingWord && (
         <WordImportDialog
-          onImported={(s) => {
+          onImported={(s, songs) => {
             setImportingWord(false);
             setSongsVersion((v) => v + 1);
             openService(s);
+            if (songs && (songs.added || songs.existing)) {
+              setNotice(
+                `Pustaka lagu: ${songs.added} lagu baru disimpan` +
+                  (songs.existing ? `, ${songs.existing} sudah ada (tidak ditambahkan).` : "."),
+              );
+            }
           }}
           onClose={() => setImportingWord(false)}
         />
