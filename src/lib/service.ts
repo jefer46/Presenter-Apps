@@ -1,0 +1,98 @@
+// Mengubah butir susunan ibadah menjadi deck slide, termasuk mengambil
+// ayat untuk butir Alkitab dari Alkitab yang diimpor.
+
+import { api } from "./api";
+import { bookDisplayName, normalizeBookName } from "./bibleBooks";
+import { MAX_LYRIC_LINES, bibleDeck, type Deck } from "./deck";
+import { buildSlides } from "./lyrics";
+import { parseReferenceInput } from "./reference";
+import type { Service, ServiceInput, ServiceItem, ServiceItemInput } from "./types";
+
+export const PREFERRED_BIBLE_KEY = "presenter.bibleId";
+
+export function itemKey(item: Pick<ServiceItem, "id">): string {
+  return `item:${item.id}`;
+}
+
+/** Lirik dari tata ibadah dipakai lebih dulu; bila kosong, lirik dari pustaka. */
+function songSource(item: ServiceItem): { lyrics: string; sequence: string | null } {
+  if (item.body.trim()) return { lyrics: item.body, sequence: item.sequence };
+  return { lyrics: item.song?.lyrics ?? "", sequence: item.sequence ?? item.song?.sequence ?? null };
+}
+
+export function serviceItemDeck(item: ServiceItem, bible?: Deck): Deck {
+  const base = { key: itemKey(item), title: item.title || "(tanpa judul)", subtitle: item.subtitle ?? undefined };
+  if (item.kind === "bible") return { ...base, slides: bible?.slides ?? [] };
+  if (item.kind === "song") {
+    const { lyrics, sequence } = songSource(item);
+    return { ...base, slides: buildSlides(lyrics, sequence, MAX_LYRIC_LINES) };
+  }
+  const slides = buildSlides(item.body, null, MAX_LYRIC_LINES);
+  return {
+    ...base,
+    slides: slides.map((s, i) => ({
+      ...s,
+      label: s.sectionKey ? s.label : `${base.title}${slides.length > 1 ? ` (${i + 1}/${slides.length})` : ""}`,
+    })),
+  };
+}
+
+/** Mengambil ayat untuk semua butir Alkitab, memakai versi pilihan operator. */
+export async function resolveBibleItems(service: Service): Promise<Map<number, Deck>> {
+  const result = new Map<number, Deck>();
+  const items = service.items.filter((i) => i.kind === "bible");
+  if (items.length === 0) return result;
+  const bibles = await api.listBibles();
+  const preferred = Number(localStorage.getItem(PREFERRED_BIBLE_KEY));
+  const bible = bibles.find((b) => b.id === preferred) ?? bibles[0];
+  if (!bible) return result;
+  const books = await api.bibleBooks(bible.id);
+  const aliases = new Map(books.map((b) => [normalizeBookName(b.name), b.book]));
+
+  for (const item of items) {
+    const parsed = parseReferenceInput(item.body || item.title, aliases);
+    if (parsed.kind !== "reference") continue;
+    const ref = parsed.reference;
+    const verses = await api.biblePassage({
+      bibleId: bible.id,
+      book: ref.book,
+      startChapter: ref.startChapter,
+      startVerse: ref.startVerse ?? 1,
+      endChapter: ref.endChapter,
+      endVerse: ref.endVerse ?? 999,
+    });
+    const name = bookDisplayName(ref.book, bible.language, books.find((b) => b.book === ref.book)?.name);
+    result.set(item.id, bibleDeck(verses, ref, name, bible.name));
+  }
+  return result;
+}
+
+export function toItemInput(item: ServiceItem): ServiceItemInput {
+  return {
+    id: item.id,
+    kind: item.kind,
+    title: item.title,
+    subtitle: item.subtitle,
+    body: item.body,
+    songId: item.songId,
+    sequence: item.sequence,
+  };
+}
+
+export function toServiceInput(service: Service, items: ServiceItemInput[] = service.items.map(toItemInput)): ServiceInput {
+  return { id: service.id, title: service.title, date: service.date, items };
+}
+
+/** Minggu berikutnya (atau hari ini bila hari Minggu), format YYYY-MM-DD. */
+export function nextSunday(from = new Date()): string {
+  const d = new Date(from);
+  d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function formatDate(date: string | null): string {
+  if (!date) return "";
+  const d = new Date(`${date}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return date;
+  return d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}

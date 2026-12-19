@@ -106,6 +106,11 @@ export function resolveBook(text: string, extra?: ReadonlyMap<string, number>): 
   return prefix ? prefix[1] : null;
 }
 
+/** Hanya nama/singkatan yang persis (tanpa awalan), untuk mendeteksi referensi di teks bebas. */
+export function resolveBookExact(text: string): number | null {
+  return ALIASES.get(normalizeBookName(text)) ?? null;
+}
+
 /** Nama kitab untuk ditampilkan, sesuai bahasa Alkitab yang dipakai. */
 export function bookDisplayName(book: number, language?: string | null, fileName?: string): string {
   const entry = BOOKS[book - 1];

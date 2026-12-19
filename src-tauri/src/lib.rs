@@ -1,9 +1,11 @@
 mod bible;
 mod commands;
 mod db;
+mod docx;
 mod error;
 mod ewb;
 mod live;
+mod service;
 
 use std::sync::Mutex;
 
@@ -41,6 +43,12 @@ pub fn run() {
             commands::bible_books,
             commands::bible_passage,
             commands::bible_search,
+            commands::services_list,
+            commands::service_get,
+            commands::service_save,
+            commands::service_delete,
+            commands::service_duplicate,
+            commands::docx_read,
             commands::live_get,
             commands::live_set_slide,
             commands::live_set_mode,

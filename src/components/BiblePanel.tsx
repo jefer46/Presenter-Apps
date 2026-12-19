@@ -6,14 +6,16 @@ import { bibleDeck, type Deck } from "../lib/deck";
 import { formatReference, parseReferenceInput, type Reference } from "../lib/reference";
 import type { BibleInfo, BookInfo, VerseRow } from "../lib/types";
 
-const STORAGE_KEY = "presenter.bibleId";
+import { PREFERRED_BIBLE_KEY as STORAGE_KEY } from "../lib/service";
 
 interface Props {
   onPreview: (deck: Deck) => void;
   onError: (error: unknown) => void;
+  /** Dipanggil setelah impor/hapus atau ganti versi, agar butir Alkitab di ibadah diperbarui. */
+  onBiblesChanged?: () => void;
 }
 
-export function BiblePanel({ onPreview, onError }: Props) {
+export function BiblePanel({ onPreview, onError, onBiblesChanged }: Props) {
   const [bibles, setBibles] = useState<BibleInfo[]>([]);
   const [bibleId, setBibleId] = useState<number | null>(() => Number(localStorage.getItem(STORAGE_KEY)) || null);
   const [books, setBooks] = useState<BookInfo[]>([]);
@@ -37,6 +39,7 @@ export function BiblePanel({ onPreview, onError }: Props) {
       return;
     }
     localStorage.setItem(STORAGE_KEY, String(bible.id));
+    onBiblesChanged?.();
     api.bibleBooks(bible.id).then(setBooks).catch(onError);
   }, [bible?.id, onError]);
 

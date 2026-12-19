@@ -1,19 +1,43 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, onLiveChange } from "../lib/api";
 import { MAX_LYRIC_LINES, songDeck, type Deck } from "../lib/deck";
-import type { LiveMode, LiveState, Song, SongInput, SongSummary } from "../lib/types";
+import {
+  resolveBibleItems,
+  serviceItemDeck,
+  toItemInput,
+  toServiceInput,
+} from "../lib/service";
+import type {
+  LiveMode,
+  LiveState,
+  Service,
+  ServiceItem,
+  ServiceItemInput,
+  ServiceItemKind,
+  ServiceSummary,
+  Song,
+  SongInput,
+  SongSummary,
+} from "../lib/types";
 import { BiblePanel } from "../components/BiblePanel";
+import { ServiceItemEditor } from "../components/ServiceItemEditor";
+import { ServicePanel } from "../components/ServicePanel";
 import { SlideGrid } from "../components/SlideGrid";
 import { SlideRenderer } from "../components/SlideRenderer";
 import { SongEditor } from "../components/SongEditor";
 import { SongLibrary } from "../components/SongLibrary";
+import { WordImportDialog } from "../components/WordImportDialog";
 
-type Tab = "songs" | "bible";
+type Tab = "service" | "songs" | "bible";
+
+const SERVICE_KEY = "presenter.serviceId";
 
 /** Deck yang sedang tampil di proyektor, untuk navigasi maju/mundur. */
 interface LiveDeck {
   deck: Deck;
   index: number;
+  /** Berasal dari susunan ibadah: di akhir butir, lanjut ke butir berikutnya. */
+  fromService: boolean;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -23,21 +47,40 @@ function isTyping(target: EventTarget | null): boolean {
   );
 }
 
+function sameSlides(a: Deck, b: Deck): boolean {
+  return a.title === b.title && JSON.stringify(a.slides) === JSON.stringify(b.slides);
+}
+
 export function OperatorApp() {
-  const [tab, setTab] = useState<Tab>("songs");
+  const [tab, setTab] = useState<Tab>("service");
+  const [previewKind, setPreviewKind] = useState<Tab>("service");
+  const [error, setError] = useState<string | null>(null);
+  const report = useCallback((e: unknown) => setError(String(e)), []);
+
+  // ---- Lagu
   const [query, setQuery] = useState("");
   const [songs, setSongs] = useState<SongSummary[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selected, setSelected] = useState<Song | null>(null);
+  const [editingSong, setEditingSong] = useState<Song | "new" | null>(null);
+  const [songsVersion, setSongsVersion] = useState(0);
+
+  // ---- Alkitab
   const [bibleDeck, setBibleDeck] = useState<Deck | null>(null);
-  const [previewKind, setPreviewKind] = useState<Tab>("songs");
-  const [editing, setEditing] = useState<Song | "new" | null>(null);
+  const [biblesVersion, setBiblesVersion] = useState(0);
+
+  // ---- Susunan ibadah
+  const [services, setServices] = useState<ServiceSummary[]>([]);
+  const [serviceId, setServiceId] = useState<number | null>(() => Number(localStorage.getItem(SERVICE_KEY)) || null);
+  const [service, setService] = useState<Service | null>(null);
+  const [bibleItems, setBibleItems] = useState<Map<number, Deck>>(new Map());
+  const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
+  const [editingItem, setEditingItem] = useState<ServiceItem | { kind: ServiceItemKind } | null>(null);
+  const [importingWord, setImportingWord] = useState(false);
+
+  // ---- Live
   const [live, setLive] = useState<LiveState>({ mode: "normal", slide: null });
   const [liveDeck, setLiveDeck] = useState<LiveDeck | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  const report = useCallback((e: unknown) => setError(String(e)), []);
 
   // Pencarian lagu (dengan jeda singkat saat mengetik).
   useEffect(() => {
@@ -45,7 +88,7 @@ export function OperatorApp() {
       api.searchSongs(query).then(setSongs).catch(report);
     }, 120);
     return () => clearTimeout(timer);
-  }, [query, reloadKey, report]);
+  }, [query, songsVersion, report]);
 
   // Lagu terpilih = pratinjau. Memilih lagu tidak mengubah layar proyektor.
   useEffect(() => {
@@ -61,7 +104,48 @@ export function OperatorApp() {
     return () => {
       cancelled = true;
     };
-  }, [selectedId, reloadKey, report]);
+  }, [selectedId, songsVersion, report]);
+
+  const refreshServices = useCallback(() => api.listServices().then(setServices).catch(report), [report]);
+  useEffect(() => {
+    void refreshServices();
+  }, [refreshServices]);
+
+  // Ibadah yang dibuka (diingat antar sesi).
+  useEffect(() => {
+    if (serviceId == null) {
+      setService(null);
+      return;
+    }
+    localStorage.setItem(SERVICE_KEY, String(serviceId));
+    let cancelled = false;
+    api
+      .getService(serviceId)
+      .then((s) => {
+        if (cancelled) return;
+        setService(s);
+        if (!s) setServiceId(null);
+      })
+      .catch(report);
+    return () => {
+      cancelled = true;
+    };
+  }, [serviceId, songsVersion, report]);
+
+  // Ayat untuk butir Alkitab diambil dari Alkitab yang diimpor.
+  useEffect(() => {
+    if (!service) {
+      setBibleItems(new Map());
+      return;
+    }
+    let cancelled = false;
+    resolveBibleItems(service)
+      .then((decks) => !cancelled && setBibleItems(decks))
+      .catch(report);
+    return () => {
+      cancelled = true;
+    };
+  }, [service, biblesVersion, report]);
 
   // Cermin status Live dari Rust.
   useEffect(() => {
@@ -72,16 +156,37 @@ export function OperatorApp() {
     };
   }, [report]);
 
+  const serviceDecks = useMemo(
+    () => (service ? service.items.map((item) => serviceItemDeck(item, bibleItems.get(item.id))) : []),
+    [service, bibleItems],
+  );
+
   const preview: Deck | null = useMemo(() => {
     if (previewKind === "bible") return bibleDeck;
-    return selected ? songDeck(selected) : null;
-  }, [previewKind, bibleDeck, selected]);
+    if (previewKind === "songs") return selected ? songDeck(selected) : null;
+    return serviceDecks.find((d) => d.key === `item:${selectedItemId}`) ?? null;
+  }, [previewKind, bibleDeck, selected, serviceDecks, selectedItemId]);
+
+  // Bila isi deck yang sedang live berubah (lagu/butir diedit), perbarui slidenya
+  // tanpa mengubah layar proyektor.
+  useEffect(() => {
+    setLiveDeck((current) => {
+      if (!current) return current;
+      const fresh = current.fromService
+        ? serviceDecks.find((d) => d.key === current.deck.key)
+        : selected && songDeck(selected).key === current.deck.key
+          ? songDeck(selected)
+          : undefined;
+      if (!fresh || sameSlides(fresh, current.deck)) return current;
+      return { ...current, deck: fresh, index: Math.min(current.index, Math.max(fresh.slides.length - 1, 0)) };
+    });
+  }, [serviceDecks, selected]);
 
   const showSlide = useCallback(
-    (deck: Deck, index: number) => {
+    (deck: Deck, index: number, fromService: boolean) => {
       const slide = deck.slides[index];
       if (!slide) return;
-      setLiveDeck({ deck, index });
+      setLiveDeck({ deck, index, fromService });
       api
         .setLiveSlide({ text: slide.text, label: slide.label, title: deck.title, caption: slide.caption ?? null })
         .catch(report);
@@ -89,16 +194,38 @@ export function OperatorApp() {
     [report],
   );
 
+  const showFromPreview = useCallback(
+    (index: number) => preview && showSlide(preview, index, previewKind === "service"),
+    [preview, previewKind, showSlide],
+  );
+
   const step = useCallback(
     (delta: number) => {
-      if (liveDeck) {
-        const next = Math.min(Math.max(liveDeck.index + delta, 0), liveDeck.deck.slides.length - 1);
-        if (next !== liveDeck.index) showSlide(liveDeck.deck, next);
-      } else if (preview && delta > 0) {
-        showSlide(preview, 0);
+      if (!liveDeck) {
+        if (preview && delta > 0) showFromPreview(0);
+        return;
+      }
+      const next = liveDeck.index + delta;
+      if (next >= 0 && next < liveDeck.deck.slides.length) {
+        showSlide(liveDeck.deck, next, liveDeck.fromService);
+        return;
+      }
+      if (!liveDeck.fromService) return;
+      // Lanjut ke butir ibadah berikutnya/sebelumnya yang punya slide.
+      let position = serviceDecks.findIndex((d) => d.key === liveDeck.deck.key);
+      if (position < 0) return;
+      for (position += delta; position >= 0 && position < serviceDecks.length; position += delta) {
+        const deck = serviceDecks[position];
+        if (deck.slides.length === 0) continue;
+        showSlide(deck, delta > 0 ? 0 : deck.slides.length - 1, true);
+        // Pratinjau ikut pindah bila operator sedang melihat butir yang live.
+        if (previewKind === "service" && selectedItemId !== null && `item:${selectedItemId}` === liveDeck.deck.key) {
+          setSelectedItemId(Number(deck.key.slice("item:".length)));
+        }
+        return;
       }
     },
-    [liveDeck, preview, showSlide],
+    [liveDeck, preview, previewKind, selectedItemId, serviceDecks, showFromPreview, showSlide],
   );
 
   const toggleMode = useCallback(
@@ -108,9 +235,11 @@ export function OperatorApp() {
     [live.mode, report],
   );
 
+  const modalOpen = editingSong !== null || editingItem !== null || importingWord;
+
   // Pintasan keyboard. PageUp/PageDown/B juga dikirim oleh clicker presentasi.
   useEffect(() => {
-    if (editing) return;
+    if (modalOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       switch (e.key) {
@@ -140,8 +269,9 @@ export function OperatorApp() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editing, step, toggleMode]);
+  }, [modalOpen, step, toggleMode]);
 
+  // ---- Aksi lagu
   const selectSong = (id: number) => {
     setSelectedId(id);
     setPreviewKind("songs");
@@ -154,33 +284,141 @@ export function OperatorApp() {
 
   const saveSong = async (input: SongInput) => {
     const saved = await api.saveSong(input);
-    setEditing(null);
+    setEditingSong(null);
     selectSong(saved.id);
-    setReloadKey((k) => k + 1);
-    // Lagu yang sedang live diperbarui slidenya tanpa mengubah layar.
-    const deck = songDeck(saved);
-    setLiveDeck((current) =>
-      current?.deck.key === deck.key
-        ? { deck, index: Math.min(current.index, Math.max(deck.slides.length - 1, 0)) }
-        : current,
-    );
+    setSongsVersion((v) => v + 1);
   };
 
   const deleteSong = async (id: number) => {
     await api.deleteSong(id).catch(report);
-    setEditing(null);
+    setEditingSong(null);
     setSelectedId(null);
     setLiveDeck((current) => (current?.deck.key === `song:${id}` ? null : current));
-    setReloadKey((k) => k + 1);
+    setSongsVersion((v) => v + 1);
+  };
+
+  // ---- Aksi ibadah
+  const openService = (s: Service) => {
+    setService(s);
+    setServiceId(s.id);
+    setTab("service");
+    setPreviewKind("service");
+    setSelectedItemId(s.items[0]?.id ?? null);
+    void refreshServices();
+  };
+
+  const saveItems = async (items: ServiceItemInput[]) => {
+    if (!service) return;
+    try {
+      const saved = await api.saveService(toServiceInput(service, items));
+      setService(saved);
+      void refreshServices();
+      return saved;
+    } catch (e) {
+      report(e);
+    }
+  };
+
+  const createService = async (title: string, date: string | null) => {
+    try {
+      openService(await api.saveService({ title, date, items: [] }));
+    } catch (e) {
+      report(e);
+    }
+  };
+
+  const duplicateService = async (title: string, date: string | null) => {
+    if (!service) return;
+    try {
+      openService(await api.duplicateService(service.id, title, date));
+    } catch (e) {
+      report(e);
+    }
+  };
+
+  const deleteService = async () => {
+    if (!service) return;
+    await api.deleteService(service.id).catch(report);
+    localStorage.removeItem(SERVICE_KEY);
+    setServiceId(null);
+    setSelectedItemId(null);
+    setLiveDeck((current) => (current?.fromService ? null : current));
+    void refreshServices();
+  };
+
+  const moveItem = (index: number, delta: number) => {
+    if (!service) return;
+    const items = service.items.map(toItemInput);
+    const target = index + delta;
+    if (target < 0 || target >= items.length) return;
+    [items[index], items[target]] = [items[target], items[index]];
+    void saveItems(items);
+  };
+
+  const removeItem = (index: number) => {
+    if (!service) return;
+    const items = service.items.map(toItemInput);
+    const [removed] = items.splice(index, 1);
+    if (removed.id === selectedItemId) setSelectedItemId(null);
+    void saveItems(items);
+  };
+
+  /** Butir baru disisipkan setelah butir yang dipilih, atau di akhir. */
+  const insertItem = async (input: ServiceItemInput) => {
+    if (!service) return;
+    const items = service.items.map(toItemInput);
+    const at = service.items.findIndex((i) => i.id === selectedItemId);
+    items.splice(at >= 0 ? at + 1 : items.length, 0, input);
+    const saved = await saveItems(items);
+    const added = saved?.items[at >= 0 ? at + 1 : saved.items.length - 1];
+    if (added) setSelectedItemId(added.id);
+  };
+
+  const saveItem = (input: ServiceItemInput) => {
+    setEditingItem(null);
+    if (!service) return;
+    if (input.id) {
+      void saveItems(service.items.map((i) => (i.id === input.id ? input : toItemInput(i))));
+    } else {
+      void insertItem(input);
+    }
+  };
+
+  const addPreviewToService = () => {
+    if (!service || !preview) return;
+    if (previewKind === "songs" && selected) {
+      void insertItem({
+        kind: "song",
+        title: selected.title,
+        subtitle: [selected.book, selected.number].filter(Boolean).join(" ") || null,
+        body: "",
+        songId: selected.id,
+      });
+    } else if (previewKind === "bible") {
+      void insertItem({ kind: "bible", title: preview.title, subtitle: preview.subtitle ?? null, body: preview.title });
+    }
   };
 
   const liveIndexInPreview = liveDeck && preview && liveDeck.deck.key === preview.key ? liveDeck.index : null;
-  const nextSlide = liveDeck ? liveDeck.deck.slides[liveDeck.index + 1] : undefined;
+  const nextSlide = useMemo(() => {
+    if (!liveDeck) return undefined;
+    const inDeck = liveDeck.deck.slides[liveDeck.index + 1];
+    if (inDeck || !liveDeck.fromService) return inDeck ? { slide: inDeck, deck: liveDeck.deck } : undefined;
+    const position = serviceDecks.findIndex((d) => d.key === liveDeck.deck.key);
+    const deck = serviceDecks.slice(position + 1).find((d) => d.slides.length > 0);
+    return deck ? { slide: deck.slides[0], deck } : undefined;
+  }, [liveDeck, serviceDecks]);
+
+  const slideCounts = useMemo(
+    () => new Map(serviceDecks.map((d) => [Number(d.key.slice("item:".length)), d.slides.length])),
+    [serviceDecks],
+  );
 
   return (
     <div className="operator">
       <header className="topbar">
         <h1>Presenter Gereja</h1>
+        {service && <span className="muted topbar__service">{service.title}</span>}
         <span className="spacer" />
         <button type="button" onClick={() => api.openOutput().catch(report)}>
           Buka Layar Proyektor
@@ -215,14 +453,44 @@ export function OperatorApp() {
       <main className="workspace">
         <section className="panel sidebar">
           <div className="tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={tab === "songs"} onClick={() => setTab("songs")}>
-              Lagu
-            </button>
-            <button type="button" role="tab" aria-selected={tab === "bible"} onClick={() => setTab("bible")}>
-              Alkitab
-            </button>
+            {(
+              [
+                ["service", "Ibadah"],
+                ["songs", "Lagu"],
+                ["bible", "Alkitab"],
+              ] as const
+            ).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+                {label}
+              </button>
+            ))}
           </div>
-          {/* Kedua tab tetap terpasang agar isian tidak hilang saat berpindah. */}
+          {/* Semua tab tetap terpasang agar isian tidak hilang saat berpindah. */}
+          <div hidden={tab !== "service"}>
+            <ServicePanel
+              services={services}
+              service={service}
+              selectedKey={previewKind === "service" && selectedItemId !== null ? `item:${selectedItemId}` : null}
+              liveKey={liveDeck?.fromService ? liveDeck.deck.key : null}
+              slideCounts={slideCounts}
+              onOpen={(id) => {
+                setServiceId(id);
+                setSelectedItemId(null);
+              }}
+              onCreate={createService}
+              onDuplicate={duplicateService}
+              onDelete={deleteService}
+              onImportWord={() => setImportingWord(true)}
+              onSelectItem={(item) => {
+                setSelectedItemId(item.id);
+                setPreviewKind("service");
+              }}
+              onMoveItem={moveItem}
+              onEditItem={setEditingItem}
+              onRemoveItem={removeItem}
+              onAddText={() => setEditingItem({ kind: "text" })}
+            />
+          </div>
           <div hidden={tab !== "songs"}>
             <SongLibrary
               query={query}
@@ -230,11 +498,15 @@ export function OperatorApp() {
               songs={songs}
               selectedId={previewKind === "songs" ? selectedId : null}
               onSelect={selectSong}
-              onNew={() => setEditing("new")}
+              onNew={() => setEditingSong("new")}
             />
           </div>
           <div hidden={tab !== "bible"}>
-            <BiblePanel onPreview={previewBible} onError={report} />
+            <BiblePanel
+              onPreview={previewBible}
+              onError={report}
+              onBiblesChanged={() => setBiblesVersion((v) => v + 1)}
+            />
           </div>
         </section>
 
@@ -246,21 +518,45 @@ export function OperatorApp() {
                   {preview.subtitle && <span className="muted">{preview.subtitle} · </span>}
                   {preview.title}
                 </h2>
-                {previewKind === "songs" && selected && (
-                  <button type="button" onClick={() => setEditing(selected)}>
-                    Ubah
-                  </button>
-                )}
+                <span className="row">
+                  {service && previewKind !== "service" && (
+                    <button type="button" onClick={addPreviewToService} title={`Tambahkan ke ${service.title}`}>
+                      + ke Ibadah
+                    </button>
+                  )}
+                  {previewKind === "songs" && selected && (
+                    <button type="button" onClick={() => setEditingSong(selected)}>
+                      Ubah
+                    </button>
+                  )}
+                  {previewKind === "service" && service && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const item = service.items.find((i) => i.id === selectedItemId);
+                        if (item) setEditingItem(item);
+                      }}
+                    >
+                      Ubah
+                    </button>
+                  )}
+                </span>
               </header>
               <SlideGrid
                 slides={preview.slides}
                 liveIndex={liveIndexInPreview}
-                onShow={(i) => showSlide(preview, i)}
-                emptyText={previewKind === "bible" ? "Ayat tidak ditemukan di versi ini." : "Lagu ini belum memiliki lirik."}
+                onShow={showFromPreview}
+                emptyText={
+                  previewKind === "bible"
+                    ? "Ayat tidak ditemukan di versi ini."
+                    : previewKind === "service"
+                      ? "Butir ini belum punya slide. Klik Ubah untuk mengisi, atau impor Alkitab untuk butir bacaan."
+                      : "Lagu ini belum memiliki lirik."
+                }
               />
             </>
           ) : (
-            <p className="empty">Pilih lagu atau ketik referensi Alkitab untuk melihat slidenya.</p>
+            <p className="empty">Pilih butir ibadah, lagu, atau ketik referensi Alkitab untuk melihat slidenya.</p>
           )}
         </section>
 
@@ -276,8 +572,14 @@ export function OperatorApp() {
             {live.slide ? `${live.slide.title} — ${live.slide.label}` : "Belum ada slide"}
           </p>
           <h3>Berikutnya</h3>
-          <SlideRenderer text={nextSlide?.text} caption={nextSlide?.caption} />
-          <p className="live__meta">{nextSlide ? nextSlide.label : "—"}</p>
+          <SlideRenderer text={nextSlide?.slide.text} caption={nextSlide?.slide.caption} />
+          <p className="live__meta">
+            {nextSlide
+              ? nextSlide.deck.key === liveDeck?.deck.key
+                ? nextSlide.slide.label
+                : `${nextSlide.deck.title} — ${nextSlide.slide.label}`
+              : "—"}
+          </p>
         </aside>
       </main>
 
@@ -285,16 +587,28 @@ export function OperatorApp() {
         <span>
           <kbd>→</kbd>/<kbd>Spasi</kbd> berikutnya · <kbd>←</kbd> sebelumnya · <kbd>B</kbd> hitam ·{" "}
           <kbd>C</kbd> kosongkan
+          {liveDeck?.fromService && " · di akhir butir, otomatis lanjut ke butir berikutnya"}
         </span>
       </footer>
 
-      {editing && (
+      {editingSong && (
         <SongEditor
-          song={editing === "new" ? null : editing}
+          song={editingSong === "new" ? null : editingSong}
           maxLines={MAX_LYRIC_LINES}
           onSave={saveSong}
           onDelete={deleteSong}
-          onClose={() => setEditing(null)}
+          onClose={() => setEditingSong(null)}
+        />
+      )}
+      {editingItem && <ServiceItemEditor item={editingItem} onSave={saveItem} onClose={() => setEditingItem(null)} />}
+      {importingWord && (
+        <WordImportDialog
+          onImported={(s) => {
+            setImportingWord(false);
+            setSongsVersion((v) => v + 1);
+            openService(s);
+          }}
+          onClose={() => setImportingWord(false)}
         />
       )}
     </div>

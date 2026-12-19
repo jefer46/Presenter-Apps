@@ -63,6 +63,30 @@ const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (bible_id, book, chapter, verse)
     ) WITHOUT ROWID;
     "#,
+    // v3: susunan ibadah
+    r#"
+    CREATE TABLE services (
+        id          INTEGER PRIMARY KEY,
+        title       TEXT NOT NULL,
+        date        TEXT,                    -- YYYY-MM-DD
+        created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE service_items (
+        id          INTEGER PRIMARY KEY,
+        service_id  INTEGER NOT NULL REFERENCES services (id) ON DELETE CASCADE,
+        position    INTEGER NOT NULL,
+        kind        TEXT NOT NULL CHECK (kind IN ('song', 'text', 'bible')),
+        title       TEXT NOT NULL DEFAULT '',
+        subtitle    TEXT,                    -- mis. "KJ 54" atau "Jemaat berdiri"
+        -- text: isi slide (format lirik); song: lirik dari tata ibadah (bila kosong,
+        -- lirik dari pustaka); bible: referensi, mis. "Yeremia 31:1-14"
+        body        TEXT NOT NULL DEFAULT '',
+        song_id     INTEGER REFERENCES songs (id) ON DELETE SET NULL,
+        sequence    TEXT
+    );
+    CREATE INDEX idx_service_items_service ON service_items (service_id, position);
+    "#,
 ];
 
 /// Lirik contoh buatan sendiri (bukan lagu berhak cipta) untuk

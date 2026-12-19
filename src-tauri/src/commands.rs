@@ -4,7 +4,9 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder
 
 use crate::bible::{self, BibleInfo, BookInfo, PassageQuery, VerseRow};
 use crate::db::{self, Db, Song, SongInput, SongSummary};
+use crate::docx::{self, DocParagraph};
 use crate::ewb;
+use crate::service::{self, Service, ServiceInput, ServiceSummary};
 use crate::error::Result;
 use crate::live::{Live, LiveMode, LiveSlide, LiveState, LIVE_EVENT};
 
@@ -77,6 +79,45 @@ pub fn bible_passage(db: State<'_, Db>, query: PassageQuery) -> Result<Vec<Verse
 #[tauri::command]
 pub fn bible_search(db: State<'_, Db>, bible_id: i64, query: String) -> Result<Vec<VerseRow>> {
     bible::search(&conn(&db), bible_id, &query, 100)
+}
+
+// ---------- Susunan ibadah ----------
+
+#[tauri::command]
+pub fn services_list(db: State<'_, Db>) -> Result<Vec<ServiceSummary>> {
+    service::list(&conn(&db))
+}
+
+#[tauri::command]
+pub fn service_get(db: State<'_, Db>, id: i64) -> Result<Option<Service>> {
+    service::get(&conn(&db), id)
+}
+
+#[tauri::command]
+pub fn service_save(db: State<'_, Db>, service: ServiceInput) -> Result<Service> {
+    service::save(&mut db.lock(), service)
+}
+
+#[tauri::command]
+pub fn service_delete(db: State<'_, Db>, id: i64) -> Result<()> {
+    service::delete(&conn(&db), id)
+}
+
+#[tauri::command]
+pub fn service_duplicate(db: State<'_, Db>, id: i64, title: String, date: Option<String>) -> Result<Service> {
+    service::duplicate(&mut db.lock(), id, title, date)
+}
+
+/// File Word tata ibadah biasanya < 5 MB (gambar logo termasuk).
+const MAX_DOCX_FILE: u64 = 64 * 1024 * 1024;
+
+/// Membaca paragraf dari file Word; pengenalan struktur dilakukan di frontend.
+#[tauri::command]
+pub async fn docx_read(path: String) -> Result<Vec<DocParagraph>> {
+    if std::fs::metadata(&path)?.len() > MAX_DOCX_FILE {
+        return Err(crate::error::Error::Invalid("File Word terlalu besar".into()));
+    }
+    docx::read_paragraphs(&std::fs::read(&path)?)
 }
 
 // ---------- Live ----------

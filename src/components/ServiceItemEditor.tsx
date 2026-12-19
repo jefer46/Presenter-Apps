@@ -1,0 +1,131 @@
+import { useEffect, useState } from "react";
+import { MAX_LYRIC_LINES } from "../lib/deck";
+import { buildSlides, unknownSequenceKeys } from "../lib/lyrics";
+import { parseReferenceInput } from "../lib/reference";
+import type { ServiceItem, ServiceItemInput, ServiceItemKind } from "../lib/types";
+
+interface Props {
+  /** Butir yang diubah, atau jenis butir baru. */
+  item: ServiceItem | { kind: ServiceItemKind };
+  onSave: (input: ServiceItemInput) => void;
+  onClose: () => void;
+}
+
+const TITLES: Record<ServiceItemKind, string> = { text: "Teks liturgi", song: "Lagu", bible: "Bacaan Alkitab" };
+
+export function ServiceItemEditor({ item, onSave, onClose }: Props) {
+  const existing = "id" in item ? item : null;
+  const [form, setForm] = useState<ServiceItemInput>({
+    id: existing?.id ?? null,
+    kind: item.kind,
+    title: existing?.title ?? "",
+    subtitle: existing?.subtitle ?? "",
+    body: existing?.body ?? (item.kind === "text" ? "# JUDUL BAGIAN\n\nP: \nJ: " : ""),
+    songId: existing?.songId ?? null,
+    sequence: existing?.sequence ?? "",
+  });
+  const set = (field: keyof ServiceItemInput) => (e: { target: { value: string } }) =>
+    setForm((f) => ({ ...f, [field]: e.target.value }));
+
+  const linkedSong = existing?.song ?? null;
+  const usesLibrary = form.kind === "song" && !form.body.trim() && !!linkedSong;
+  const slideCount =
+    form.kind === "bible"
+      ? null
+      : buildSlides(usesLibrary ? linkedSong!.lyrics : form.body, form.sequence || (usesLibrary ? linkedSong!.sequence : null), MAX_LYRIC_LINES).length;
+  const reference = form.kind === "bible" ? parseReferenceInput(form.body) : null;
+  const unknown = form.kind === "song" && form.body.trim() ? unknownSequenceKeys(form.body, form.sequence) : [];
+  const valid = form.title.trim() !== "" && (form.kind !== "bible" || reference?.kind === "reference");
+
+  const save = () => valid && onSave({ ...form, title: form.title.trim() });
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        save();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="item-editor-title">
+      <form
+        className="modal editor"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <header className="panel__header">
+          <h2 id="item-editor-title">
+            {existing ? "Ubah" : "Tambah"} {TITLES[form.kind].toLowerCase()}
+          </h2>
+        </header>
+        <div className="editor__grid">
+          <label className="field field--wide">
+            Judul
+            <input value={form.title} onChange={set("title")} autoFocus required />
+          </label>
+          <label className="field field--wide">
+            Keterangan
+            <input value={form.subtitle ?? ""} onChange={set("subtitle")} placeholder="mis. Jemaat berdiri, KJ 54" />
+          </label>
+
+          {form.kind === "bible" ? (
+            <label className="field field--full">
+              Referensi
+              <input
+                value={form.body}
+                onChange={(e) => setForm((f) => ({ ...f, body: e.target.value, title: f.title || e.target.value }))}
+                placeholder="mis. Yeremia 31:1-14"
+              />
+              {form.body && reference?.kind !== "reference" && <small className="warn">Referensi tidak dikenali.</small>}
+            </label>
+          ) : (
+            <>
+              {form.kind === "song" && (
+                <label className="field field--full">
+                  Urutan tampil (opsional)
+                  <input value={form.sequence ?? ""} onChange={set("sequence")} placeholder="V1 C V2 C" />
+                  {unknown.length > 0 && <small className="warn">Tidak ada di lirik: {unknown.join(", ")}</small>}
+                </label>
+              )}
+              <label className="field field--full">
+                {form.kind === "song" ? "Lirik untuk ibadah ini" : "Isi slide"}
+                <textarea value={form.body} onChange={set("body")} rows={16} spellCheck={false} />
+                <small>
+                  {form.kind === "song" ? (
+                    linkedSong ? (
+                      <>Kosongkan untuk memakai lirik dari pustaka ({linkedSong.title}). </>
+                    ) : (
+                      <>Penanda bagian: [V1], [C], [B]. </>
+                    )
+                  ) : (
+                    <>
+                      <code># JUDUL</code> = judul bagian, <code>P:</code> / <code>J:</code> / <code>P+J:</code> = pemimpin /
+                      jemaat / bersama. Baris kosong = slide baru.{" "}
+                    </>
+                  )}
+                  Jumlah slide: <strong>{slideCount}</strong>
+                </small>
+              </label>
+            </>
+          )}
+        </div>
+        <footer className="editor__footer">
+          <span className="spacer" />
+          <button type="button" onClick={onClose}>
+            Batal
+          </button>
+          <button type="submit" className="primary" disabled={!valid}>
+            Simpan (Ctrl+S)
+          </button>
+        </footer>
+      </form>
+    </div>
+  );
+}

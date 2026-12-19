@@ -1,6 +1,6 @@
 # Presenter Gereja
 
-Aplikasi presenter untuk ibadah gereja: lirik lagu, ayat Alkitab, dan (nanti) susunan ibadah dan media.
+Aplikasi presenter untuk ibadah gereja: susunan ibadah, lirik lagu, ayat Alkitab, dan (nanti) media.
 Ringan, **offline-first**, dan bisa dipakai relawan tanpa pelatihan.
 
 Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLite** (rusqlite, bundled).
@@ -18,6 +18,11 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
   `mat 5-7`, atau `kej 1:26-2:3`, atau cari kata (`kasih itu sabar`). Satu ayat per slide, ayat panjang dipecah
   otomatis, dan referensi tampil di bagian bawah slide.
 - Liturgi berbalas: baris `P: …`, `J: …`, `P+J: …` ditampilkan dengan penanda, dan bagian jemaat ditebalkan
+- **Susunan ibadah**: daftar urut liturgi, lagu, dan bacaan per ibadah. Buat baru, salin dari minggu lalu, ubah urutan.
+  Tombol panah berjalan terus melewati akhir butir ke butir berikutnya, dan panel **Berikutnya** menampilkan slide butir selanjutnya.
+- **Impor tata ibadah dari Word (.docx)**: judul bagian, petunjuk (`Jemaat berdiri`), liturgi P/J, lagu dengan
+  buku+nomor dan baitnya (`KJ 450:1-5`, reff disisipkan otomatis), dan bacaan Alkitab (`Keluaran 20:1-17`) dikenali otomatis.
+  Pratinjau ditampilkan dulu sebelum disimpan; lagu yang sudah ada di pustaka dicocokkan berdasarkan buku dan nomor.
 
 | Tombol | Fungsi |
 |---|---|
@@ -78,11 +83,15 @@ src/                        Frontend React
   lib/reference.ts          Parser referensi Alkitab "yoh 3:16-18" (+ tes)
   lib/bibleBooks.ts         Nama dan singkatan 66 kitab (Indonesia + Inggris)
   lib/deck.ts               Lagu / perikop → deck slide
+  lib/liturgy.ts            Paragraf Word → susunan ibadah (+ liturgy.test.ts)
+  lib/service.ts            Butir ibadah → deck slide
   lib/api.ts                Pembungkus bertipe untuk perintah Rust
 src-tauri/                  Backend Rust
   src/db.rs                 Skema, migrasi (PRAGMA user_version), CRUD lagu, pencarian
   src/ewb.rs                Pembaca file Alkitab EasyWorship (.ewb)
   src/bible.rs              Impor Alkitab ke SQLite, perikop, pencarian kata
+  src/docx.rs               Pembaca paragraf Word (.docx): teks, tebal/miring, rata, penomoran
+  src/service.rs            Susunan ibadah (services, service_items)
   src/live.rs               Status Live (satu sumber kebenaran untuk semua jendela)
   src/commands.rs           Perintah Tauri + membuka jendela proyektor
   tauri.conf.json           Konfigurasi aplikasi dan jendela
@@ -110,8 +119,6 @@ Lagu contoh adalah teks buatan sendiri untuk menunjukkan format lirik.
 
 ## Rencana berikutnya
 
-1. **Susunan ibadah**: daftar urut lagu, ayat, dan media per ibadah (tabel `services` dan `service_items`)
-2. **Impor tata ibadah dari Word (.docx)**: judul bagian, liturgi P/J, lagu, dan bacaan Alkitab dikenali otomatis
-3. **Tema**: latar gambar/video, font, dan warna per lagu atau per ibadah
-4. **Server lokal (HTTP + WebSocket)**: remote lewat HP (kode QR), stage display untuk pemusik, dan output transparan untuk OBS
-5. **Impor**: tempel daftar lagu dari WhatsApp, impor dari OpenLP/EasyWorship, dan PDF/PPT khotbah
+1. **Tema**: latar gambar/video, font, dan warna per lagu atau per ibadah
+2. **Server lokal (HTTP + WebSocket)**: remote lewat HP (kode QR), stage display untuk pemusik, dan output transparan untuk OBS
+3. **Impor**: tempel daftar lagu dari WhatsApp, impor dari OpenLP/EasyWorship, dan PDF/PPT khotbah

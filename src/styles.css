@@ -544,3 +544,146 @@ button.link:hover {
 .danger-zone {
   margin-top: 12px;
 }
+
+/* ---------- Susunan ibadah ---------- */
+
+.topbar__service {
+  margin-left: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 40vw;
+}
+.service {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.service select {
+  width: 100%;
+}
+.service__date {
+  margin: 0;
+  font-size: 12px;
+}
+.item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.item-row {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+.item-row:hover {
+  background: var(--panel-2);
+}
+.item-row.is-selected {
+  border-color: var(--accent);
+  background: var(--panel-2);
+}
+.item-row.is-live {
+  box-shadow: inset 3px 0 0 var(--live);
+}
+.item-row__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 6px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+}
+.item-row__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.item-row__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-row__sub {
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-row__actions {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding-right: 4px;
+}
+.item-row:hover .item-row__actions,
+.item-row.is-selected .item-row__actions {
+  display: flex;
+}
+.item-row__actions button {
+  padding: 2px 6px;
+  font-size: 12px;
+}
+.badge {
+  flex: none;
+  margin-top: 1px;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: 4px;
+  background: var(--panel-2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.badge--song {
+  color: #9fd3ff;
+  border-color: #2f5878;
+}
+.badge--bible {
+  color: #c9b3ff;
+  border-color: #4d3e78;
+}
+.badge--text {
+  color: #f5c451;
+  border-color: #6b5520;
+}
+
+.word-import {
+  width: min(820px, 94vw);
+}
+.word-import__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.item-list--preview {
+  max-height: 46vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px;
+}
+.checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.checkbox input {
+  width: auto;
+  margin-top: 2px;
+}

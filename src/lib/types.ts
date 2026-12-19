@@ -68,3 +68,47 @@ export interface LiveState {
   mode: LiveMode;
   slide: LiveSlide | null;
 }
+
+export type ServiceItemKind = "song" | "text" | "bible";
+
+export interface ServiceItem {
+  id: number;
+  kind: ServiceItemKind;
+  title: string;
+  subtitle: string | null;
+  body: string;
+  songId: number | null;
+  sequence: string | null;
+  song: Song | null;
+}
+
+export interface Service {
+  id: number;
+  title: string;
+  date: string | null;
+  items: ServiceItem[];
+}
+
+export interface ServiceSummary {
+  id: number;
+  title: string;
+  date: string | null;
+  itemCount: number;
+}
+
+export interface ServiceItemInput {
+  id?: number | null;
+  kind: ServiceItemKind;
+  title: string;
+  subtitle?: string | null;
+  body: string;
+  songId?: number | null;
+  sequence?: string | null;
+}
+
+export interface ServiceInput {
+  id?: number | null;
+  title: string;
+  date?: string | null;
+  items: ServiceItemInput[];
+}

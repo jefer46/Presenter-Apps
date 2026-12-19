@@ -2,6 +2,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { DocParagraph } from "./liturgy";
 import type {
   BibleInfo,
   BookInfo,
@@ -9,6 +10,9 @@ import type {
   LiveSlide,
   LiveState,
   PassageQuery,
+  Service,
+  ServiceInput,
+  ServiceSummary,
   Song,
   SongInput,
   SongSummary,
@@ -29,6 +33,14 @@ export const api = {
   bibleBooks: (bibleId: number) => invoke<BookInfo[]>("bible_books", { bibleId }),
   biblePassage: (query: PassageQuery) => invoke<VerseRow[]>("bible_passage", { query }),
   bibleSearch: (bibleId: number, query: string) => invoke<VerseRow[]>("bible_search", { bibleId, query }),
+
+  listServices: () => invoke<ServiceSummary[]>("services_list"),
+  getService: (id: number) => invoke<Service | null>("service_get", { id }),
+  saveService: (service: ServiceInput) => invoke<Service>("service_save", { service }),
+  deleteService: (id: number) => invoke<void>("service_delete", { id }),
+  duplicateService: (id: number, title: string, date: string | null) =>
+    invoke<Service>("service_duplicate", { id, title, date }),
+  readDocx: (path: string) => invoke<DocParagraph[]>("docx_read", { path }),
 
   getLive: () => invoke<LiveState>("live_get"),
   setLiveSlide: (slide: LiveSlide | null) => invoke<LiveState>("live_set_slide", { slide }),

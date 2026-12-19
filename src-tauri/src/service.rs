@@ -1,0 +1,313 @@
+//! Susunan ibadah: daftar urut butir (lagu, teks liturgi, bacaan Alkitab).
+
+use std::collections::HashSet;
+
+use rusqlite::{params, Connection, OptionalExtension};
+use serde::{Deserialize, Serialize};
+
+use crate::db::{self, Song};
+use crate::error::{Error, Result};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ItemKind {
+    Song,
+    Text,
+    Bible,
+}
+
+impl ItemKind {
+    fn as_str(self) -> &'static str {
+        match self {
+            ItemKind::Song => "song",
+            ItemKind::Text => "text",
+            ItemKind::Bible => "bible",
+        }
+    }
+
+    fn parse(s: &str) -> rusqlite::Result<Self> {
+        match s {
+            "song" => Ok(ItemKind::Song),
+            "text" => Ok(ItemKind::Text),
+            "bible" => Ok(ItemKind::Bible),
+            other => Err(rusqlite::Error::InvalidColumnType(0, other.into(), rusqlite::types::Type::Text)),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceSummary {
+    pub id: i64,
+    pub title: String,
+    pub date: Option<String>,
+    pub item_count: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceItem {
+    pub id: i64,
+    pub kind: ItemKind,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub body: String,
+    pub song_id: Option<i64>,
+    pub sequence: Option<String>,
+    /// Lagu dari pustaka (bila tertaut), agar frontend tidak perlu memanggil lagi.
+    pub song: Option<Song>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Service {
+    pub id: i64,
+    pub title: String,
+    pub date: Option<String>,
+    pub items: Vec<ServiceItem>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceItemInput {
+    pub id: Option<i64>,
+    pub kind: ItemKind,
+    #[serde(default)]
+    pub title: String,
+    pub subtitle: Option<String>,
+    #[serde(default)]
+    pub body: String,
+    pub song_id: Option<i64>,
+    pub sequence: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceInput {
+    pub id: Option<i64>,
+    pub title: String,
+    pub date: Option<String>,
+    pub items: Vec<ServiceItemInput>,
+}
+
+/// Batas wajar agar data rusak tidak membuat layar operator macet.
+const MAX_ITEMS: usize = 500;
+
+fn blank_to_none(value: Option<String>) -> Option<String> {
+    value.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+}
+
+pub fn list(conn: &Connection) -> Result<Vec<ServiceSummary>> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT s.id, s.title, s.date, COUNT(i.id)
+         FROM services s LEFT JOIN service_items i ON i.service_id = s.id
+         GROUP BY s.id
+         ORDER BY s.date IS NULL, s.date DESC, s.updated_at DESC",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(ServiceSummary { id: r.get(0)?, title: r.get(1)?, date: r.get(2)?, item_count: r.get(3)? })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
+pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
+    let head = conn
+        .query_row("SELECT id, title, date FROM services WHERE id = ?1", params![id], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<String>>(2)?))
+        })
+        .optional()?;
+    let Some((id, title, date)) = head else { return Ok(None) };
+
+    let mut stmt = conn.prepare_cached(
+        "SELECT id, kind, title, subtitle, body, song_id, sequence
+         FROM service_items WHERE service_id = ?1 ORDER BY position, id",
+    )?;
+    let rows = stmt.query_map(params![id], |r| {
+        Ok(ServiceItem {
+            id: r.get(0)?,
+            kind: ItemKind::parse(&r.get::<_, String>(1)?)?,
+            title: r.get(2)?,
+            subtitle: r.get(3)?,
+            body: r.get(4)?,
+            song_id: r.get(5)?,
+            sequence: r.get(6)?,
+            song: None,
+        })
+    })?;
+    let mut items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+    for item in &mut items {
+        if let Some(song_id) = item.song_id {
+            item.song = db::get_song(conn, song_id)?;
+        }
+    }
+    Ok(Some(Service { id, title, date, items }))
+}
+
+/// Menyimpan seluruh susunan ibadah dalam satu transaksi. Butir yang punya
+/// `id` diperbarui (id tetap, agar slide yang sedang live tetap dikenali),
+/// butir baru ditambahkan, dan butir yang tidak dikirim lagi dihapus.
+pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
+    let title = input.title.trim().to_string();
+    if title.is_empty() {
+        return Err(Error::Invalid("Nama ibadah wajib diisi".into()));
+    }
+    if input.items.len() > MAX_ITEMS {
+        return Err(Error::Invalid(format!("Maksimal {MAX_ITEMS} butir per ibadah")));
+    }
+    let date = blank_to_none(input.date);
+
+    let tx = conn.transaction()?;
+    let id = match input.id {
+        Some(id) => {
+            let changed = tx.execute(
+                "UPDATE services SET title = ?1, date = ?2, updated_at = datetime('now') WHERE id = ?3",
+                params![title, date, id],
+            )?;
+            if changed == 0 {
+                return Err(Error::Invalid(format!("Ibadah #{id} tidak ditemukan")));
+            }
+            id
+        }
+        None => {
+            tx.execute("INSERT INTO services (title, date) VALUES (?1, ?2)", params![title, date])?;
+            tx.last_insert_rowid()
+        }
+    };
+
+    let mut kept = HashSet::new();
+    for (position, item) in input.items.into_iter().enumerate() {
+        let subtitle = blank_to_none(item.subtitle);
+        let sequence = blank_to_none(item.sequence);
+        let title = item.title.trim().to_string();
+        let body = item.body.replace("\r\n", "\n");
+        let updated = match item.id {
+            Some(item_id) => tx.execute(
+                "UPDATE service_items
+                 SET position = ?1, kind = ?2, title = ?3, subtitle = ?4, body = ?5, song_id = ?6, sequence = ?7
+                 WHERE id = ?8 AND service_id = ?9",
+                params![position as i64, item.kind.as_str(), title, subtitle, body, item.song_id, sequence, item_id, id],
+            )? == 1,
+            None => false,
+        };
+        let item_id = if updated {
+            item.id.unwrap()
+        } else {
+            tx.execute(
+                "INSERT INTO service_items (service_id, position, kind, title, subtitle, body, song_id, sequence)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![id, position as i64, item.kind.as_str(), title, subtitle, body, item.song_id, sequence],
+            )?;
+            tx.last_insert_rowid()
+        };
+        kept.insert(item_id);
+    }
+
+    let existing: Vec<i64> = tx
+        .prepare("SELECT id FROM service_items WHERE service_id = ?1")?
+        .query_map(params![id], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    for old in existing.into_iter().filter(|old| !kept.contains(old)) {
+        tx.execute("DELETE FROM service_items WHERE id = ?1", params![old])?;
+    }
+    tx.commit()?;
+
+    get(conn, id)?.ok_or_else(|| Error::Invalid(format!("Ibadah #{id} tidak ditemukan")))
+}
+
+pub fn delete(conn: &Connection, id: i64) -> Result<()> {
+    conn.execute("DELETE FROM services WHERE id = ?1", params![id])?;
+    Ok(())
+}
+
+/// Menyalin ibadah (mis. tata ibadah minggu lalu) dengan nama dan tanggal baru.
+pub fn duplicate(conn: &mut Connection, id: i64, title: String, date: Option<String>) -> Result<Service> {
+    let source = get(conn, id)?.ok_or_else(|| Error::Invalid(format!("Ibadah #{id} tidak ditemukan")))?;
+    let items = source
+        .items
+        .into_iter()
+        .map(|i| ServiceItemInput {
+            id: None,
+            kind: i.kind,
+            title: i.title,
+            subtitle: i.subtitle,
+            body: i.body,
+            song_id: i.song_id,
+            sequence: i.sequence,
+        })
+        .collect();
+    save(conn, ServiceInput { id: None, title, date, items })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::{open_in_memory, save_song, SongInput};
+
+    fn item(kind: ItemKind, title: &str) -> ServiceItemInput {
+        ServiceItemInput { id: None, kind, title: title.into(), subtitle: None, body: String::new(), song_id: None, sequence: None }
+    }
+
+    fn input(items: Vec<ServiceItemInput>) -> ServiceInput {
+        ServiceInput { id: None, title: "Ibadah Minggu".into(), date: Some("2026-08-02".into()), items }
+    }
+
+    #[test]
+    fn save_reorder_keeps_ids_and_removes_missing() {
+        let mut conn = open_in_memory().unwrap();
+        let created = save(&mut conn, input(vec![item(ItemKind::Text, "A"), item(ItemKind::Text, "B"), item(ItemKind::Bible, "C")])).unwrap();
+        let ids: Vec<i64> = created.items.iter().map(|i| i.id).collect();
+
+        // Tukar urutan A dan C, hapus B, tambah D.
+        let mut c = item(ItemKind::Bible, "C");
+        c.id = Some(ids[2]);
+        let mut a = item(ItemKind::Text, "A");
+        a.id = Some(ids[0]);
+        let updated = save(
+            &mut conn,
+            ServiceInput { id: Some(created.id), ..input(vec![c, a, item(ItemKind::Song, "D")]) },
+        )
+        .unwrap();
+        let titles: Vec<&str> = updated.items.iter().map(|i| i.title.as_str()).collect();
+        assert_eq!(titles, ["C", "A", "D"]);
+        assert_eq!(updated.items[0].id, ids[2]);
+        assert_eq!(updated.items[1].id, ids[0]);
+        assert_eq!(list(&conn).unwrap()[0].item_count, 3);
+    }
+
+    #[test]
+    fn linked_song_is_included_and_survives_song_deletion() {
+        let mut conn = open_in_memory().unwrap();
+        let song = save_song(&conn, SongInput { title: "Lagu".into(), lyrics: "[V1]\nx".into(), ..Default::default() }).unwrap();
+        let mut s = item(ItemKind::Song, "Lagu");
+        s.song_id = Some(song.id);
+        let service = save(&mut conn, input(vec![s])).unwrap();
+        assert_eq!(service.items[0].song.as_ref().unwrap().id, song.id);
+
+        db::delete_song(&conn, song.id).unwrap();
+        let after = get(&conn, service.id).unwrap().unwrap();
+        assert_eq!(after.items[0].song_id, None);
+        assert!(after.items[0].song.is_none());
+    }
+
+    #[test]
+    fn duplicate_and_cascade_delete() {
+        let mut conn = open_in_memory().unwrap();
+        let service = save(&mut conn, input(vec![item(ItemKind::Text, "A")])).unwrap();
+        let copy = duplicate(&mut conn, service.id, "Salinan".into(), None).unwrap();
+        assert_ne!(copy.id, service.id);
+        assert_ne!(copy.items[0].id, service.items[0].id);
+        assert_eq!(copy.items[0].title, "A");
+
+        delete(&conn, service.id).unwrap();
+        assert!(get(&conn, service.id).unwrap().is_none());
+        let left: i64 = conn.query_row("SELECT COUNT(*) FROM service_items", [], |r| r.get(0)).unwrap();
+        assert_eq!(left, 1); // hanya butir salinan
+    }
+
+    #[test]
+    fn validation() {
+        let mut conn = open_in_memory().unwrap();
+        assert!(save(&mut conn, ServiceInput { title: "  ".into(), ..input(vec![]) }).is_err());
+        assert!(save(&mut conn, ServiceInput { id: Some(42), ..input(vec![]) }).is_err());
+    }
+}
