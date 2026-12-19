@@ -1,6 +1,8 @@
+mod bible;
 mod commands;
 mod db;
 mod error;
+mod ewb;
 mod live;
 
 use std::sync::Mutex;
@@ -10,6 +12,7 @@ use tauri::{Manager, WindowEvent};
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(live::Live::default())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
@@ -32,6 +35,12 @@ pub fn run() {
             commands::song_get,
             commands::song_save,
             commands::song_delete,
+            commands::bible_import,
+            commands::bibles_list,
+            commands::bible_delete,
+            commands::bible_books,
+            commands::bible_passage,
+            commands::bible_search,
             commands::live_get,
             commands::live_set_slide,
             commands::live_set_mode,

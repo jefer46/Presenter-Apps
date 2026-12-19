@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Izin untuk jendela operator dan jendela output",
   "windows": ["main", "output"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "dialog:allow-open"]
 }

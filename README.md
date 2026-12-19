@@ -1,6 +1,6 @@
 # Presenter Gereja
 
-Aplikasi presenter untuk ibadah gereja: lirik lagu, (nanti) ayat Alkitab, dan media.
+Aplikasi presenter untuk ibadah gereja: lirik lagu, ayat Alkitab, dan (nanti) susunan ibadah dan media.
 Ringan, **offline-first**, dan bisa dipakai relawan tanpa pelatihan.
 
 Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLite** (rusqlite, bundled).
@@ -14,6 +14,10 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 - Panel **Live** dan **Berikutnya** di layar operator
 - Tombol **Hitam** dan **Kosongkan** yang selalu terlihat
 - Pintasan keyboard yang juga kompatibel dengan clicker presentasi
+- **Alkitab**: impor file Alkitab EasyWorship (`.ewb`), lalu ketik referensi seperti `yoh 3:16-18`, `1kor 13`,
+  `mat 5-7`, atau `kej 1:26-2:3`, atau cari kata (`kasih itu sabar`). Satu ayat per slide, ayat panjang dipecah
+  otomatis, dan referensi tampil di bagian bawah slide.
+- Liturgi berbalas: baris `P: …`, `J: …`, `P+J: …` ditampilkan dengan penanda, dan bagian jemaat ditebalkan
 
 | Tombol | Fungsi |
 |---|---|
@@ -29,6 +33,19 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 - **Windows**: WebView2 (sudah ada di Windows 10/11) dan Visual Studio C++ Build Tools
 - **Linux**: `libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev`
 - **macOS**: Xcode Command Line Tools
+
+## Instal di Windows
+
+Aplikasi ini berjalan di **Windows 10 dan 11** (64-bit). Setiap push ke GitHub membangun installer Windows secara
+otomatis lewat GitHub Actions (`.github/workflows/build.yml`):
+
+1. Buka tab **Actions** di repositori, lalu pilih run **Build** terbaru yang berhasil.
+2. Unduh artifact **presenter-gereja-windows**. Isinya installer `.exe` (disarankan) dan `.msi`.
+3. Jalankan installer. Karena installer belum ditandatangani (code signing), Windows SmartScreen bisa menampilkan
+   peringatan "Windows protected your PC". Klik **More info → Run anyway**.
+
+WebView2 sudah terpasang di Windows 11 dan sebagian besar Windows 10. Bila belum ada, installer akan mengunduhnya,
+jadi instalasi pertama di komputer seperti itu butuh internet. Windows 7 dan 8 tidak didukung.
 
 ## Menjalankan
 
@@ -58,9 +75,14 @@ src/                        Frontend React
   windows/OutputApp.tsx     Layar proyektor: hanya menampilkan status Live
   components/SlideRenderer  Satu komponen render slide untuk semua tampilan
   lib/lyrics.ts             Parser lirik → slide (+ lyrics.test.ts)
+  lib/reference.ts          Parser referensi Alkitab "yoh 3:16-18" (+ tes)
+  lib/bibleBooks.ts         Nama dan singkatan 66 kitab (Indonesia + Inggris)
+  lib/deck.ts               Lagu / perikop → deck slide
   lib/api.ts                Pembungkus bertipe untuk perintah Rust
 src-tauri/                  Backend Rust
   src/db.rs                 Skema, migrasi (PRAGMA user_version), CRUD lagu, pencarian
+  src/ewb.rs                Pembaca file Alkitab EasyWorship (.ewb)
+  src/bible.rs              Impor Alkitab ke SQLite, perikop, pencarian kata
   src/live.rs               Status Live (satu sumber kebenaran untuk semua jendela)
   src/commands.rs           Perintah Tauri + membuka jendela proyektor
   tauri.conf.json           Konfigurasi aplikasi dan jendela
@@ -81,13 +103,15 @@ app-icon.svg                Sumber ikon (`npx tauri icon app-icon.svg -o src-tau
 Aplikasi ini **tidak menyertakan lirik lagu atau teks Alkitab berhak cipta**.
 Lagu contoh adalah teks buatan sendiri untuk menunjukkan format lirik.
 
-- Teks Alkitab Terjemahan Baru (TB) memiliki hak cipta LAI. Mintalah izin sebelum menyertakannya di aplikasi.
+- Teks Alkitab Terjemahan Baru (TB) memiliki hak cipta LAI. Aplikasi hanya menyediakan **pengimpor**: gereja
+  mengimpor file `.ewb` miliknya sendiri, dan teksnya hanya tersimpan di database lokal komputer itu.
+  File `*.ewb` diabaikan oleh git agar tidak pernah ter-commit.
 - Lirik dari buku nyanyian (KJ, PKJ, NKB, dll.) dan lagu kontemporer juga berhak cipta. Biarkan tiap gereja mengisi pustakanya sendiri sesuai lisensi yang mereka miliki.
 
 ## Rencana berikutnya
 
 1. **Susunan ibadah**: daftar urut lagu, ayat, dan media per ibadah (tabel `services` dan `service_items`)
-2. **Alkitab**: pencarian cepat (`yoh 3:16-18`) dan pemecahan ayat ke slide
+2. **Impor tata ibadah dari Word (.docx)**: judul bagian, liturgi P/J, lagu, dan bacaan Alkitab dikenali otomatis
 3. **Tema**: latar gambar/video, font, dan warna per lagu atau per ibadah
 4. **Server lokal (HTTP + WebSocket)**: remote lewat HP (kode QR), stage display untuk pemusik, dan output transparan untuk OBS
 5. **Impor**: tempel daftar lagu dari WhatsApp, impor dari OpenLP/EasyWorship, dan PDF/PPT khotbah

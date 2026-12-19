@@ -5,11 +5,12 @@ interface Props {
   slides: Slide[];
   liveIndex: number | null;
   onShow: (index: number) => void;
+  emptyText?: string;
 }
 
-export function SlideGrid({ slides, liveIndex, onShow }: Props) {
+export function SlideGrid({ slides, liveIndex, onShow, emptyText = "Tidak ada slide." }: Props) {
   if (slides.length === 0) {
-    return <p className="empty">Lagu ini belum memiliki lirik.</p>;
+    return <p className="empty">{emptyText}</p>;
   }
   return (
     <ol className="slide-grid">
@@ -24,7 +25,7 @@ export function SlideGrid({ slides, liveIndex, onShow }: Props) {
             <span className="slide-card__label">
               {slide.index + 1}. {slide.label}
             </span>
-            <SlideRenderer text={slide.text} />
+            <SlideRenderer text={slide.text} caption={slide.caption} />
           </button>
         </li>
       ))}

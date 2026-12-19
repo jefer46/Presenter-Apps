@@ -7,6 +7,8 @@ pub enum Error {
     Db(#[from] rusqlite::Error),
     #[error(transparent)]
     Tauri(#[from] tauri::Error),
+    #[error("file: {0}")]
+    Io(#[from] std::io::Error),
     #[error("{0}")]
     Invalid(String),
 }

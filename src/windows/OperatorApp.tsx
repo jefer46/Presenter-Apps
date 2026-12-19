@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, onLiveChange } from "../lib/api";
-import { buildSlides, type Slide } from "../lib/lyrics";
+import { MAX_LYRIC_LINES, songDeck, type Deck } from "../lib/deck";
 import type { LiveMode, LiveState, Song, SongInput, SongSummary } from "../lib/types";
+import { BiblePanel } from "../components/BiblePanel";
 import { SlideGrid } from "../components/SlideGrid";
 import { SlideRenderer } from "../components/SlideRenderer";
 import { SongEditor } from "../components/SongEditor";
-import { SongLibrary, songCode } from "../components/SongLibrary";
+import { SongLibrary } from "../components/SongLibrary";
 
-/** Slide lebih dari 4 baris dipecah agar huruf tetap besar. */
-const MAX_LINES = 4;
+type Tab = "songs" | "bible";
 
-/** Lagu yang sedang tampil di proyektor, untuk navigasi maju/mundur. */
+/** Deck yang sedang tampil di proyektor, untuk navigasi maju/mundur. */
 interface LiveDeck {
-  song: Song;
-  slides: Slide[];
+  deck: Deck;
   index: number;
 }
 
@@ -25,13 +24,16 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 export function OperatorApp() {
+  const [tab, setTab] = useState<Tab>("songs");
   const [query, setQuery] = useState("");
   const [songs, setSongs] = useState<SongSummary[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selected, setSelected] = useState<Song | null>(null);
+  const [bibleDeck, setBibleDeck] = useState<Deck | null>(null);
+  const [previewKind, setPreviewKind] = useState<Tab>("songs");
   const [editing, setEditing] = useState<Song | "new" | null>(null);
   const [live, setLive] = useState<LiveState>({ mode: "normal", slide: null });
-  const [deck, setDeck] = useState<LiveDeck | null>(null);
+  const [liveDeck, setLiveDeck] = useState<LiveDeck | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -70,31 +72,33 @@ export function OperatorApp() {
     };
   }, [report]);
 
-  const previewSlides = useMemo(
-    () => (selected ? buildSlides(selected.lyrics, selected.sequence, MAX_LINES) : []),
-    [selected],
-  );
+  const preview: Deck | null = useMemo(() => {
+    if (previewKind === "bible") return bibleDeck;
+    return selected ? songDeck(selected) : null;
+  }, [previewKind, bibleDeck, selected]);
 
   const showSlide = useCallback(
-    (song: Song, slides: Slide[], index: number) => {
-      const slide = slides[index];
+    (deck: Deck, index: number) => {
+      const slide = deck.slides[index];
       if (!slide) return;
-      setDeck({ song, slides, index });
-      api.setLiveSlide({ text: slide.text, label: slide.label, title: song.title }).catch(report);
+      setLiveDeck({ deck, index });
+      api
+        .setLiveSlide({ text: slide.text, label: slide.label, title: deck.title, caption: slide.caption ?? null })
+        .catch(report);
     },
     [report],
   );
 
   const step = useCallback(
     (delta: number) => {
-      if (deck) {
-        const next = Math.min(Math.max(deck.index + delta, 0), deck.slides.length - 1);
-        if (next !== deck.index) showSlide(deck.song, deck.slides, next);
-      } else if (selected && delta > 0) {
-        showSlide(selected, previewSlides, 0);
+      if (liveDeck) {
+        const next = Math.min(Math.max(liveDeck.index + delta, 0), liveDeck.deck.slides.length - 1);
+        if (next !== liveDeck.index) showSlide(liveDeck.deck, next);
+      } else if (preview && delta > 0) {
+        showSlide(preview, 0);
       }
     },
-    [deck, selected, previewSlides, showSlide],
+    [liveDeck, preview, showSlide],
   );
 
   const toggleMode = useCallback(
@@ -138,28 +142,40 @@ export function OperatorApp() {
     return () => window.removeEventListener("keydown", onKey);
   }, [editing, step, toggleMode]);
 
+  const selectSong = (id: number) => {
+    setSelectedId(id);
+    setPreviewKind("songs");
+  };
+
+  const previewBible = useCallback((deck: Deck) => {
+    setBibleDeck(deck);
+    setPreviewKind("bible");
+  }, []);
+
   const saveSong = async (input: SongInput) => {
     const saved = await api.saveSong(input);
     setEditing(null);
-    setSelectedId(saved.id);
+    selectSong(saved.id);
     setReloadKey((k) => k + 1);
     // Lagu yang sedang live diperbarui slidenya tanpa mengubah layar.
-    if (deck?.song.id === saved.id) {
-      const slides = buildSlides(saved.lyrics, saved.sequence, MAX_LINES);
-      setDeck({ song: saved, slides, index: Math.min(deck.index, Math.max(slides.length - 1, 0)) });
-    }
+    const deck = songDeck(saved);
+    setLiveDeck((current) =>
+      current?.deck.key === deck.key
+        ? { deck, index: Math.min(current.index, Math.max(deck.slides.length - 1, 0)) }
+        : current,
+    );
   };
 
   const deleteSong = async (id: number) => {
     await api.deleteSong(id).catch(report);
     setEditing(null);
     setSelectedId(null);
-    if (deck?.song.id === id) setDeck(null);
+    setLiveDeck((current) => (current?.deck.key === `song:${id}` ? null : current));
     setReloadKey((k) => k + 1);
   };
 
-  const liveIndexInPreview = deck && selected && deck.song.id === selected.id ? deck.index : null;
-  const nextSlide = deck ? deck.slides[deck.index + 1] : undefined;
+  const liveIndexInPreview = liveDeck && preview && liveDeck.deck.key === preview.key ? liveDeck.index : null;
+  const nextSlide = liveDeck ? liveDeck.deck.slides[liveDeck.index + 1] : undefined;
 
   return (
     <div className="operator">
@@ -197,35 +213,54 @@ export function OperatorApp() {
       )}
 
       <main className="workspace">
-        <SongLibrary
-          query={query}
-          onQueryChange={setQuery}
-          songs={songs}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          onNew={() => setEditing("new")}
-        />
+        <section className="panel sidebar">
+          <div className="tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={tab === "songs"} onClick={() => setTab("songs")}>
+              Lagu
+            </button>
+            <button type="button" role="tab" aria-selected={tab === "bible"} onClick={() => setTab("bible")}>
+              Alkitab
+            </button>
+          </div>
+          {/* Kedua tab tetap terpasang agar isian tidak hilang saat berpindah. */}
+          <div hidden={tab !== "songs"}>
+            <SongLibrary
+              query={query}
+              onQueryChange={setQuery}
+              songs={songs}
+              selectedId={previewKind === "songs" ? selectedId : null}
+              onSelect={selectSong}
+              onNew={() => setEditing("new")}
+            />
+          </div>
+          <div hidden={tab !== "bible"}>
+            <BiblePanel onPreview={previewBible} onError={report} />
+          </div>
+        </section>
 
         <section className="panel preview">
-          {selected ? (
+          {preview ? (
             <>
               <header className="panel__header">
                 <h2>
-                  {songCode(selected) && <span className="muted">{songCode(selected)} · </span>}
-                  {selected.title}
+                  {preview.subtitle && <span className="muted">{preview.subtitle} · </span>}
+                  {preview.title}
                 </h2>
-                <button type="button" onClick={() => setEditing(selected)}>
-                  Ubah
-                </button>
+                {previewKind === "songs" && selected && (
+                  <button type="button" onClick={() => setEditing(selected)}>
+                    Ubah
+                  </button>
+                )}
               </header>
               <SlideGrid
-                slides={previewSlides}
+                slides={preview.slides}
                 liveIndex={liveIndexInPreview}
-                onShow={(i) => showSlide(selected, previewSlides, i)}
+                onShow={(i) => showSlide(preview, i)}
+                emptyText={previewKind === "bible" ? "Ayat tidak ditemukan di versi ini." : "Lagu ini belum memiliki lirik."}
               />
             </>
           ) : (
-            <p className="empty">Pilih lagu dari pustaka untuk melihat slidenya.</p>
+            <p className="empty">Pilih lagu atau ketik referensi Alkitab untuk melihat slidenya.</p>
           )}
         </section>
 
@@ -236,12 +271,12 @@ export function OperatorApp() {
             </h2>
             <span className="muted">{live.mode === "normal" ? "" : live.mode === "black" ? "HITAM" : "KOSONG"}</span>
           </header>
-          <SlideRenderer text={live.slide?.text} mode={live.mode} />
+          <SlideRenderer text={live.slide?.text} caption={live.slide?.caption} mode={live.mode} />
           <p className="live__meta">
             {live.slide ? `${live.slide.title} — ${live.slide.label}` : "Belum ada slide"}
           </p>
           <h3>Berikutnya</h3>
-          <SlideRenderer text={nextSlide?.text} />
+          <SlideRenderer text={nextSlide?.text} caption={nextSlide?.caption} />
           <p className="live__meta">{nextSlide ? nextSlide.label : "—"}</p>
         </aside>
       </main>
@@ -256,7 +291,7 @@ export function OperatorApp() {
       {editing && (
         <SongEditor
           song={editing === "new" ? null : editing}
-          maxLines={MAX_LINES}
+          maxLines={MAX_LYRIC_LINES}
           onSave={saveSong}
           onDelete={deleteSong}
           onClose={() => setEditing(null)}

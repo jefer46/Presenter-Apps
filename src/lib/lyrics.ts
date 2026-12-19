@@ -22,6 +22,8 @@ export interface Slide {
   sectionKey: string;
   label: string;
   text: string;
+  /** Keterangan kecil di bawah slide (mis. referensi ayat). */
+  caption?: string;
 }
 
 const HEADER = /^\s*\[([^\]]+)\]\s*$/;

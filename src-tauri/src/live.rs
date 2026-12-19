@@ -14,6 +14,9 @@ pub struct LiveSlide {
     pub text: String,
     pub label: String,
     pub title: String,
+    /// Keterangan kecil di bawah slide, mis. referensi ayat "Yohanes 3:16 (TB)".
+    #[serde(default)]
+    pub caption: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]

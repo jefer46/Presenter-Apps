@@ -2,14 +2,16 @@
 
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
+use crate::bible::{self, BibleInfo, BookInfo, PassageQuery, VerseRow};
 use crate::db::{self, Db, Song, SongInput, SongSummary};
+use crate::ewb;
 use crate::error::Result;
 use crate::live::{Live, LiveMode, LiveSlide, LiveState, LIVE_EVENT};
 
 pub const OUTPUT_WINDOW: &str = "output";
 
 fn conn<'a>(db: &'a State<'_, Db>) -> std::sync::MutexGuard<'a, rusqlite::Connection> {
-    db.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    db.lock()
 }
 
 // ---------- Lagu ----------
@@ -32,6 +34,49 @@ pub fn song_save(db: State<'_, Db>, song: SongInput) -> Result<Song> {
 #[tauri::command]
 pub fn song_delete(db: State<'_, Db>, id: i64) -> Result<()> {
     db::delete_song(&conn(&db), id)
+}
+
+// ---------- Alkitab ----------
+
+/// File .ewb terbesar yang dikenal sekitar 5 MB; batas ini menolak file salah pilih.
+const MAX_BIBLE_FILE: u64 = 64 * 1024 * 1024;
+
+/// Mengimpor file Alkitab EasyWorship (.ewb) ke database lokal.
+/// `async` agar proses impor tidak membekukan jendela.
+#[tauri::command]
+pub async fn bible_import(db: State<'_, Db>, path: String, name: String) -> Result<BibleInfo> {
+    let path = std::path::PathBuf::from(path);
+    if std::fs::metadata(&path)?.len() > MAX_BIBLE_FILE {
+        return Err(crate::error::Error::Invalid("File terlalu besar untuk file Alkitab".into()));
+    }
+    let parsed = ewb::parse(&std::fs::read(&path)?)?;
+    let source = path.file_name().map(|n| n.to_string_lossy().into_owned());
+    bible::import(&mut db.lock(), &name, source.as_deref(), &parsed)
+}
+
+#[tauri::command]
+pub fn bibles_list(db: State<'_, Db>) -> Result<Vec<BibleInfo>> {
+    bible::list(&conn(&db))
+}
+
+#[tauri::command]
+pub fn bible_delete(db: State<'_, Db>, id: i64) -> Result<()> {
+    bible::delete(&conn(&db), id)
+}
+
+#[tauri::command]
+pub fn bible_books(db: State<'_, Db>, bible_id: i64) -> Result<Vec<BookInfo>> {
+    bible::books(&conn(&db), bible_id)
+}
+
+#[tauri::command]
+pub fn bible_passage(db: State<'_, Db>, query: PassageQuery) -> Result<Vec<VerseRow>> {
+    bible::passage(&conn(&db), &query)
+}
+
+#[tauri::command]
+pub fn bible_search(db: State<'_, Db>, bible_id: i64, query: String) -> Result<Vec<VerseRow>> {
+    bible::search(&conn(&db), bible_id, &query, 100)
 }
 
 // ---------- Live ----------

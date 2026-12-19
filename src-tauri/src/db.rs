@@ -11,6 +11,13 @@ use crate::error::{Error, Result};
 
 pub struct Db(pub Mutex<Connection>);
 
+impl Db {
+    /// Kunci koneksi; tetap dipakai walau thread lain pernah panic.
+    pub fn lock(&self) -> std::sync::MutexGuard<'_, Connection> {
+        self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+}
+
 /// Migrasi berurutan. Jangan ubah entri lama; tambahkan entri baru di akhir.
 /// Versi skema disimpan di `PRAGMA user_version`.
 const MIGRATIONS: &[&str] = &[
@@ -29,6 +36,32 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX idx_songs_title ON songs (title COLLATE NOCASE);
     CREATE INDEX idx_songs_book_number ON songs (book, number);
+    "#,
+    // v2: Alkitab hasil impor (teks hanya ada di database lokal pengguna)
+    r#"
+    CREATE TABLE bibles (
+        id           INTEGER PRIMARY KEY,
+        name         TEXT NOT NULL,          -- singkatan versi, mis. "TB"
+        language     TEXT,
+        source       TEXT,                   -- nama file asal
+        imported_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE UNIQUE INDEX idx_bibles_name ON bibles (name COLLATE NOCASE);
+    CREATE TABLE bible_books (
+        bible_id  INTEGER NOT NULL REFERENCES bibles (id) ON DELETE CASCADE,
+        book      INTEGER NOT NULL,          -- urutan kanon, Kejadian = 1
+        name      TEXT NOT NULL,             -- nama/singkatan dari file
+        chapters  INTEGER NOT NULL,
+        PRIMARY KEY (bible_id, book)
+    ) WITHOUT ROWID;
+    CREATE TABLE bible_verses (
+        bible_id  INTEGER NOT NULL REFERENCES bibles (id) ON DELETE CASCADE,
+        book      INTEGER NOT NULL,
+        chapter   INTEGER NOT NULL,
+        verse     INTEGER NOT NULL,
+        text      TEXT NOT NULL,
+        PRIMARY KEY (bible_id, book, chapter, verse)
+    ) WITHOUT ROWID;
     "#,
 ];
 

@@ -15,20 +15,19 @@ export function songCode(song: Pick<SongSummary, "book" | "number">): string {
 
 export function SongLibrary({ query, onQueryChange, songs, selectedId, onSelect, onNew }: Props) {
   return (
-    <section className="panel library">
-      <header className="panel__header">
-        <h2>Pustaka Lagu</h2>
-        <button type="button" onClick={onNew}>
-          + Lagu Baru
+    <div className="library">
+      <div className="row">
+        <input
+          className="search"
+          type="search"
+          placeholder='Cari judul, lirik, atau "KJ 25"'
+          value={query}
+          onChange={(e) => onQueryChange(e.target.value)}
+        />
+        <button type="button" onClick={onNew} title="Tambah lagu baru">
+          + Baru
         </button>
-      </header>
-      <input
-        className="search"
-        type="search"
-        placeholder='Cari judul, lirik, atau "KJ 25"'
-        value={query}
-        onChange={(e) => onQueryChange(e.target.value)}
-      />
+      </div>
       <ul className="song-list">
         {songs.map((song) => (
           <li key={song.id}>
@@ -44,6 +43,6 @@ export function SongLibrary({ query, onQueryChange, songs, selectedId, onSelect,
         ))}
         {songs.length === 0 && <li className="empty">Tidak ada lagu.</li>}
       </ul>
-    </section>
+    </div>
   );
 }

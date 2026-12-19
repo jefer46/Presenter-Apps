@@ -13,6 +13,9 @@
   /* Tampilan slide (nanti diganti sistem tema). */
   --slide-bg: #0b1a33;
   --slide-text: #ffffff;
+  --slide-heading: #f5c451;
+  --slide-people: #ffe08a;
+  --slide-caption: #b9c4da;
   --slide-font: "Segoe UI", "Noto Sans", system-ui, sans-serif;
 
   color-scheme: dark;
@@ -305,11 +308,43 @@ h3 {
 .slide__text {
   width: 92%;
   text-align: center;
+  text-wrap: balance;
   font-family: var(--slide-font);
   font-weight: 600;
   line-height: 1.25;
   color: var(--slide-text);
   text-shadow: 0 0.04em 0.12em rgb(0 0 0 / 0.6);
+}
+
+.slide__heading {
+  font-size: 1.2em;
+  font-weight: 700;
+  color: var(--slide-heading);
+  letter-spacing: 0.02em;
+}
+.slide__line--people {
+  font-weight: 800;
+  color: var(--slide-people);
+}
+.slide__role {
+  display: inline-block;
+  margin-right: 0.4em;
+  padding: 0 0.3em;
+  font-size: 0.6em;
+  vertical-align: 0.25em;
+  border: 0.06em solid currentColor;
+  border-radius: 0.2em;
+  opacity: 0.85;
+}
+.slide__caption {
+  position: absolute;
+  bottom: 4cqh;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--slide-font);
+  font-size: 4cqh;
+  color: var(--slide-caption);
 }
 
 /* ---------- Jendela output (proyektor) ---------- */
@@ -389,4 +424,123 @@ body.output {
 .crash pre {
   white-space: pre-wrap;
   color: #ffb4b4;
+}
+
+/* ---------- Tab sidebar ---------- */
+
+.sidebar {
+  gap: 10px;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.tabs button {
+  flex: 1;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+.tabs button[aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.row .search {
+  margin-bottom: 0;
+}
+.library .row {
+  margin-bottom: 8px;
+}
+
+select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+
+button.link {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: var(--muted);
+  text-decoration: underline;
+  text-align: left;
+}
+button.link:hover {
+  color: var(--text);
+}
+
+/* ---------- Alkitab ---------- */
+
+.bible {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bible h3 {
+  margin: 8px 0 2px;
+}
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--accent);
+}
+.chip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 4px;
+}
+.chip {
+  padding: 4px 2px;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.verse-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.verse-results button {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 6px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.verse-results button:hover {
+  background: var(--panel-2);
+}
+.import-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+.danger-zone {
+  margin-top: 12px;
 }
