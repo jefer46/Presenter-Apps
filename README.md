@@ -82,8 +82,9 @@ otomatis lewat GitHub Actions (`.github/workflows/build.yml`):
 3. Jalankan installer. Karena installer belum ditandatangani (code signing), Windows SmartScreen bisa menampilkan
    peringatan "Windows protected your PC". Klik **More info → Run anyway**.
 
-WebView2 sudah terpasang di Windows 11 dan sebagian besar Windows 10. Bila belum ada, installer akan mengunduhnya,
-jadi instalasi pertama di komputer seperti itu butuh internet. Windows 7 dan 8 tidak didukung.
+Installer bisa dipasang **tanpa internet**: ia membawa installer offline WebView2 (mesin tampilan aplikasi), sehingga
+ukurannya sekitar 130 MB lebih besar. WebView2 hanya dipasang bila komputer belum memilikinya (Windows 11 dan sebagian
+besar Windows 10 sudah punya). Windows 7 dan 8 tidak didukung.
 
 ## Menjalankan
 
