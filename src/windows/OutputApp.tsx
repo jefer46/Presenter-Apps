@@ -78,6 +78,7 @@ export function OutputApp() {
   const settings = useSettings(console.error);
   applyDisplay(settings);
   const logo = useLogo(settings.logoMediaId);
+  const logoBackground = useLogo(settings.logoBackground === "media" ? settings.logoBackgroundId : null);
   const videoRef = useRef<HTMLVideoElement>(null);
   useForwardKeys(leaveFullscreen);
 
@@ -119,6 +120,7 @@ export function OutputApp() {
           <LiveView
             state={leaving ? { ...state, message: null } : state}
             logo={logo}
+            logoBackground={logoBackground}
             churchName={settings.churchName}
             theme={settings.defaultTheme}
             playback

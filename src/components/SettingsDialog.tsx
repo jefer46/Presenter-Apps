@@ -1,3 +1,4 @@
+import { LogoScreenView } from "./LiveView";
 import { useEffect, useState } from "react";
 import { api, onDisplayChange, type DisplayStatus } from "../lib/api";
 import { ASPECT_RATIOS, CORNERS, MESSAGE_STYLES, saveSetting, type Corner, type MessageStyle, type Settings } from "../lib/settings";
@@ -56,6 +57,7 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
   const [status, setStatus] = useState<DisplayStatus | null>(null);
   const [churchName, setChurchName] = useState(settings.churchName);
   const uniform = settings.fontMode === "uniform";
+  const [logoCaption, setLogoCaption] = useState(settings.logoCaption);
 
   useEffect(() => {
     const load = () => {
@@ -78,6 +80,7 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
       .catch(onError);
 
   const images = media.filter((m) => m.kind === "image" && !m.missing);
+  const backgrounds = media.filter((m) => !m.missing);
 
   return (
     <Modal title={t("Pengaturan")} onClose={onClose} className="settings">
@@ -461,6 +464,79 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
             </select>
             <small>{t("Impor gambar logo di tab Media.")}</small>
           </label>
+        </div>
+
+        <h4 className="settings__subhead">{t("Tampilan layar logo (tombol Logo / L)")}</h4>
+        <div className="settings__logo">
+          <div className="settings__logo-fields">
+            <div className="settings__grid">
+              <label className="field">
+                {t("Latar")}
+                <select
+                  value={settings.logoBackground}
+                  onChange={(e) => void save("logoBackground", e.target.value as Settings["logoBackground"])}
+                >
+                  <option value="theme">{t("Latar tema bawaan")}</option>
+                  <option value="black">{t("Hitam polos")}</option>
+                  <option value="media">{t("Foto / video dari Media")}</option>
+                </select>
+              </label>
+              <label className="field">
+                {t("Ukuran logo")}
+                <select value={settings.logoSize} onChange={(e) => void save("logoSize", e.target.value as Settings["logoSize"])}>
+                  <option value="small">{t("Kecil")}</option>
+                  <option value="medium">{t("Sedang")}</option>
+                  <option value="large">{t("Besar")}</option>
+                  <option value="full">{t("Penuh layar")}</option>
+                </select>
+              </label>
+            </div>
+            {settings.logoBackground === "media" && (
+              <label className="field">
+                {t("Foto / video latar")}
+                <select
+                  value={settings.logoBackgroundId ?? ""}
+                  onChange={(e) => void save("logoBackgroundId", e.target.value ? Number(e.target.value) : null)}
+                >
+                  <option value="">{t("— Pilih dari Media —")}</option>
+                  {backgrounds.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.kind === "video" ? `🎬 ${m.name}` : m.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={settings.logoShowName}
+                disabled={settings.logoMediaId == null}
+                onChange={(e) => void save("logoShowName", e.target.checked)}
+              />
+              {t("Tampilkan nama gereja di bawah gambar logo")}
+            </label>
+            <label className="field">
+              {t("Teks tambahan")}
+              <input
+                value={logoCaption}
+                maxLength={120}
+                onChange={(e) => setLogoCaption(e.target.value)}
+                onBlur={() => logoCaption !== settings.logoCaption && void save("logoCaption", logoCaption.trim())}
+                placeholder={t("mis. Selamat Beribadah")}
+              />
+            </label>
+          </div>
+          <div className="settings__logo-preview" aria-label={t("Pratinjau layar logo")}>
+            <LogoScreenView
+              logo={media.find((m) => m.id === settings.logoMediaId) ?? null}
+              background={media.find((m) => m.id === settings.logoBackgroundId) ?? null}
+              churchName={settings.churchName}
+              theme={settings.defaultTheme}
+              common={{}}
+            />
+            <small>{t("Pratinjau. Berlaku untuk tombol Logo, tombol L, dan remote HP.")}</small>
+          </div>
         </div>
       </section>
     </Modal>

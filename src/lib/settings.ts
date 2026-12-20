@@ -45,6 +45,12 @@ export interface Settings {
   fontMode: "auto" | "uniform";
   /** Ukuran huruf mode seragam, cqh (persen tinggi slide). */
   uniformFontSize: number;
+  /** Layar logo (tombol L): latar, ukuran gambar logo, nama gereja, dan teks tambahan. */
+  logoBackground: "theme" | "black" | "media";
+  logoBackgroundId: number | null;
+  logoSize: LogoSize;
+  logoShowName: boolean;
+  logoCaption: string;
   messageSize: "small" | "medium" | "large";
   messageSpeed: "slow" | "normal" | "fast";
   messagePosition: "bottom" | "top";
@@ -64,6 +70,7 @@ export type Corner = (typeof CORNERS)[number];
 export type AspectRatio = "16:9" | "16:10" | "4:3";
 export const ASPECT_RATIOS: AspectRatio[] = ["16:9", "16:10", "4:3"];
 export type MinFontSize = "off" | "small" | "medium" | "large";
+export type LogoSize = "small" | "medium" | "large" | "full";
 export const MESSAGE_STYLES = ["red", "dark", "gold", "blue", "light", "glass"] as const;
 export type MessageStyle = (typeof MESSAGE_STYLES)[number];
 
@@ -95,6 +102,11 @@ export const DEFAULT_SETTINGS: Settings = {
   minFontSize: "medium",
   fontMode: "auto",
   uniformFontSize: 6,
+  logoBackground: "theme",
+  logoBackgroundId: null,
+  logoSize: "large",
+  logoShowName: false,
+  logoCaption: "",
   messageSize: "medium",
   messageSpeed: "normal",
   messagePosition: "bottom",
@@ -117,6 +129,7 @@ function legacyTheme(): string | null {
 export function parseSettings(raw: Record<string, string>): Settings {
   const d = DEFAULT_SETTINGS;
   const logo = Number(raw.logo_media_id);
+  const logoBg = Number(raw.logo_bg_media);
   return {
     outputMonitor: raw.output_monitor || d.outputMonitor,
     outputAutostart: raw.output_autostart !== "off",
@@ -141,6 +154,11 @@ export function parseSettings(raw: Record<string, string>): Settings {
     slideFont: (raw.slide_font ?? "").slice(0, 80),
     minFontSize: oneOf(raw.min_font, ["off", "small", "medium", "large"] as const, d.minFontSize),
     fontMode: raw.font_mode === "uniform" ? "uniform" : "auto",
+    logoBackground: oneOf(raw.logo_bg, ["theme", "black", "media"] as const, d.logoBackground),
+    logoBackgroundId: Number.isInteger(logoBg) && logoBg > 0 ? logoBg : null,
+    logoSize: oneOf(raw.logo_size, ["small", "medium", "large", "full"] as const, d.logoSize),
+    logoShowName: raw.logo_name === "on",
+    logoCaption: (raw.logo_caption ?? "").slice(0, 120),
     uniformFontSize: clamp(Number(raw.uniform_font ?? d.uniformFontSize), 3.5, 11, d.uniformFontSize),
     messageSize: oneOf(raw.message_size, ["small", "medium", "large"] as const, d.messageSize),
     messageSpeed: oneOf(raw.message_speed, ["slow", "normal", "fast"] as const, d.messageSpeed),
@@ -178,6 +196,11 @@ const KEY_OF: Record<keyof Settings, string> = {
   minFontSize: "min_font",
   fontMode: "font_mode",
   uniformFontSize: "uniform_font",
+  logoBackground: "logo_bg",
+  logoBackgroundId: "logo_bg_media",
+  logoSize: "logo_size",
+  logoShowName: "logo_name",
+  logoCaption: "logo_caption",
   messageSize: "message_size",
   messageSpeed: "message_speed",
   messagePosition: "message_position",

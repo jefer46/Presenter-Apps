@@ -34,6 +34,11 @@ pub const KEYS: &[&str] = &[
     "min_font",       // ukuran huruf minimum sebelum teks dipecah: off, small, medium (bawaan), large
     "font_mode",      // auto (bawaan) atau uniform: satu ukuran huruf untuk semua slide
     "uniform_font",   // ukuran huruf mode seragam, persen tinggi slide: 3.5–11
+    "logo_bg",        // latar layar logo: theme (bawaan), black, media
+    "logo_bg_media",  // id media latar layar logo (bila logo_bg = media)
+    "logo_size",      // ukuran gambar di layar logo: small, medium, large (bawaan), full
+    "logo_name",      // on: nama gereja ditampilkan di bawah gambar logo
+    "logo_caption",   // teks tambahan di layar logo, mis. "Selamat Beribadah"
     "message_size",   // pesan di layar: small, medium (bawaan), large
     "message_speed",  // kecepatan pesan berjalan: slow, normal (bawaan), fast
     "message_position", // posisi pesan: bottom (bawaan) atau top

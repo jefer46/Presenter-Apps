@@ -60,6 +60,8 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 - **Pengaturan transisi** (Tampilan → Transisi…): efek dan durasi untuk teks, pergantian slide, dan latar.
 - **Rasio layar** 16:9, 16:10, atau 4:3, dan **jenis huruf bawaan** untuk semua slide (Pengaturan → Teks dan slide).
 - Latar gambar/video sendiri, logo, layar hitam/kosong, hitung mundur, dan stage display.
+- **Layar logo** (tombol Logo / `L`) diatur di Pengaturan → Gereja dan logo: latar tema, hitam, atau foto/video;
+  ukuran logo (kecil sampai penuh layar); nama gereja di bawah logo; dan teks tambahan, dengan pratinjau langsung.
 - **Lapisan** di panel Live: sembunyikan teks, latar, atau pesan secara terpisah, atau **Bersihkan semua** sekaligus.
   Tambahkan **logo** dan **jam** kecil di pojok layar; posisi, ukuran, dan format jam diatur di Pengaturan → Props di pojok layar.
 - **Pesan di layar** (pengumuman, tombol `M`): ukuran, kecepatan gulir, posisi atas/bawah, 6 gaya warna, cara tampil

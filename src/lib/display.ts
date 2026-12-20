@@ -1,7 +1,7 @@
 // Pengaturan tampilan yang berlaku di semua jendela (operator, proyektor,
 // panggung): rasio slide, huruf bawaan, ukuran minimum, dan gaya pesan.
 
-import type { AspectRatio, Corner, MinFontSize, Settings } from "./settings";
+import type { AspectRatio, Corner, LogoSize, MinFontSize, Settings } from "./settings";
 
 /** Huruf yang bisa dipilih: huruf tema yang dibundel (OFL) dan huruf umum Windows. */
 export const SLIDE_FONTS: { name: string; family: string; charWidth: number }[] = [
@@ -45,7 +45,20 @@ const current = {
   clock24: true,
   logoCorner: "top-right" as Corner,
   clockCorner: "top-left" as Corner,
+  logoScreen: { background: "theme", size: "large", showName: false, caption: "" } as LogoScreen,
 };
+
+export interface LogoScreen {
+  background: Settings["logoBackground"];
+  size: LogoSize;
+  showName: boolean;
+  caption: string;
+}
+
+/** Tampilan layar logo (tombol L) dari pengaturan. */
+export function logoScreen(): LogoScreen {
+  return current.logoScreen;
+}
 
 /** Pojok tempat logo dan jam props diletakkan (pengaturan). */
 export function propCorners(): { logo: Corner; clock: Corner } {
@@ -101,6 +114,12 @@ export function applyDisplay(settings: Settings): void {
   current.clock24 = settings.clockFormat === "24";
   current.logoCorner = settings.propLogoCorner;
   current.clockCorner = settings.propClockCorner;
+  current.logoScreen = {
+    background: settings.logoBackground,
+    size: settings.logoSize,
+    showName: settings.logoShowName,
+    caption: settings.logoCaption.trim(),
+  };
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   const [w, h] = settings.aspectRatio.split(":");

@@ -253,6 +253,7 @@ export function OperatorApp() {
   const serviceHandles = useRef(new HandleMap()).current;
   const songHandles = useRef(new HandleMap()).current;
   const logo = useLogo(settings.logoMediaId);
+  const logoBackground = useLogo(settings.logoBackground === "media" ? settings.logoBackgroundId : null);
   // Batas baris lirik dipakai saat membangun deck; perbarui sebelum render.
   if (getLyricLines() !== settings.lyricLines) setLyricLines(settings.lyricLines);
   setSongTitles(settings.songTitle);
@@ -2004,6 +2005,7 @@ export function OperatorApp() {
           <LiveView
             state={live}
             logo={logo}
+            logoBackground={logoBackground}
             churchName={settings.churchName}
             theme={defaultTheme}
             scale={settings.textScale}

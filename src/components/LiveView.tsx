@@ -1,15 +1,17 @@
 import { useEffect, useState, type Ref } from "react";
 import { SlideRenderer } from "./SlideRenderer";
-import { toLiveMedia } from "../lib/media";
+import { mediaUrl, toLiveMedia } from "../lib/media";
 import type { LiveState, Media } from "../lib/types";
 import { formatRemaining } from "../lib/time";
-import { formatClock, messageDuration, propCorners } from "../lib/display";
+import { formatClock, logoScreen, messageDuration, propCorners } from "../lib/display";
 import type { Corner } from "../lib/settings";
 
 interface Props {
   state: LiveState;
   /** Media logo dari pengaturan. */
   logo?: Media | null;
+  /** Foto/video latar layar logo (pengaturan). */
+  logoBackground?: Media | null;
   churchName?: string;
   /** Tema untuk layar logo bila belum ada gambar logo. */
   theme: string;
@@ -37,7 +39,7 @@ export function useNow(active: boolean): number {
 
 
 /** Menampilkan status Live apa adanya: dipakai proyektor dan panel Live operator. */
-export function LiveView({ state, logo, churchName, theme, playback, still, animate, scale, videoRef }: Props) {
+export function LiveView({ state, logo, logoBackground, churchName, theme, playback, still, animate, scale, videoRef }: Props) {
   const { mode, slide, message, countdown } = state;
   const now = useNow(mode === "countdown");
 
@@ -67,17 +69,10 @@ export function LiveView({ state, logo, churchName, theme, playback, still, anim
   const common = { playback, still, animate, scale, videoRef };
 
   if (mode === "logo") {
-    if (logo && !logo.missing) {
-      return (
-        <SlideRenderer mode="logo" theme={theme} background={toLiveMedia(logo, { fit: "contain", dim: 0 })} {...common}>
-          {layers}
-        </SlideRenderer>
-      );
-    }
     return (
-      <SlideRenderer mode="logo" theme={theme} layout="cover" text={`# ${churchName || "Selamat Datang"}`} {...common}>
+      <LogoScreenView logo={logo} background={logoBackground} churchName={churchName} theme={theme} common={common}>
         {layers}
-      </SlideRenderer>
+      </LogoScreenView>
     );
   }
 
@@ -149,5 +144,42 @@ function PropsLayer({ logo, clock, media, churchName }: { logo: boolean; clock: 
         </div>
       ))}
     </>
+  );
+}
+
+/**
+ * Layar logo (tombol L) sesuai pengaturan: latar tema, hitam, atau foto/video;
+ * gambar logo dengan ukuran pilihan; nama gereja dan teks tambahan di bawahnya.
+ * Tanpa gambar logo, nama gereja tampil besar.
+ */
+export function LogoScreenView({
+  logo,
+  background,
+  churchName,
+  theme,
+  common,
+  children,
+}: {
+  logo?: Media | null;
+  background?: Media | null;
+  churchName?: string;
+  theme: string;
+  common: Omit<React.ComponentProps<typeof SlideRenderer>, "mode" | "theme">;
+  children?: React.ReactNode;
+}) {
+  const cfg = logoScreen();
+  const image = logo && !logo.missing ? logo : null;
+  const media = cfg.background === "media" && background && !background.missing ? toLiveMedia(background) : null;
+  const name = churchName?.trim() || (image ? "" : "Selamat Datang");
+  const showName = !!name && (!image || cfg.showName);
+  return (
+    <SlideRenderer mode="logo" theme={theme} background={media} bare={cfg.background === "black"} {...common}>
+      <div className={`logo-screen logo-screen--${cfg.size}${image ? "" : " logo-screen--text"}`}>
+        {image && <img className="logo-screen__img" src={mediaUrl(image.path)} alt="" />}
+        {showName && <div className="logo-screen__name">{name}</div>}
+        {cfg.caption && <div className="logo-screen__caption">{cfg.caption}</div>}
+      </div>
+      {children}
+    </SlideRenderer>
   );
 }
