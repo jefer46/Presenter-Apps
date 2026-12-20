@@ -1,44 +1,56 @@
-# Presenter Gereja
+# RISEN Worship Presenter
 
-Aplikasi presenter untuk ibadah gereja: susunan ibadah, lirik lagu, ayat Alkitab, dan (nanti) media.
-Ringan, **offline-first**, dan bisa dipakai relawan tanpa pelatihan.
+Aplikasi presenter untuk ibadah gereja: susunan ibadah, lirik lagu, ayat Alkitab, liturgi, dan media.
+Ringan, **offline-first**, dan bisa dipakai relawan tanpa pelatihan. Antarmuka tersedia dalam
+**Bahasa Indonesia dan English** (Alat → Pengaturan → Bahasa / Language).
 
 Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLite** (rusqlite, bundled).
 
-## Yang sudah ada (kerangka)
+## Fitur
+
+**Lagu dan Alkitab**
 
 - Pustaka lagu di SQLite: tambah, ubah, hapus, dan cari berdasarkan judul, lirik, atau buku+nomor (`KJ 25`, `kj25`)
 - Format lirik dengan penanda bagian (`[V1]`, `[C]`, `[B]`) dan **urutan tampil** (`V1 C V2 C B C`), sehingga reff cukup ditulis sekali
-- Slide panjang otomatis dipecah (maksimal 4 baris) agar huruf tetap besar
-- **Jendela proyektor** terpisah: otomatis layar penuh di monitor kedua, atau jendela biasa bila hanya ada satu monitor
-- Panel **Live** dan **Berikutnya** di layar operator
-- Tombol **Hitam** dan **Kosongkan** yang selalu terlihat
-- Pintasan keyboard yang juga kompatibel dengan clicker presentasi
+- Slide panjang otomatis dipecah (maksimal 4 baris) agar huruf tetap besar; judul lagu tampil di slide lirik
+- **Cari lirik di internet** (Berkas → Cari Lirik di Internet…, `Ctrl+Shift+F`, atau tautan di pustaka lagu): ketik judul atau sepenggal lirik, hasil
+  (judul, penyanyi, cuplikan) langsung tampil. Klik **Pilih** untuk memuatnya ke slide; lagu baru otomatis disimpan ke
+  pustaka, dan lagu yang sudah ada tidak digandakan. Sumber: [LRCLIB](https://lrclib.net) (basis data lirik terbuka).
+- Impor buku lagu dari PDF yang teksnya boleh disalin (mis. NNBT). PDF yang dikunci penerbitnya tidak dibaca.
 - **Alkitab**: impor file Alkitab EasyWorship (`.ewb`), lalu ketik referensi seperti `yoh 3:16-18`, `1kor 13`,
   `mat 5-7`, atau `kej 1:26-2:3`, atau cari kata (`kasih itu sabar`). Satu ayat per slide, ayat panjang dipecah
   otomatis, dan referensi tampil di bagian bawah slide.
-- Liturgi berbalas: baris `P: …`, `J: …`, `P+J: …` ditampilkan dengan penanda, dan bagian jemaat ditebalkan
-- **Susunan ibadah**: daftar urut liturgi, lagu, dan bacaan per ibadah. Buat baru, salin dari minggu lalu, ubah urutan.
-  Tombol panah berjalan terus melewati akhir butir ke butir berikutnya, dan panel **Berikutnya** menampilkan slide butir selanjutnya.
+
+**Susunan ibadah**
+
+- Daftar urut liturgi, lagu, dan bacaan per ibadah. Buat baru, salin dari minggu lalu, ubah urutan.
+  Tombol panah berjalan terus melewati akhir butir ke butir berikutnya, dan panel **Berikutnya** menampilkan slide selanjutnya.
+- **Beberapa lembar kerja dalam tab**: buka beberapa ibadah sekaligus (tombol `+`, `Ctrl+Tab`, `Ctrl+W` untuk menutup).
+  Tab yang sedang tayang ditandai titik merah, dan berpindah tab tidak mengubah layar proyektor.
+- Liturgi berbalas: `P: …`, `J: …`, `P+J: …` tampil dengan kotak penanda berwarna, dan bagian jemaat ditebalkan.
 - **Impor tata ibadah dari Word (.docx)**: judul bagian, petunjuk (`Jemaat berdiri`), liturgi P/J, lagu dengan
   buku+nomor dan baitnya (`KJ 450:1-5`, reff disisipkan otomatis), dan bacaan Alkitab (`Keluaran 20:1-17`) dikenali otomatis.
-  Pratinjau ditampilkan dulu sebelum disimpan; lagu yang sudah ada di pustaka dicocokkan berdasarkan buku dan nomor.
-- **10 tema modern**, masing-masing dengan tiga tata letak seperti template desain: **Sampul**, **Isi**, dan **Penutup**.
-  Setiap ibadah otomatis diawali slide sampul (judul dan tanggal) dan diakhiri slide penutup; teks keduanya bisa diubah.
-  Tema dipilih per ibadah lewat galeri pratinjau, dan bisa dijadikan bawaan untuk lagu/Alkitab di luar ibadah.
+  Lagu baru dari dokumen langsung disimpan ke pustaka; lagu yang sudah ada (mis. KJ, NNBT, atau yang pernah disimpan) tidak ditambahkan lagi.
+- **Buka PowerPoint (.pptx)** (Berkas → Buka PowerPoint (.pptx)…, `Ctrl+Shift+O`): setiap slide menjadi butir ibadah yang bisa
+  diedit; judul, teks, catatan, dan gambar latar ikut terbawa. File aslinya tidak diubah.
 
-| Tema | Cocok untuk |
-|---|---|
-| Samudra | Ibadah apa pun (bawaan) |
-| Fajar | Ibadah pagi, syukur |
-| Terang | Ruangan terang/siang hari (latar terang) |
-| Kosmos | Ibadah malam, pemuda |
-| Zaitun | Masa Biasa (liturgi hijau) |
-| Mahkota | Natal, Paskah, Perjamuan Kudus |
-| Adven | Adven, Prapaskah (liturgi ungu) |
-| Pentakosta | Pentakosta, KKR |
-| Aurora | Ibadah pemuda |
-| Geometri | Sekolah Minggu, acara keluarga (latar terang) |
+**Tampilan**
+
+- **42 tema**, masing-masing dengan tata letak **Sampul**, **Isi**, dan **Penutup**:
+  10 klasik, 10 pola dan grafik, 10 latar bergerak (looping), 6 Natal (3 biasa, 3 bergerak), dan 6 Tahun Baru (3 biasa, 3 bergerak).
+- **Pengaturan transisi** (Tampilan → Transisi…): efek dan durasi untuk teks, pergantian slide, dan latar.
+- Latar gambar/video sendiri, logo, layar hitam/kosong, hitung mundur, teks berjalan (pengumuman), dan stage display.
+- **Jendela proyektor** terpisah: otomatis layar penuh di monitor kedua (Extend), atau Duplicate.
+- Tampilan aplikasi gelap, terang, atau mengikuti sistem.
+
+**Remote HP (Android)**
+
+- Kendalikan slide dari ponsel lewat Wi-Fi yang sama: berikutnya/sebelumnya (juga lewat tombol volume), Hitam,
+  Kosongkan, Logo, lihat slide berikutnya, dan lompat ke butir mana pun di susunan ibadah.
+- Aktifkan di **Alat → Pengaturan → Remote HP**. Komputer menampilkan PIN 6 angka dan alamatnya (mis. `http://192.168.1.10:8765`).
+- Pasang **RISEN-Remote.apk** dari halaman Releases. Aplikasi mencari komputer secara otomatis; bisa juga memasukkan alamat manual.
+  Tanpa APK, alamat yang sama bisa dibuka di Chrome ponsel.
+- Saat pertama kali diaktifkan, Windows Firewall akan bertanya: izinkan untuk jaringan **Private**.
 
 | Tombol | Fungsi |
 |---|---|
@@ -46,6 +58,9 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 | `←` `↑` `PageUp` | Slide sebelumnya |
 | `B` atau `.` | Layar hitam (tekan lagi untuk kembali) |
 | `C` | Sembunyikan teks, latar tetap |
+| `Ctrl+Tab` / `Ctrl+W` | Tab berikutnya / tutup tab |
+| `Ctrl+Shift+F` | Cari lirik di internet |
+| `Ctrl+Shift+O` | Buka PowerPoint |
 | `Ctrl+S` / `Esc` | Simpan / tutup editor lagu |
 
 ## Prasyarat
@@ -62,7 +77,8 @@ otomatis lewat GitHub Actions (`.github/workflows/build.yml`):
 
 1. Buka halaman **Releases** di repositori, lalu pilih **Build terbaru** (pre-release yang diperbarui setiap push).
    Tag `v*` (misalnya `v0.1.0`) menghasilkan rilis resmi dengan nama versinya.
-2. Unduh `Presenter Gereja_…_x64-setup.exe` (disarankan) atau `.msi`.
+2. Unduh `RISEN Worship Presenter_…_x64-setup.exe` (disarankan) atau `.msi`. Untuk ponsel, unduh `RISEN-Remote.apk`.
+   Bila versi lama bernama "Presenter Gereja" masih terpasang, hapus dulu lewat Settings → Apps; datanya tetap tersimpan.
 3. Jalankan installer. Karena installer belum ditandatangani (code signing), Windows SmartScreen bisa menampilkan
    peringatan "Windows protected your PC". Klik **More info → Run anyway**.
 
@@ -82,8 +98,19 @@ Pengujian:
 ```bash
 npm test                          # parser lirik (Vitest)
 npm run typecheck
-cd src-tauri && cargo test        # database dan status Live (Rust)
+cd src-tauri && cargo test        # database, impor, remote (Rust)
 ```
+
+APK Android (butuh JDK 17+ dan Android SDK, `ANDROID_HOME`):
+
+```bash
+cd android-remote && ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
+```
+
+Tanpa kunci sendiri APK ditandatangani dengan kunci debug, sehingga pembaruan dari build lain bisa meminta
+aplikasi lama dihapus dulu. Agar pembaruan mulus, buat keystore (`keytool -genkeypair -keystore risen.jks …`) dan
+simpan di rahasia GitHub `RISEN_KEYSTORE_BASE64` (isi file dalam base64), `RISEN_KEYSTORE_PASSWORD`,
+`RISEN_KEY_ALIAS`, dan `RISEN_KEY_PASSWORD`.
 
 Database disimpan di folder data aplikasi (`app.presenter.gereja/presenter.db`):
 `%APPDATA%` di Windows, `~/Library/Application Support` di macOS, `~/.local/share` di Linux.
@@ -102,7 +129,11 @@ src/                        Frontend React
   lib/deck.ts               Lagu / perikop → deck slide
   lib/liturgy.ts            Paragraf Word → susunan ibadah (+ liturgy.test.ts)
   lib/service.ts            Butir ibadah → deck slide (+ sampul dan penutup)
-  lib/themes.ts             Katalog 10 tema (+ themes.test.ts)
+  lib/themes.ts             Katalog 42 tema (+ themes.test.ts)
+  lib/i18n.ts, i18n-en.ts   Bahasa antarmuka (teks Indonesia sebagai kunci, kamus English)
+  lib/lyricsOnline.ts       Pencarian lirik LRCLIB dan peringkat hasil (+ tes)
+  lib/pptx.ts               Slide PowerPoint → butir ibadah (+ tes)
+  components/WorkTabs.tsx   Tab lembar kerja
   themes.css                Tampilan tema: sampul, isi, penutup (CSS murni, tanpa gambar)
   fonts.css                 Huruf tema (woff2, subset latin, lisensi OFL)
   lib/api.ts                Pembungkus bertipe untuk perintah Rust
@@ -111,10 +142,14 @@ src-tauri/                  Backend Rust
   src/ewb.rs                Pembaca file Alkitab EasyWorship (.ewb)
   src/bible.rs              Impor Alkitab ke SQLite, perikop, pencarian kata
   src/docx.rs               Pembaca paragraf Word (.docx): teks, tebal/miring, rata, penomoran
+  src/pptx.rs               Pembaca PowerPoint (.pptx): teks, catatan, gambar latar
+  src/remote.rs             Server remote di jaringan lokal (HTTP + PIN, penemuan UDP)
+  remote/                   Halaman remote untuk ponsel (disajikan server di atas)
   src/service.rs            Susunan ibadah (services, service_items)
   src/live.rs               Status Live (satu sumber kebenaran untuk semua jendela)
   src/commands.rs           Perintah Tauri + membuka jendela proyektor
   tauri.conf.json           Konfigurasi aplikasi dan jendela
+android-remote/             Aplikasi Android RISEN Remote (Java, WebView + penemuan otomatis)
 app-icon.svg                Sumber ikon (`npx tauri icon app-icon.svg -o src-tauri/icons`)
 ```
 
@@ -139,9 +174,12 @@ Lagu contoh adalah teks buatan sendiri untuk menunjukkan format lirik.
 - Huruf tema (Montserrat, Poppins, Inter, Space Grotesk, DM Serif Display, Playfair Display, Lora, Bebas Neue,
   Outfit) berlisensi SIL Open Font License 1.1 dan boleh dibundel.
 - Lirik dari buku nyanyian (KJ, PKJ, NKB, dll.) dan lagu kontemporer juga berhak cipta. Biarkan tiap gereja mengisi pustakanya sendiri sesuai lisensi yang mereka miliki.
+- Lirik dari pencarian internet tetap milik pemegang hak ciptanya. Menayangkan lagu dalam ibadah umumnya
+  memerlukan lisensi (mis. CCLI); periksa juga ketepatan liriknya sebelum dipakai.
+- File Word, PDF, dan PowerPoint milik gereja (`*.docx`, `*.pdf`, `*.pptx`) diabaikan oleh git.
 
 ## Rencana berikutnya
 
-1. **Tema lanjutan**: latar gambar/video sendiri, dan tema berbeda per lagu
-2. **Server lokal (HTTP + WebSocket)**: remote lewat HP (kode QR), stage display untuk pemusik, dan output transparan untuk OBS
-3. **Impor**: tempel daftar lagu dari WhatsApp, impor dari OpenLP/EasyWorship, dan PDF/PPT khotbah
+1. Tema berbeda per lagu dan editor tema sendiri
+2. Output transparan untuk OBS (siaran langsung)
+3. Impor dari OpenLP/EasyWorship (lagu) dan daftar lagu yang ditempel dari WhatsApp
