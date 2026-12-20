@@ -16,7 +16,8 @@ fn english(text: &str) -> &str {
         "Berkas" => "File",
         "Ibadah Baru…" => "New Service…",
         "Salin Ibadah untuk Minggu Berikutnya…" => "Copy Service for Next Week…",
-        "Impor Tata Ibadah (Word)…" => "Import Order of Service (Word)…",
+        "Import Tata Ibadah (Word / PowerPoint)…" => "Import Order of Service (Word / PowerPoint)…",
+        "Tab Baru" => "New Tab",
         "Impor Buku Lagu (PDF)…" => "Import Songbook (PDF)…",
         "Impor Alkitab (EasyWorship .ewb)…" => "Import Bible (EasyWorship .ewb)…",
         "Impor Foto / Video…" => "Import Photo / Video…",
@@ -43,7 +44,6 @@ fn english(text: &str) -> &str {
         "Transisi…" => "Transitions…",
         "Tutup Tab" => "Close Tab",
         "Cari Lirik di Internet…" => "Search Lyrics Online…",
-        "Buka PowerPoint (.pptx)…" => "Open PowerPoint (.pptx)…",
         "Tab Berikutnya" => "Next Tab",
         "Tab Sebelumnya" => "Previous Tab",
         "Alat" => "Tools",
@@ -83,10 +83,10 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>>
     let file = SubmenuBuilder::new(app, tr("Berkas"))
         .item(&item("service.new", "Ibadah Baru…", Some("CmdOrCtrl+N"))?)
         .item(&item("service.duplicate", "Salin Ibadah untuk Minggu Berikutnya…", None)?)
+        .item(&item("tab.new", "Tab Baru", Some("CmdOrCtrl+T"))?)
         .item(&item("tab.close", "Tutup Tab", Some("CmdOrCtrl+W"))?)
         .separator()
-        .item(&item("import.word", "Impor Tata Ibadah (Word)…", Some("CmdOrCtrl+O"))?)
-        .item(&item("import.pptx", "Buka PowerPoint (.pptx)…", Some("CmdOrCtrl+Shift+O"))?)
+        .item(&item("import.word", "Import Tata Ibadah (Word / PowerPoint)…", Some("CmdOrCtrl+O"))?)
         .item(&item("songs.online", "Cari Lirik di Internet…", Some("CmdOrCtrl+Shift+F"))?)
         .item(&item("import.songbook", "Impor Buku Lagu (PDF)…", None)?)
         .item(&item("import.bible", "Impor Alkitab (EasyWorship .ewb)…", None)?)

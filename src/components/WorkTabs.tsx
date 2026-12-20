@@ -12,9 +12,12 @@ interface Props {
   closed: ServiceSummary[];
   onSelect: (id: number) => void;
   onClose: (id: number) => void;
+  /** Tab baru langsung dibuat (ibadah kosong). */
   onNew: () => void;
-  onImportWord: () => void;
-  onImportPptx?: () => void;
+  /** Impor Word atau PowerPoint sebagai tab baru. */
+  onImport: () => void;
+  /** Klik dua kali pada tab: ubah nama dan tanggal. */
+  onRename: (id: number) => void;
 }
 
 function shortDate(date: string | null): string {
@@ -24,7 +27,7 @@ function shortDate(date: string | null): string {
 }
 
 /** Lembar kerja: beberapa ibadah terbuka bersamaan, seperti tab di peramban. */
-export function WorkTabs({ tabs, activeId, liveId, closed, onSelect, onClose, onNew, onImportWord, onImportPptx }: Props) {
+export function WorkTabs({ tabs, activeId, liveId, closed, onSelect, onClose, onNew, onImport, onRename }: Props) {
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -59,6 +62,7 @@ export function WorkTabs({ tabs, activeId, liveId, closed, onSelect, onClose, on
             className={`worktab${s.id === activeId ? " is-active" : ""}`}
             title={s.date ? `${s.title} · ${s.date}` : s.title}
             onClick={() => onSelect(s.id)}
+            onDoubleClick={() => onRename(s.id)}
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onSelect(s.id)}
             onAuxClick={(e) => e.button === 1 && onClose(s.id)}
           >
@@ -81,29 +85,27 @@ export function WorkTabs({ tabs, activeId, liveId, closed, onSelect, onClose, on
         ))}
       </div>
       <div className="worktabs__add" ref={menuRef}>
+        <button type="button" className="worktabs__plus" title={t("Tab baru (Ctrl+T)")} aria-label={t("Tab baru")} onClick={onNew}>
+          +
+        </button>
         <button
           type="button"
-          className="worktabs__plus"
-          title={t("Tab baru")}
-          aria-label={t("Tab baru")}
+          className="worktabs__more"
+          title={t("Import atau buka ibadah tersimpan")}
+          aria-label={t("Import atau buka ibadah tersimpan")}
           aria-expanded={menu}
           onClick={() => setMenu((v) => !v)}
         >
-          +
+          ▾
         </button>
         {menu && (
           <div className="worktabs__menu" role="menu">
             <button type="button" role="menuitem" onClick={pick(onNew)}>
-              {t("Ibadah baru…")}
+              {t("Tab baru (ibadah kosong)")}
             </button>
-            <button type="button" role="menuitem" onClick={pick(onImportWord)}>
-              {t("Impor tata ibadah (Word)…")}
+            <button type="button" role="menuitem" onClick={pick(onImport)}>
+              {t("Import (Word / PowerPoint)…")}
             </button>
-            {onImportPptx && (
-              <button type="button" role="menuitem" onClick={pick(onImportPptx)}>
-                {t("Buka PowerPoint (.pptx)…")}
-              </button>
-            )}
             {closed.length > 0 && <div className="worktabs__sep">{t("Buka ibadah tersimpan")}</div>}
             <div className="worktabs__saved">
               {closed.map((s) => (

@@ -23,6 +23,7 @@ import {
   closingDeck,
   coverDeck,
   itemKey,
+  nextSunday,
   resolveBibleItems,
   serviceItemDeck,
   toItemInput,
@@ -224,7 +225,7 @@ export function OperatorApp() {
   const [countdownOpen, setCountdownOpen] = useState(false);
   const [messageOpen, setMessageOpen] = useState(false);
   const [help, setHelp] = useState<HelpTab | null>(null);
-  const [formRequest, setFormRequest] = useState<{ mode: "new" | "duplicate"; n: number }>({ mode: "new", n: 0 });
+  const [formRequest, setFormRequest] = useState<{ mode: "new" | "duplicate" | "rename"; n: number }>({ mode: "new", n: 0 });
   const [bibleImportRequest, setBibleImportRequest] = useState(0);
   const [mediaImportRequest, setMediaImportRequest] = useState(0);
   const [display, setDisplay] = useState<DisplayStatus | null>(null);
@@ -264,7 +265,8 @@ export function OperatorApp() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const selectedItemId = itemIdOf(selectedKey);
   const [editingItem, setEditingItem] = useState<ServiceItem | { kind: ServiceItemKind } | null>(null);
-  const [importingWord, setImportingWord] = useState(false);
+  /** Impor Word: true = dialog memilih file sendiri, string = file sudah dipilih. */
+  const [importingWord, setImportingWord] = useState<string | boolean>(false);
   const [importingBook, setImportingBook] = useState(false);
   /** Pencarian lirik di internet; nilainya kata kunci awal. */
   const [lyricsSearch, setLyricsSearch] = useState<string | null>(null);
@@ -729,12 +731,23 @@ export function OperatorApp() {
 
   const [openingPptx, setOpeningPptx] = useState(false);
   /** Membuka PowerPoint sebagai ibadah baru di tab baru; teksnya bisa diubah per butir. */
-  const openPptx = async () => {
+  /** Satu tombol Import: Word (.docx) atau PowerPoint (.pptx), masing-masing menjadi tab baru. */
+  const importFile = async () => {
     const path = await openDialog({
-      title: t("Buka PowerPoint"),
-      filters: [{ name: "PowerPoint", extensions: ["pptx"] }],
+      title: t("Import tata ibadah"),
+      filters: [
+        { name: t("Word atau PowerPoint"), extensions: ["docx", "pptx"] },
+        { name: t("Dokumen Word"), extensions: ["docx"] },
+        { name: "PowerPoint", extensions: ["pptx"] },
+      ],
     }).catch(report);
     if (typeof path !== "string") return;
+    if (/\.pptx$/i.test(path)) void openPptx(path);
+    else if (/\.docx$/i.test(path)) setImportingWord(path);
+    else report(t("Pilih file Word (.docx) atau PowerPoint (.pptx)."));
+  };
+
+  const openPptx = async (path: string) => {
     setOpeningPptx(true);
     try {
       const opened = await api.openPptx(path);
@@ -764,9 +777,23 @@ export function OperatorApp() {
     }
   };
 
-  const newServiceTab = () => {
-    setTab("service");
-    setFormRequest((r) => ({ mode: "new", n: r.n + 1 }));
+  /** Tombol "+": ibadah kosong langsung dibuat sebagai tab baru, lalu namanya bisa diketik. */
+  const newServiceTab = async () => {
+    const base = t("Ibadah baru");
+    const taken = new Set(services.map((s) => s.title));
+    let title = base;
+    for (let n = 2; taken.has(title); n++) title = `${base} ${n}`;
+    try {
+      openService(await api.saveService({ title, date: nextSunday(), items: [] }));
+      setFormRequest((r) => ({ mode: "rename", n: r.n + 1 }));
+    } catch (e) {
+      report(e);
+    }
+  };
+
+  const renameService = (title: string, date: string | null) => {
+    if (!service) return;
+    void commitService({ ...toServiceInput(service), title, date }, t("Ubah nama ibadah"));
   };
 
   // ---- Aksi ibadah
@@ -1201,7 +1228,7 @@ export function OperatorApp() {
         setFormRequest((r) => ({ mode: id === "service.new" ? "new" : "duplicate", n: r.n + 1 }));
         break;
       case "import.word":
-        setImportingWord(true);
+        void importFile();
         break;
       case "songs.online":
         setLyricsSearch(tab === "songs" ? query : "");
@@ -1271,8 +1298,8 @@ export function OperatorApp() {
       case "help.about":
         setHelp("about");
         break;
-      case "import.pptx":
-        void openPptx();
+      case "tab.new":
+        void newServiceTab();
         break;
       case "tab.close":
         if (serviceId != null) closeTab(serviceId);
@@ -1406,9 +1433,13 @@ export function OperatorApp() {
         closed={services.filter((s) => !openIds.includes(s.id))}
         onSelect={switchTab}
         onClose={closeTab}
-        onNew={newServiceTab}
-        onImportWord={() => setImportingWord(true)}
-        onImportPptx={() => void openPptx()}
+        onNew={() => void newServiceTab()}
+        onImport={() => void importFile()}
+        onRename={(id) => {
+          if (id !== serviceId) switchTab(id);
+          setTab("service");
+          setFormRequest((r) => ({ mode: "rename", n: r.n + 1 }));
+        }}
       />
       {openingPptx && <div className="busy-bar">{t("Membuka PowerPoint…")}</div>}
 
@@ -1440,7 +1471,8 @@ export function OperatorApp() {
               onCreate={createService}
               onDuplicate={duplicateService}
               onDelete={deleteService}
-              onImportWord={() => setImportingWord(true)}
+              onRename={renameService}
+              onImport={() => void importFile()}
               onSelect={(key) => {
                 setSelectedKey(key);
                 setPreviewKind("service");
@@ -1691,6 +1723,7 @@ export function OperatorApp() {
       )}
       {importingWord && (
         <WordImportDialog
+          initialPath={typeof importingWord === "string" ? importingWord : null}
           onImported={(s, songs) => {
             setImportingWord(false);
             setSongsVersion((v) => v + 1);

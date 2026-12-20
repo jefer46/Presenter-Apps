@@ -2507,8 +2507,18 @@ body.splash-on .operator > :not(.splash) {
 }
 .worktabs__add {
   position: relative;
+  display: flex;
+  gap: 2px;
   align-self: center;
   margin-bottom: 4px;
+}
+.worktabs__more {
+  width: 20px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1;
 }
 .worktabs__plus {
   width: 28px;
@@ -2755,4 +2765,17 @@ body.splash-on .operator > :not(.splash) {
 }
 .remote-status__port {
   max-width: 160px;
+}
+
+button.linklike {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: inherit;
+  text-decoration: underline;
+}
+button.linklike:hover {
+  color: var(--text);
 }

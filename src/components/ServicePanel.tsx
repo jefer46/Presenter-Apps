@@ -16,7 +16,9 @@ interface Props {
   onCreate: (title: string, date: string | null) => void;
   onDuplicate: (title: string, date: string | null) => void;
   onDelete: () => void;
-  onImportWord: () => void;
+  onRename: (title: string, date: string | null) => void;
+  /** Impor tata ibadah dari Word atau PowerPoint. */
+  onImport: () => void;
   /** Memilih butir ("item:12"), sampul, atau penutup. */
   onSelect: (key: string) => void;
   themeName: string;
@@ -26,10 +28,10 @@ interface Props {
   onRemoveItem: (index: number) => void;
   onAddText: () => void;
   /** Permintaan membuka formulir dari menu (n bertambah tiap permintaan). */
-  formRequest?: { mode: "new" | "duplicate"; n: number };
+  formRequest?: { mode: "new" | "duplicate" | "rename"; n: number };
 }
 
-type FormMode = "new" | "duplicate" | null;
+type FormMode = "new" | "duplicate" | "rename" | null;
 
 export function ServicePanel(props: Props) {
   const { services, service, selectedKey, liveKey, slideCounts } = props;
@@ -40,13 +42,13 @@ export function ServicePanel(props: Props) {
 
   const openForm = (mode: FormMode) => {
     setForm(mode);
-    setTitle(mode === "duplicate" && service ? service.title : t("Ibadah Minggu"));
-    setDate(nextSunday());
+    setTitle(mode !== "new" && service ? service.title : t("Ibadah Minggu"));
+    setDate(mode === "rename" && service ? (service.date ?? "") : nextSunday());
   };
 
   useEffect(() => {
     if (props.formRequest && props.formRequest.n > 0) {
-      if (props.formRequest.mode === "duplicate" && !service) return;
+      if (props.formRequest.mode !== "new" && !service) return;
       openForm(props.formRequest.mode);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -55,6 +57,7 @@ export function ServicePanel(props: Props) {
   const submit = () => {
     if (!title.trim()) return;
     if (form === "duplicate") props.onDuplicate(title.trim(), date || null);
+    else if (form === "rename") props.onRename(title.trim(), date || null);
     else props.onCreate(title.trim(), date || null);
     setForm(null);
   };
@@ -80,8 +83,8 @@ export function ServicePanel(props: Props) {
         <button type="button" onClick={() => openForm("new")}>
           {t("+ Baru")}
         </button>
-        <button type="button" className="primary" onClick={props.onImportWord} title={t("Impor tata ibadah dari file Word")}>
-          {t("Impor Word")}
+        <button type="button" className="primary" onClick={props.onImport} title={t("Impor tata ibadah dari file Word atau PowerPoint")}>
+          {t("Import")}
         </button>
         {service && (
           <button type="button" onClick={() => openForm("duplicate")} title={t("Salin untuk minggu berikutnya")}>
@@ -94,7 +97,13 @@ export function ServicePanel(props: Props) {
         <div className="import-form">
           <label className="field">
             {t("Nama ibadah")}
-            <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              onFocus={(e) => e.target.select()}
+              onKeyDown={(e) => e.key === "Enter" && submit()}
+              autoFocus
+            />
           </label>
           <label className="field">
             {t("Tanggal")}
@@ -102,7 +111,7 @@ export function ServicePanel(props: Props) {
           </label>
           <div className="row">
             <button type="button" className="primary" onClick={submit} disabled={!title.trim()}>
-              {form === "duplicate" ? t("Salin") : t("Buat")}
+              {form === "duplicate" ? t("Salin") : form === "rename" ? t("Simpan") : t("Buat")}
             </button>
             <button type="button" onClick={() => setForm(null)}>
               {t("Batal")}
@@ -112,10 +121,15 @@ export function ServicePanel(props: Props) {
       )}
 
       {!service ? (
-        <p className="empty">{t("Belum ada ibadah yang dibuka. Buat baru atau impor tata ibadah dari file Word.")}</p>
+        <p className="empty">{t("Belum ada ibadah yang dibuka. Buat baru atau impor tata ibadah dari file Word atau PowerPoint.")}</p>
       ) : (
         <>
-          <p className="muted service__date">{formatDate(service.date, locale())}</p>
+          <p className="muted service__date">
+            {formatDate(service.date, locale())}
+            <button type="button" className="linklike" onClick={() => openForm("rename")} title={t("Ubah nama dan tanggal ibadah")}>
+              {t("ubah")}
+            </button>
+          </p>
           <button type="button" className="theme-button" onClick={props.onOpenTheme} title={t("Pilih tema tampilan")}>
             {t("Tema:")} <strong>{props.themeName}</strong>
             <span className="muted"> {t("· ubah tema, sampul, penutup")}</span>

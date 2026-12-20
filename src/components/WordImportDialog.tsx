@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api } from "../lib/api";
 import { getLyricLines, songDisplayTitle } from "../lib/deck";
@@ -8,6 +8,8 @@ import type { Service, ServiceItemInput, SongSummary } from "../lib/types";
 import { t } from "../lib/i18n";
 
 interface Props {
+  /** File .docx yang sudah dipilih (tombol Import); tanpa ini dialog meminta file. */
+  initialPath?: string | null;
   /** `songs`: jumlah lagu baru yang masuk pustaka dan yang sudah ada. */
   onImported: (service: Service, songs: { added: number; existing: number } | null) => void;
   onClose: () => void;
@@ -28,7 +30,7 @@ async function findLibrarySong(book?: string, number?: string): Promise<SongSumm
   );
 }
 
-export function WordImportDialog({ onImported, onClose }: Props) {
+export function WordImportDialog({ initialPath, onImported, onClose }: Props) {
   const [fileName, setFileName] = useState<string | null>(null);
   const [draft, setDraft] = useState<ServiceDraft | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
@@ -43,7 +45,21 @@ export function WordImportDialog({ onImported, onClose }: Props) {
         directory: false,
         filters: [{ name: t("Dokumen Word"), extensions: ["docx"] }],
       });
-      if (typeof path !== "string") return;
+      if (typeof path === "string") await load(path);
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
+  // File yang sudah dipilih lewat tombol Import langsung dibaca.
+  useEffect(() => {
+    if (initialPath) void load(initialPath);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPath]);
+
+  async function load(path: string) {
+    setError(null);
+    try {
       setBusy(true);
       const parsed = parseLiturgy(await api.readDocx(path));
       setFileName(path.split(/[\\/]/).pop() ?? path);
@@ -54,7 +70,7 @@ export function WordImportDialog({ onImported, onClose }: Props) {
     } finally {
       setBusy(false);
     }
-  };
+  }
 
   const runImport = async () => {
     if (!draft) return;
