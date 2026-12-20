@@ -1,7 +1,7 @@
 // Logo RISEN — dibuat ulang dari desain referensi "Animasi Logo layar
 // pembuka": latar biru (#0E2F9C → #071A5C), salib putih bercahaya amber.
 import { useEffect, useState } from "react";
-import iconUrl from "../assets/risen-icon.svg";
+import iconUrl from "../assets/risen-icon.png";
 
 /** Salib putih dengan cahaya amber di persilangan (viewBox 44×96, sama dengan desain). */
 function Cross({ animate }: { animate?: boolean }) {
@@ -21,7 +21,7 @@ function Cross({ animate }: { animate?: boolean }) {
   );
 }
 
-/** Ikon aplikasi: layar proyektor, huruf R dengan salib bercahaya. */
+/** Ikon aplikasi: huruf R dengan gelombang suara dan tombol putar. */
 export function RisenMark({ size = 32 }: { size?: number }) {
   return <img className="risen-mark" src={iconUrl} width={size} height={size} alt="" aria-hidden="true" />;
 }
