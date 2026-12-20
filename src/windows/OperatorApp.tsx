@@ -64,6 +64,9 @@ import { SlideRenderer } from "../components/SlideRenderer";
 import { SongEditor } from "../components/SongEditor";
 import { SongLibrary } from "../components/SongLibrary";
 import { ThemePicker, type ThemeChoice } from "../components/ThemePicker";
+import { CoverEditor, type CoverEdit } from "../components/CoverEditor";
+import { SlideTextEditor } from "../components/SlideTextEditor";
+import { slidesToBody, type Slide } from "../lib/lyrics";
 import { WordImportDialog } from "../components/WordImportDialog";
 import { WorkTabs } from "../components/WorkTabs";
 import { LyricsSearchDialog } from "../components/LyricsSearchDialog";
@@ -183,11 +186,16 @@ function liveSlideOf(deck: Deck, index: number, theme: string): LiveSlide | null
     background: deck.background ?? null,
     songTitle: slide.songTitle ?? null,
     songCode: slide.songCode ?? null,
+    style: deck.style ?? null,
   };
 }
 
 function sameSlides(a: Deck, b: Deck): boolean {
-  return a.title === b.title && JSON.stringify(a.slides) === JSON.stringify(b.slides);
+  return (
+    a.title === b.title &&
+    JSON.stringify(a.slides) === JSON.stringify(b.slides) &&
+    JSON.stringify(a.style ?? null) === JSON.stringify(b.style ?? null)
+  );
 }
 
 export function OperatorApp() {
@@ -280,6 +288,9 @@ export function OperatorApp() {
   // ---- Tema
   const defaultTheme = settings.defaultTheme;
   const [pickingTheme, setPickingTheme] = useState(false);
+  const [editingCover, setEditingCover] = useState<"cover" | "closing" | null>(null);
+  /** Slide yang diubah lewat tombol ✎ di pojok slide (indeks di pratinjau butir terpilih). */
+  const [editingSlide, setEditingSlide] = useState<number | null>(null);
   const serviceTheme = themeById(service?.theme ?? defaultTheme).id;
 
   // ---- Live
@@ -502,6 +513,8 @@ export function OperatorApp() {
     importingBook ||
     lyricsSearch !== null ||
     pickingTheme ||
+    editingCover !== null ||
+    editingSlide !== null ||
     settingsOpen ||
     transitionsOpen ||
     countdownOpen ||
@@ -1188,6 +1201,56 @@ export function OperatorApp() {
     });
   };
 
+  /** Butir ibadah terpilih yang slidenya bisa dihapus/diubah satu per satu (teks dan lagu). */
+  const slideEditableItem =
+    previewKind === "service" ? service?.items.find((i) => i.id === selectedItemId && i.kind !== "bible") ?? null : null;
+
+  /** Menyimpan butir dengan isi yang disusun ulang dari slide yang tersisa/diubah. */
+  const saveItemSlides = (item: ServiceItem, slides: Slide[], label: string) => {
+    if (!service) return;
+    const body = slidesToBody(slides);
+    if (!body.trim() && item.backgroundId == null) {
+      removeItem(service.items.findIndex((i) => i.id === item.id));
+      return;
+    }
+    void saveItems(
+      service.items.map((i) => (i.id === item.id ? { ...toItemInput(i), body, sequence: null } : toItemInput(i))),
+      label,
+    );
+  };
+
+  const deleteSlide = (index: number) => {
+    if (!slideEditableItem || !preview) return;
+    saveItemSlides(
+      slideEditableItem,
+      preview.slides.filter((s) => s.index !== index),
+      t("Hapus slide {n} dari “{title}”", { n: index + 1, title: slideEditableItem.title }),
+    );
+  };
+
+  const saveSlideText = (index: number, text: string) => {
+    setEditingSlide(null);
+    if (!slideEditableItem || !preview) return;
+    saveItemSlides(
+      slideEditableItem,
+      preview.slides.map((s) => (s.index === index ? { ...s, text } : s)),
+      t("Ubah slide {n} dari “{title}”", { n: index + 1, title: slideEditableItem.title }),
+    );
+  };
+
+  const saveCover = async (which: "cover" | "closing", edit: CoverEdit) => {
+    if (!service) return;
+    setEditingCover(null);
+    const input = toServiceInput(service);
+    const saved = await commitService(
+      which === "cover"
+        ? { ...input, coverText: edit.text, coverStyle: edit.style }
+        : { ...input, closingText: edit.text, closingStyle: edit.style },
+      t(which === "cover" ? "Ubah halaman sampul" : "Ubah halaman penutup"),
+    );
+    if (saved && liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById), serviceTheme);
+  };
+
   const applyTheme = async (choice: ThemeChoice) => {
     setPickingTheme(false);
     const makeDefault = choice.makeDefault || !service;
@@ -1559,6 +1622,7 @@ export function OperatorApp() {
               onOpenTheme={() => setPickingTheme(true)}
               onMoveItem={moveItem}
               onEditItem={setEditingItem}
+              onEditSpecial={(key) => setEditingCover(key === COVER_KEY ? "cover" : "closing")}
               onRemoveItem={removeItem}
               onAddText={() => setEditingItem({ kind: "text" })}
               formRequest={formRequest}
@@ -1655,10 +1719,12 @@ export function OperatorApp() {
                       onClick={() => {
                         const item = service.items.find((i) => i.id === selectedItemId);
                         if (item) setEditingItem(item);
+                        else if (selectedKey === COVER_KEY) setEditingCover("cover");
+                        else if (selectedKey === CLOSING_KEY) setEditingCover("closing");
                         else setPickingTheme(true);
                       }}
                     >
-                      {selectedItemId === null ? t("Ubah teks & tema") : t("Ubah")}
+                      {t("Ubah")}
                     </button>
                   )}
                 </span>
@@ -1667,6 +1733,15 @@ export function OperatorApp() {
                 slides={preview.slides}
                 theme={previewTheme}
                 background={preview.background}
+                textStyle={preview.style}
+                onEdit={
+                  slideEditableItem
+                    ? setEditingSlide
+                    : previewKind === "service" && (selectedKey === COVER_KEY || selectedKey === CLOSING_KEY)
+                      ? () => setEditingCover(selectedKey === COVER_KEY ? "cover" : "closing")
+                      : undefined
+                }
+                onDelete={slideEditableItem ? deleteSlide : undefined}
                 liveIndex={liveIndexInPreview}
                 onShow={showFromPreview}
                 emptyText={
@@ -1760,6 +1835,7 @@ export function OperatorApp() {
             theme={nextTheme}
             layout={nextSlide?.slide.layout}
             background={nextSlide?.deck.background}
+            textStyle={nextSlide?.deck.style}
             scale={settings.textScale}
           />
           <p className="live__meta">
@@ -1791,6 +1867,31 @@ export function OperatorApp() {
       )}
       {editingItem && (
         <ServiceItemEditor item={editingItem} media={media} onSave={saveItem} onClose={() => setEditingItem(null)} />
+      )}
+      {editingSlide !== null && slideEditableItem && preview?.slides[editingSlide] && (
+        <SlideTextEditor
+          slide={preview.slides[editingSlide]}
+          number={editingSlide + 1}
+          itemTitle={slideEditableItem.title}
+          isSong={slideEditableItem.kind === "song"}
+          theme={serviceTheme}
+          background={preview.background ?? null}
+          textStyle={preview.style ?? null}
+          scale={settings.textScale}
+          onSave={(text) => saveSlideText(editingSlide, text)}
+          onClose={() => setEditingSlide(null)}
+        />
+      )}
+      {editingCover && service && (
+        <CoverEditor
+          service={service}
+          which={editingCover}
+          theme={serviceTheme}
+          background={serviceDecks.find((d) => d.key === (editingCover === "cover" ? COVER_KEY : CLOSING_KEY))?.background ?? null}
+          scale={settings.textScale}
+          onSave={(edit) => void saveCover(editingCover, edit)}
+          onClose={() => setEditingCover(null)}
+        />
       )}
       {pickingTheme && (
         <ThemePicker

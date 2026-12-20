@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::db::{self, Song};
 use crate::error::{Error, Result};
+use crate::live::SlideStyle;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -58,6 +59,8 @@ pub struct ServiceItem {
     pub background_id: Option<i64>,
     /// Lagu dari pustaka (bila tertaut), agar frontend tidak perlu memanggil lagi.
     pub song: Option<Song>,
+    /// Huruf/ukuran/warna khusus butir ini; `None` = ikut tema dan pengaturan.
+    pub style: Option<SlideStyle>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -74,6 +77,8 @@ pub struct Service {
     pub closing_text: Option<String>,
     /// Foto/video latar untuk seluruh ibadah; `None` = latar tema.
     pub background_id: Option<i64>,
+    pub cover_style: Option<SlideStyle>,
+    pub closing_style: Option<SlideStyle>,
     pub items: Vec<ServiceItem>,
 }
 
@@ -91,6 +96,8 @@ pub struct ServiceItemInput {
     pub sequence: Option<String>,
     #[serde(default)]
     pub background_id: Option<i64>,
+    #[serde(default)]
+    pub style: Option<SlideStyle>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -107,6 +114,10 @@ pub struct ServiceInput {
     pub closing_text: Option<String>,
     #[serde(default)]
     pub background_id: Option<i64>,
+    #[serde(default)]
+    pub cover_style: Option<SlideStyle>,
+    #[serde(default)]
+    pub closing_style: Option<SlideStyle>,
     pub items: Vec<ServiceItemInput>,
 }
 
@@ -142,7 +153,8 @@ pub fn list(conn: &Connection) -> Result<Vec<ServiceSummary>> {
 pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
     let head = conn
         .query_row(
-            "SELECT id, title, date, theme, cover_text, closing_text, background_id FROM services WHERE id = ?1",
+            "SELECT id, title, date, theme, cover_text, closing_text, background_id, cover_style, closing_style
+             FROM services WHERE id = ?1",
             params![id],
             |r| {
                 Ok(Service {
@@ -153,6 +165,8 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
                     cover_text: r.get(4)?,
                     closing_text: r.get(5)?,
                     background_id: r.get(6)?,
+                    cover_style: SlideStyle::from_json(r.get(7)?),
+                    closing_style: SlideStyle::from_json(r.get(8)?),
                     items: Vec::new(),
                 })
             },
@@ -162,7 +176,7 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
     let id = service.id;
 
     let mut stmt = conn.prepare_cached(
-        "SELECT id, kind, title, subtitle, body, song_id, sequence, background_id
+        "SELECT id, kind, title, subtitle, body, song_id, sequence, background_id, style
          FROM service_items WHERE service_id = ?1 ORDER BY position, id",
     )?;
     let rows = stmt.query_map(params![id], |r| {
@@ -176,6 +190,7 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
             sequence: r.get(6)?,
             background_id: r.get(7)?,
             song: None,
+            style: SlideStyle::from_json(r.get(8)?),
         })
     })?;
     let mut items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
@@ -208,6 +223,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
     }
     let cover_text = slide_text(input.cover_text);
     let closing_text = slide_text(input.closing_text);
+    let cover_style = SlideStyle::to_json(&input.cover_style.and_then(SlideStyle::normalized));
+    let closing_style = SlideStyle::to_json(&input.closing_style.and_then(SlideStyle::normalized));
 
     let tx = conn.transaction()?;
     let id = match input.id {
@@ -215,9 +232,9 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
             let changed = tx.execute(
                 "UPDATE services
                  SET title = ?1, date = ?2, theme = ?3, cover_text = ?4, closing_text = ?5, background_id = ?6,
-                     updated_at = datetime('now')
-                 WHERE id = ?7",
-                params![title, date, theme, cover_text, closing_text, input.background_id, id],
+                     cover_style = ?7, closing_style = ?8, updated_at = datetime('now')
+                 WHERE id = ?9",
+                params![title, date, theme, cover_text, closing_text, input.background_id, cover_style, closing_style, id],
             )?;
             if changed == 0 {
                 return Err(Error::Invalid(format!("Ibadah #{id} tidak ditemukan")));
@@ -226,9 +243,9 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         }
         None => {
             tx.execute(
-                "INSERT INTO services (title, date, theme, cover_text, closing_text, background_id)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                params![title, date, theme, cover_text, closing_text, input.background_id],
+                "INSERT INTO services (title, date, theme, cover_text, closing_text, background_id, cover_style, closing_style)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![title, date, theme, cover_text, closing_text, input.background_id, cover_style, closing_style],
             )?;
             tx.last_insert_rowid()
         }
@@ -240,11 +257,12 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         let sequence = blank_to_none(item.sequence);
         let title = item.title.trim().to_string();
         let body = item.body.replace("\r\n", "\n");
+        let style = SlideStyle::to_json(&item.style.and_then(SlideStyle::normalized));
         let updated = match item.id {
             Some(item_id) => tx.execute(
                 "UPDATE service_items
                  SET position = ?1, kind = ?2, title = ?3, subtitle = ?4, body = ?5, song_id = ?6, sequence = ?7,
-                     background_id = ?8
+                     background_id = ?8, style = ?11
                  WHERE id = ?9 AND service_id = ?10",
                 params![
                     position as i64,
@@ -256,7 +274,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
                     sequence,
                     item.background_id,
                     item_id,
-                    id
+                    id,
+                    style
                 ],
             )? == 1,
             None => false,
@@ -266,8 +285,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         } else {
             tx.execute(
                 "INSERT INTO service_items
-                    (service_id, position, kind, title, subtitle, body, song_id, sequence, background_id)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                    (service_id, position, kind, title, subtitle, body, song_id, sequence, background_id, style)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
                 params![
                     id,
                     position as i64,
@@ -277,7 +296,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
                     body,
                     item.song_id,
                     sequence,
-                    item.background_id
+                    item.background_id,
+                    style
                 ],
             )?;
             tx.last_insert_rowid()
@@ -334,6 +354,7 @@ pub fn duplicate(conn: &mut Connection, id: i64, title: String, date: Option<Str
             song_id: i.song_id,
             sequence: i.sequence,
             background_id: i.background_id,
+            style: i.style,
         })
         .collect();
     save(
@@ -347,6 +368,8 @@ pub fn duplicate(conn: &mut Connection, id: i64, title: String, date: Option<Str
             cover_text: source.cover_text,
             closing_text: source.closing_text,
             background_id: source.background_id,
+            cover_style: source.cover_style,
+            closing_style: source.closing_style,
             items,
         },
     )
@@ -367,6 +390,7 @@ mod tests {
             song_id: None,
             sequence: None,
             background_id: None,
+            style: None,
         }
     }
 
@@ -379,8 +403,34 @@ mod tests {
             cover_text: None,
             closing_text: None,
             background_id: None,
+            cover_style: None,
+            closing_style: None,
             items,
         }
+    }
+
+    #[test]
+    fn item_and_cover_styles_are_saved_and_duplicated() {
+        let mut conn = open_in_memory().unwrap();
+        let styled = SlideStyle { font: Some("Lora".into()), size: Some(1.3), color: Some("#ffcc00".into()) };
+        let mut text = item(ItemKind::Text, "Votum");
+        text.style = Some(styled.clone());
+        let saved = save(
+            &mut conn,
+            ServiceInput {
+                cover_style: Some(SlideStyle { size: Some(0.8), ..Default::default() }),
+                closing_style: Some(SlideStyle { color: Some("nope".into()), ..Default::default() }),
+                ..input(vec![text, item(ItemKind::Text, "Salam")])
+            },
+        )
+        .unwrap();
+        assert_eq!(saved.items[0].style, Some(styled.clone()));
+        assert_eq!(saved.items[1].style, None);
+        assert_eq!(saved.cover_style.as_ref().and_then(|s| s.size), Some(0.8));
+        assert_eq!(saved.closing_style, None);
+        let copy = duplicate(&mut conn, saved.id, "Salinan".into(), None).unwrap();
+        assert_eq!(copy.items[0].style, Some(styled));
+        assert_eq!(copy.cover_style, saved.cover_style);
     }
 
     #[test]

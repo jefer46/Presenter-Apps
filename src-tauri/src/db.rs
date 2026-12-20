@@ -118,6 +118,12 @@ const MIGRATIONS: &[&str] = &[
     UPDATE songs SET source = book WHERE book IS NOT NULL AND TRIM(book) <> '';
     CREATE INDEX idx_songs_source ON songs (source);
     "#,
+    // v7: gaya teks (huruf, ukuran, warna) per butir dan untuk sampul/penutup, JSON.
+    r#"
+    ALTER TABLE service_items ADD COLUMN style TEXT;
+    ALTER TABLE services ADD COLUMN cover_style TEXT;
+    ALTER TABLE services ADD COLUMN closing_style TEXT;
+    "#,
 ];
 
 /// Lirik contoh buatan sendiri (bukan lagu berhak cipta) untuk

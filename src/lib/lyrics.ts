@@ -142,3 +142,21 @@ export function buildSlides(
   }
   return slides;
 }
+
+/**
+ * Menyusun kembali isi butir dari daftar slide (setelah satu slide dihapus atau
+ * diubah). Penanda bagian [V1] ditulis lagi agar label slide tetap sama.
+ * Urutan tampil tidak dipakai lagi: hasilnya sudah dalam urutan slide.
+ */
+export function slidesToBody(slides: Pick<Slide, "sectionKey" | "text">[]): string {
+  const parts: string[] = [];
+  let previous = "";
+  for (const slide of slides) {
+    const text = slide.text.replace(/\r\n?/g, "\n").trim();
+    if (!text) continue;
+    const key = slide.sectionKey && slide.sectionKey !== "image" ? slide.sectionKey : "";
+    parts.push(key && key !== previous ? `[${key}]\n${text}` : text);
+    if (key) previous = key;
+  }
+  return parts.join("\n\n");
+}

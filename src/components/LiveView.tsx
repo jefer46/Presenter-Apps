@@ -94,6 +94,7 @@ export function LiveView({ state, logo, churchName, theme, playback, still, anim
       theme={slide?.theme ?? theme}
       layout={slide?.layout}
       background={slide?.background}
+      textStyle={slide?.style}
       {...common}
     >
       {overlay}

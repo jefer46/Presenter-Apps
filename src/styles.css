@@ -2882,3 +2882,103 @@ html[data-message-position="top"][data-message-style="glass"] .slide__message {
   gap: 10px;
   align-items: end;
 }
+
+/* Huruf, ukuran, dan warna teks per butir (editor slide dan sampul). */
+.style-fields {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr auto auto;
+  gap: 10px;
+  align-items: end;
+}
+.style-fields input[type="range"] {
+  width: 100%;
+}
+.style-fields__color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+.style-fields__color input[type="color"] {
+  width: 44px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: none;
+}
+.style-fields__reset {
+  align-self: end;
+}
+.cover-editor {
+  width: min(900px, 94vw);
+}
+.cover-editor .modal__body {
+  display: grid;
+  gap: 14px;
+}
+.cover-editor__grid {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 14px;
+  align-items: start;
+}
+.cover-editor__grid textarea {
+  width: 100%;
+}
+
+/* Tombol ✎ dan × di sudut kanan atas tiap slide. */
+.slide-grid__item {
+  position: relative;
+}
+.slide-card__tools {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  gap: 4px;
+  z-index: 2;
+}
+.slide-card__tools button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1;
+  background: rgb(15 18 28 / 0.78);
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  opacity: 0.75;
+  transition: opacity 0.12s, background 0.12s;
+}
+.slide-grid__item:hover .slide-card__tools button,
+.slide-card__tools button:focus-visible {
+  opacity: 1;
+}
+.slide-card__tools button:hover {
+  background: rgb(40 48 70 / 0.95);
+}
+.slide-card__tools .slide-card__delete {
+  font-size: 18px;
+}
+.slide-card__tools .slide-card__delete:hover {
+  background: rgb(200 30 40 / 0.95);
+}
+.slide-grid__item:has(.slide-card__tools) .slide-card__label {
+  padding-right: 60px;
+}
+.slide-editor {
+  width: min(860px, 94vw);
+}
+.slide-editor__grid {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 14px;
+  align-items: start;
+}
+.slide-editor__grid textarea {
+  width: 100%;
+}

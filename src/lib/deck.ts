@@ -4,7 +4,7 @@
 import { buildSlides, type Slide } from "./lyrics";
 import { formatReference, type Reference } from "./reference";
 import { splitLongText } from "./text";
-import type { Song, VerseRow } from "./types";
+import type { SlideStyle, Song, VerseRow } from "./types";
 
 /** Slide lagu yang lebih panjang dari batas ini dipecah agar huruf tetap besar. */
 let lyricLines = 4;
@@ -60,6 +60,8 @@ export interface Deck extends DeckBackground {
   title: string;
   subtitle?: string;
   slides: Slide[];
+  /** Huruf/ukuran/warna khusus deck ini (butir ibadah, sampul, penutup). */
+  style?: SlideStyle | null;
 }
 
 export function songDeck(song: Song): Deck {

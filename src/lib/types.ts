@@ -171,6 +171,8 @@ export interface ServiceItem {
   /** Foto/video latar khusus butir; null = ikut latar ibadah. */
   backgroundId: number | null;
   song: Song | null;
+  /** Huruf/ukuran/warna khusus butir; null = ikut tema dan pengaturan. */
+  style: SlideStyle | null;
 }
 
 export interface Service {
@@ -185,6 +187,8 @@ export interface Service {
   closingText: string | null;
   /** Foto/video latar seluruh ibadah; null = latar tema. */
   backgroundId: number | null;
+  coverStyle: SlideStyle | null;
+  closingStyle: SlideStyle | null;
   items: ServiceItem[];
 }
 
@@ -204,6 +208,7 @@ export interface ServiceItemInput {
   songId?: number | null;
   sequence?: string | null;
   backgroundId?: number | null;
+  style?: SlideStyle | null;
 }
 
 export interface ServiceInput {
@@ -214,5 +219,7 @@ export interface ServiceInput {
   coverText?: string | null;
   closingText?: string | null;
   backgroundId?: number | null;
+  coverStyle?: SlideStyle | null;
+  closingStyle?: SlideStyle | null;
   items: ServiceItemInput[];
 }

@@ -31,6 +31,54 @@ pub struct LiveSlide {
     pub song_title: Option<String>,
     #[serde(default)]
     pub song_code: Option<String>,
+    /// Huruf, ukuran, dan warna khusus slide ini; `None` = ikut tema/pengaturan.
+    #[serde(default)]
+    pub style: Option<SlideStyle>,
+}
+
+/// Gaya teks khusus satu butir (atau sampul/penutup).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SlideStyle {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    /// Pengali ukuran teks, 0.6–1.6.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<f64>,
+    /// Warna teks "#rrggbb".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+}
+
+impl SlideStyle {
+    /// Membuang nilai yang tidak valid; `None` bila tidak ada yang tersisa.
+    pub fn normalized(self) -> Option<SlideStyle> {
+        let font = self.font.map(|f| f.trim().to_string()).filter(|f| {
+            !f.is_empty() && f.chars().count() <= 60 && f.chars().all(|c| c.is_alphanumeric() || c == ' ' || c == '-')
+        });
+        let size = self
+            .size
+            .filter(|s| s.is_finite())
+            .map(|s| (s.clamp(0.6, 1.6) * 100.0).round() / 100.0)
+            .filter(|s| (s - 1.0).abs() > f64::EPSILON);
+        let color = self.color.map(|c| c.trim().to_ascii_lowercase()).filter(|c| {
+            c.len() == 7 && c.starts_with('#') && c[1..].bytes().all(|b| b.is_ascii_hexdigit())
+        });
+        if font.is_none() && size.is_none() && color.is_none() {
+            None
+        } else {
+            Some(SlideStyle { font, size, color })
+        }
+    }
+
+    /// Dari kolom JSON di database; data rusak diabaikan.
+    pub fn from_json(value: Option<String>) -> Option<SlideStyle> {
+        value.and_then(|v| serde_json::from_str::<SlideStyle>(&v).ok()).and_then(SlideStyle::normalized)
+    }
+
+    pub fn to_json(style: &Option<SlideStyle>) -> Option<String> {
+        style.as_ref().and_then(|s| serde_json::to_string(s).ok())
+    }
 }
 
 /// Foto/video yang tampil di layar, sebagai latar slide, logo, atau tayangan.
@@ -127,6 +175,20 @@ impl Live {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn slide_style_drops_invalid_values() {
+        let style = SlideStyle { font: Some(" Lora ".into()), size: Some(9.0), color: Some("#FFAA00".into()) };
+        assert_eq!(
+            style.normalized(),
+            Some(SlideStyle { font: Some("Lora".into()), size: Some(1.6), color: Some("#ffaa00".into()) })
+        );
+        let junk = SlideStyle { font: Some("x;}".into()), size: Some(1.0), color: Some("red".into()) };
+        assert_eq!(junk.normalized(), None);
+        assert_eq!(SlideStyle::from_json(Some("not json".into())), None);
+        let json = SlideStyle::to_json(&Some(SlideStyle { size: Some(1.2), ..Default::default() }));
+        assert_eq!(SlideStyle::from_json(json).and_then(|s| s.size), Some(1.2));
+    }
 
     #[test]
     fn showing_a_slide_resets_mode() {

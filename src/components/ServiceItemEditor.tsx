@@ -4,6 +4,7 @@ import { buildSlides, unknownSequenceKeys } from "../lib/lyrics";
 import { parseReferenceInput } from "../lib/reference";
 import type { Media, ServiceItem, ServiceItemInput, ServiceItemKind } from "../lib/types";
 import { BackgroundPicker } from "./BackgroundPicker";
+import { SlideStyleFields } from "./SlideStyleFields";
 import { t } from "../lib/i18n";
 
 interface Props {
@@ -27,6 +28,7 @@ export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
     songId: existing?.songId ?? null,
     sequence: existing?.sequence ?? "",
     backgroundId: existing?.backgroundId ?? null,
+    style: existing?.style ?? null,
   });
   const set = (field: keyof ServiceItemInput) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [field]: e.target.value }));
@@ -119,6 +121,10 @@ export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
               </label>
             </>
           )}
+          <div className="field field--full">
+            {t("Huruf butir ini")}
+            <SlideStyleFields value={form.style} onChange={(style) => setForm((f) => ({ ...f, style }))} />
+          </div>
           <div className="field field--full">
             {t("Latar butir ini")}
             <BackgroundPicker

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSlides, parseSections, sectionLabel, unknownSequenceKeys } from "./lyrics";
+import { buildSlides, parseSections, sectionLabel, slidesToBody, unknownSequenceKeys } from "./lyrics";
 
 const SONG = `[V1]
 satu a
@@ -73,5 +73,31 @@ describe("unknownSequenceKeys", () => {
   it("melaporkan penanda yang tidak ada di lirik", () => {
     expect(unknownSequenceKeys(SONG, "V1 C V3 B")).toEqual(["V3", "B"]);
     expect(unknownSequenceKeys(SONG, "")).toEqual([]);
+  });
+});
+
+describe("slidesToBody", () => {
+  const lyrics = "[V1]\nsatu\ndua\ntiga\n\n[C]\nempat\nlima\n\n[V2]\nenam";
+
+  it("rebuilds the same slides and labels", () => {
+    const slides = buildSlides(lyrics, null, 2);
+    const again = buildSlides(slidesToBody(slides), null, 2);
+    expect(again.map((s) => [s.label, s.text])).toEqual(slides.map((s) => [s.label, s.text]));
+  });
+
+  it("drops a deleted slide and follows the shown order", () => {
+    const slides = buildSlides(lyrics, "V1 C V2 C", 0);
+    const kept = slides.filter((s) => s.index !== 2);
+    expect(buildSlides(slidesToBody(kept)).map((s) => s.text)).toEqual(["satu\ndua\ntiga", "empat\nlima", "empat\nlima"]);
+  });
+
+  it("keeps unlabelled liturgy text and edited slides", () => {
+    const slides = buildSlides("# SALAM\nP: Damai\nJ: Amin\n\nP: Berdoa", null, 0);
+    const edited = slides.map((s, i) => (i === 1 ? { ...s, text: "P: Mari berdoa\n\nJ: Amin" } : s));
+    expect(buildSlides(slidesToBody(edited)).map((s) => s.text)).toEqual([
+      "# SALAM\nP: Damai\nJ: Amin",
+      "P: Mari berdoa",
+      "J: Amin",
+    ]);
   });
 });

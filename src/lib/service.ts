@@ -32,6 +32,7 @@ export function coverDeck(service: Service): Deck {
   return {
     key: COVER_KEY,
     title: t("Sampul"),
+    style: service.coverStyle ?? null,
     slides: [
       {
         index: 0,
@@ -49,6 +50,7 @@ export function closingDeck(service: Service): Deck {
   return {
     key: CLOSING_KEY,
     title: t("Penutup"),
+    style: service.closingStyle ?? null,
     slides: [{ index: 0, sectionKey: "closing", label: t("Penutup"), text: closingText(service), layout: "closing" }],
   };
 }
@@ -60,7 +62,12 @@ function songSource(item: ServiceItem): { lyrics: string; sequence: string | nul
 }
 
 export function serviceItemDeck(item: ServiceItem, bible?: Deck): Deck {
-  const base = { key: itemKey(item), title: item.title || "(tanpa judul)", subtitle: item.subtitle ?? undefined };
+  const base = {
+    key: itemKey(item),
+    title: item.title || "(tanpa judul)",
+    subtitle: item.subtitle ?? undefined,
+    style: item.style ?? null,
+  };
   if (item.kind === "bible") return { ...base, slides: bible?.slides ?? [] };
   if (item.kind === "song") {
     const { lyrics, sequence } = songSource(item);
@@ -121,6 +128,7 @@ export function toItemInput(item: ServiceItem): ServiceItemInput {
     songId: item.songId,
     sequence: item.sequence,
     backgroundId: item.backgroundId,
+    style: item.style,
   };
 }
 
@@ -133,6 +141,8 @@ export function toServiceInput(service: Service, items: ServiceItemInput[] = ser
     coverText: service.coverText,
     closingText: service.closingText,
     backgroundId: service.backgroundId,
+    coverStyle: service.coverStyle,
+    closingStyle: service.closingStyle,
     items,
   };
 }

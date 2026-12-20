@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CLOSING_KEY, COVER_KEY, formatDate, itemKey, nextSunday } from "../lib/service";
+import { CLOSING_KEY, COVER_KEY, closingText, coverText, formatDate, itemKey, nextSunday } from "../lib/service";
 import type { Service, ServiceItem, ServiceSummary } from "../lib/types";
 import { locale, t } from "../lib/i18n";
 
@@ -25,6 +25,8 @@ interface Props {
   onOpenTheme: () => void;
   onMoveItem: (index: number, delta: number) => void;
   onEditItem: (item: ServiceItem) => void;
+  /** Membuka editor sampul atau penutup. */
+  onEditSpecial: (key: string) => void;
   onRemoveItem: (index: number) => void;
   onAddText: () => void;
   /** Permintaan membuka formulir dari menu (n bertambah tiap permintaan). */
@@ -137,11 +139,12 @@ export function ServicePanel(props: Props) {
           <ol className="item-list">
             <SpecialRow
               label={t("Sampul")}
-              title={t("Judul ibadah")}
+              title={firstLine(coverText(service)) || t("Judul ibadah")}
               rowKey={COVER_KEY}
               selectedKey={selectedKey}
               liveKey={liveKey}
               onSelect={props.onSelect}
+              onEdit={props.onEditSpecial}
             />
             {service.items.map((item, index) => {
               const key = itemKey(item);
@@ -188,11 +191,12 @@ export function ServicePanel(props: Props) {
             })}
             <SpecialRow
               label={t("Penutup")}
-              title={t("Salam penutup")}
+              title={firstLine(closingText(service)) || t("Salam penutup")}
               rowKey={CLOSING_KEY}
               selectedKey={selectedKey}
               liveKey={liveKey}
               onSelect={props.onSelect}
+              onEdit={props.onEditSpecial}
             />
           </ol>
           {service.items.length === 0 && (
@@ -233,6 +237,11 @@ export function ServicePanel(props: Props) {
   );
 }
 
+/** Baris pertama teks slide tanpa penanda judul "#". */
+function firstLine(text: string): string {
+  return (text.split("\n").find((l) => l.trim()) ?? "").replace(/^#+\s*/, "").trim();
+}
+
 /** Baris sampul/penutup: selalu ada, tidak bisa dipindah atau dihapus. */
 function SpecialRow(props: {
   label: string;
@@ -241,6 +250,7 @@ function SpecialRow(props: {
   selectedKey: string | null;
   liveKey: string | null;
   onSelect: (key: string) => void;
+  onEdit: (key: string) => void;
 }) {
   const classes = [
     "item-row item-row--special",
@@ -257,6 +267,11 @@ function SpecialRow(props: {
           <span className="item-row__title">{props.title}</span>
         </span>
       </button>
+      <span className="item-row__actions">
+        <button type="button" onClick={() => props.onEdit(props.rowKey)} title={t("Ubah")}>
+          ✎
+        </button>
+      </span>
     </li>
   );
 }
