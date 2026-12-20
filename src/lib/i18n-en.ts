@@ -491,6 +491,34 @@ export const EN: Record<string, string> = {
     "PowerPoint opened in a new tab: {n} slides became {m} items. Select an item and click Edit to change its text.",
   "Buka PowerPoint (.pptx)": "Open PowerPoint (.pptx)",
 
+  // Cari lirik di internet
+  "Cari lirik di internet…": "Search lyrics online…",
+  "Cari “{q}” di internet": "Search “{q}” online",
+  "Cari lirik di internet": "Search lyrics online",
+  "Tidak dapat terhubung ke {source}. Periksa koneksi internet lalu coba lagi. ({error})":
+    "Could not reach {source}. Check the internet connection and try again. ({error})",
+  "Sumber: {source} (lirik sumbangan komunitas). Pastikan gereja berizin menayangkan lirik berhak cipta, mis. lisensi CCLI.":
+    "Source: {source} (community-contributed lyrics). Make sure your church is licensed to project copyrighted lyrics, e.g. a CCLI licence.",
+  "Pilih & tambahkan ke ibadah": "Choose & add to service",
+  "Pilih": "Choose",
+  "Judul lagu, penyanyi, atau sepenggal lirik": "Song title, artist, or a line of the lyrics",
+  "Mencari…": "Searching…",
+  "Cari": "Search",
+  "Sudah ada di pustaka": "Already in the library",
+  "Mencari di internet…": "Searching online…",
+  "Tidak ada lirik untuk “{q}”. Coba judul lagu atau nama penyanyinya.": "No lyrics for “{q}”. Try the song title or the artist's name.",
+  "Hasil internet ({n})": "Online results ({n})",
+  "Hasil pencarian lirik": "Lyrics search results",
+  "Ketik judul lagu, nama penyanyi, atau sepenggal lirik lalu tekan Enter.": "Type a song title, artist name or a line of the lyrics and press Enter.",
+  "Judul di pustaka": "Title in library",
+  "urutan": "order",
+  "Pilih hasil untuk melihat liriknya.": "Choose a result to see its lyrics.",
+  "“{title}” ditambahkan ke {service}.": "“{title}” added to {service}.",
+  "Lagu tidak dapat disimpan.": "The song could not be saved.",
+  "“{title}” disimpan ke pustaka lagu dan dimuat ke slide.": "“{title}” saved to the song library and loaded into slides.",
+  "“{title}” sudah ada di pustaka; lagu yang tersimpan dimuat ke slide.": "“{title}” is already in the library; the saved song is loaded into slides.",
+  "Cari lirik di internet (Ctrl+Shift+F)": "Search lyrics online (Ctrl+Shift+F)",
+
   // Jendela operator
   "Latar ibadah kembali ke latar tema.": "The service background is back to the theme background.",
   "Latar ibadah diganti: {name}.": "Service background changed: {name}.",

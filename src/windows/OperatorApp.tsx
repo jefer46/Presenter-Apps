@@ -58,6 +58,7 @@ import { SongLibrary } from "../components/SongLibrary";
 import { ThemePicker, type ThemeChoice } from "../components/ThemePicker";
 import { WordImportDialog } from "../components/WordImportDialog";
 import { WorkTabs } from "../components/WorkTabs";
+import { LyricsSearchDialog } from "../components/LyricsSearchDialog";
 import { useLogo } from "./OutputApp";
 import { setLanguage, t } from "../lib/i18n";
 
@@ -244,6 +245,8 @@ export function OperatorApp() {
   const [editingItem, setEditingItem] = useState<ServiceItem | { kind: ServiceItemKind } | null>(null);
   const [importingWord, setImportingWord] = useState(false);
   const [importingBook, setImportingBook] = useState(false);
+  /** Pencarian lirik di internet; nilainya kata kunci awal. */
+  const [lyricsSearch, setLyricsSearch] = useState<string | null>(null);
 
   // ---- Tema
   const defaultTheme = settings.defaultTheme;
@@ -451,6 +454,7 @@ export function OperatorApp() {
     editingItem !== null ||
     importingWord ||
     importingBook ||
+    lyricsSearch !== null ||
     pickingTheme ||
     settingsOpen ||
     transitionsOpen ||
@@ -720,6 +724,46 @@ export function OperatorApp() {
   };
 
   /** Butir baru disisipkan setelah butir yang dipilih (sampul: di awal), atau di akhir. */
+  /** Menampilkan lagu pustaka di pratinjau (dan bila diminta, menambahkannya ke ibadah). */
+  const showLibrarySong = async (id: number, addToService: boolean) => {
+    setLyricsSearch(null);
+    setTab("songs");
+    selectSong(id);
+    if (addToService && service) {
+      const song = await api.getSong(id).catch(report);
+      if (song) {
+        await insertItem({
+          kind: "song",
+          title: song.title,
+          subtitle: [song.book, song.number].filter(Boolean).join(" ") || null,
+          body: "",
+          songId: song.id,
+        });
+        setNotice(t("“{title}” ditambahkan ke {service}.", { title: song.title, service: service.title }));
+      }
+    }
+  };
+
+  /** Lagu dari internet: disimpan ke pustaka bila belum ada, lalu langsung dimuat ke slide. */
+  const pickOnlineSong = async (input: SongInput, addToService: boolean) => {
+    try {
+      const result = await api.importSongs([input]);
+      const id = result.ids[0];
+      if (!id) throw new Error(t("Lagu tidak dapat disimpan."));
+      setSongsVersion((v) => v + 1);
+      await showLibrarySong(id, addToService);
+      if (!addToService) {
+        setNotice(
+          result.added > 0
+            ? t("“{title}” disimpan ke pustaka lagu dan dimuat ke slide.", { title: input.title })
+            : t("“{title}” sudah ada di pustaka; lagu yang tersimpan dimuat ke slide.", { title: input.title }),
+        );
+      }
+    } catch (e) {
+      report(e);
+    }
+  };
+
   const insertItem = async (input: ServiceItemInput) => {
     if (!service) return;
     const items = service.items.map(toItemInput);
@@ -922,6 +966,9 @@ export function OperatorApp() {
         break;
       case "import.word":
         setImportingWord(true);
+        break;
+      case "songs.online":
+        setLyricsSearch(tab === "songs" ? query : "");
         break;
       case "import.songbook":
         setImportingBook(true);
@@ -1174,6 +1221,7 @@ export function OperatorApp() {
               onSelect={selectSong}
               onNew={() => setEditingSong("new")}
               onImportBook={() => setImportingBook(true)}
+              onSearchOnline={() => setLyricsSearch(query)}
             />
           </div>
           <div className="sidebar__body" hidden={tab !== "bible"}>
@@ -1413,6 +1461,15 @@ export function OperatorApp() {
             }
           }}
           onClose={() => setImportingWord(false)}
+        />
+      )}
+      {lyricsSearch !== null && (
+        <LyricsSearchDialog
+          initialQuery={lyricsSearch}
+          serviceTitle={service?.title ?? null}
+          onPick={pickOnlineSong}
+          onPickLocal={(id, addToService) => void showLibrarySong(id, addToService)}
+          onClose={() => setLyricsSearch(null)}
         />
       )}
       {importingBook && (
