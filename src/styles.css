@@ -3180,3 +3180,97 @@ body.is-dragging * {
 .slide-card.is-live[data-group] {
   box-shadow: inset 4px 0 0 var(--grp), 0 0 0 2px var(--live), 0 8px 22px rgb(255 77 90 / 0.18);
 }
+
+/* Lapisan latar dibersihkan: teks di atas hitam polos. */
+.slide[data-bare] {
+  background: #000 !important;
+}
+.slide[data-bare]::before,
+.slide[data-bare]::after {
+  display: none !important;
+}
+
+/* Props: logo dan jam kecil di pojok slide. */
+.slide__props {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 2cqh;
+  height: var(--prop-height, 8.5cqh);
+  pointer-events: none;
+}
+.slide__props--top-left { top: 3.5cqh; left: 3.5cqh; }
+.slide__props--top-right { top: 3.5cqh; right: 3.5cqh; flex-direction: row-reverse; }
+.slide__props--bottom-left { bottom: 3.5cqh; left: 3.5cqh; }
+.slide__props--bottom-right { bottom: 3.5cqh; right: 3.5cqh; flex-direction: row-reverse; }
+html[data-message-position="top"] .slide__message ~ .slide__props--top-left,
+html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
+  top: calc(var(--message-height, 9cqh) + 2cqh);
+}
+.slide__props > span {
+  display: flex;
+  height: 100%;
+  align-items: center;
+}
+.slide__prop--logo {
+  height: 100%;
+  width: auto;
+  max-width: 30cqh;
+  object-fit: contain;
+  filter: drop-shadow(0 0.3cqh 0.8cqh rgb(0 0 0 / 0.5));
+}
+.slide__prop--clock,
+.slide__prop--name {
+  padding: 0 2cqh;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  border-radius: 1.2cqh;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  font-family: "Inter", "Segoe UI", sans-serif;
+  font-weight: 700;
+  font-size: calc(var(--prop-height, 8.5cqh) * 0.5);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Baris lapisan di panel Live: tombol menyala = lapisan tampil. */
+.layer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 0 8px;
+}
+.layer-bar__label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  margin-right: 2px;
+}
+.layer-bar button {
+  padding: 3px 9px;
+  font-size: 12px;
+  border-radius: 999px;
+  opacity: 0.65;
+}
+.layer-bar button[aria-pressed="true"] {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent) 22%, var(--panel-2));
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.layer-bar button:disabled {
+  opacity: 0.35;
+}
+.layer-bar .layer-bar__all {
+  opacity: 1;
+  margin-left: auto;
+  border-color: color-mix(in srgb, var(--live) 60%, transparent);
+  color: var(--live);
+}

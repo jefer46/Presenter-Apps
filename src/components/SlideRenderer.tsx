@@ -33,6 +33,8 @@ interface Props {
   songCode?: string | null;
   /** Gaya teks khusus (huruf, ukuran, warna) di atas tema dan pengaturan. */
   textStyle?: SlideStyle | null;
+  /** Lapisan latar dibersihkan: latar hitam polos tanpa foto/video atau hiasan tema. */
+  bare?: boolean;
   /** Lapisan tambahan di atas slide, mis. pesan berjalan. */
   children?: ReactNode;
 }
@@ -127,6 +129,7 @@ export function SlideRenderer({
   songTitle,
   songCode,
   textStyle,
+  bare = false,
   children,
 }: Props) {
   const t = themeById(theme);
@@ -148,7 +151,7 @@ export function SlideRenderer({
   // Mode logo dan hitung mundur juga menampilkan teks (nama gereja, sisa waktu).
   const textMode = mode === "normal" || mode === "logo" || mode === "countdown";
   const showText = textMode && text.trim() !== "";
-  const media = visible ? background : null;
+  const media = visible && !bare ? background : null;
   // Kunci berubah saat teks berganti: elemen dibuat ulang dan animasi pudar diputar.
   const key = animate ? `${kind}:${text}` : undefined;
   // Latar bergerak: fase animasi dihitung dari jam dinding saat slide dibuat,
@@ -166,11 +169,13 @@ export function SlideRenderer({
       data-motion={moving ? "" : undefined}
       style={{ ...vars, ...(moving ? { "--md": motionDelay } : {}) } as CSSProperties}
       data-media={media ? media.fit ?? "cover" : undefined}
+      data-bare={bare ? "" : undefined}
     >
       {media ? (
         <MediaLayer media={media} playback={playback && !still} sharp={playback || still} videoRef={videoRef} />
       ) : (
-        visible && (
+        visible &&
+        !bare && (
           <div className="slide__decor" aria-hidden="true">
             <i />
             <i />

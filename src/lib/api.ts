@@ -81,6 +81,10 @@ export const api = {
   setLiveNext: (next: LiveSlide | null) => invoke<LiveState>("live_set_next", { next }),
   setLiveMode: (mode: LiveMode) => invoke<LiveState>("live_set_mode", { mode }),
   setLiveMessage: (message: string | null) => invoke<LiveState>("live_set_message", { message }),
+  /** Lapisan Live: latar disembunyikan, logo pojok, jam pojok (yang tidak diisi tidak berubah). */
+  setLiveLayers: (layers: { hideBackground?: boolean; logo?: boolean; clock?: boolean }) =>
+    invoke<LiveState>("live_set_layers", { layers }),
+  clearAllLive: () => invoke<LiveState>("live_clear_all"),
   setLiveCountdown: (countdown: Countdown | null) => invoke<LiveState>("live_set_countdown", { countdown }),
   mediaControl: (action: MediaControl) => invoke<void>("live_media_control", { action }),
 

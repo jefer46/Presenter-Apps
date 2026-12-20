@@ -1975,6 +1975,58 @@ export function OperatorApp() {
           <p className="live__meta">
             {live.slide ? `${live.slide.title} — ${t(live.slide.label)}` : t("Belum ada slide")}
           </p>
+          <div className="layer-bar" role="group" aria-label={t("Lapisan layar")}>
+            <span className="layer-bar__label">{t("Lapisan")}</span>
+            <button
+              type="button"
+              aria-pressed={live.mode !== "clear"}
+              onClick={() => toggleMode("clear")}
+              title={t("Tampilkan/sembunyikan teks slide (C)")}
+            >
+              {t("Teks")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={!live.hideBackground}
+              onClick={() => void api.setLiveLayers({ hideBackground: !live.hideBackground }).catch(report)}
+              title={t("Tampilkan/sembunyikan foto/video latar; teks tetap")}
+            >
+              {t("Latar")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={!!live.props?.logo}
+              onClick={() => void api.setLiveLayers({ logo: !live.props?.logo }).catch(report)}
+              title={t("Logo kecil di pojok layar")}
+            >
+              {t("Logo pojok")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={!!live.props?.clock}
+              onClick={() => void api.setLiveLayers({ clock: !live.props?.clock }).catch(report)}
+              title={t("Jam kecil di pojok layar")}
+            >
+              {t("Jam")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={!!live.message}
+              disabled={!live.message}
+              onClick={() => void api.setLiveMessage(null).catch(report)}
+              title={t("Hapus pesan dari layar")}
+            >
+              {t("Pesan")}
+            </button>
+            <button
+              type="button"
+              className="layer-bar__all"
+              onClick={() => void api.clearAllLive().catch(report)}
+              title={t("Bersihkan teks, latar, props, dan pesan sekaligus")}
+            >
+              {t("Bersihkan semua")}
+            </button>
+          </div>
           <div className="live-tools">
             <button
               type="button"
@@ -1992,11 +2044,7 @@ export function OperatorApp() {
             >
               <Icon name="message" /> {t("Pesan")} <kbd>M</kbd>
             </button>
-            {live.message && (
-              <button type="button" onClick={() => void api.setLiveMessage(null).catch(report)}>
-                {t("Hapus pesan")}
-              </button>
-            )}
+
             {liveVideo && (
               <>
                 <button type="button" onClick={() => void api.mediaControl("play").catch(report)} title={t("Putar")}>

@@ -150,12 +150,30 @@ pub struct LiveState {
     /// Pesan berjalan di bawah layar (mis. pengumuman mendadak).
     pub message: Option<String>,
     pub countdown: Option<Countdown>,
+    /// Lapisan latar (foto/video) dibersihkan; teks tetap tampil di atas hitam.
+    pub hide_background: bool,
+    /// Props di pojok layar.
+    pub props: LiveProps,
+}
+
+/// Lapisan props: logo dan jam kecil di pojok layar, di atas slide.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveProps {
+    pub logo: bool,
+    pub clock: bool,
 }
 
 impl LiveState {
     /// Menampilkan slide baru. Menampilkan slide adalah tindakan eksplisit
-    /// operator, jadi mode Hitam/Kosongkan otomatis dilepas.
+    /// operator, jadi mode Hitam/Kosongkan otomatis dilepas. Latar yang
+    /// dibersihkan muncul lagi bila slide baru memakai latar yang berbeda.
     pub fn show(&mut self, slide: Option<LiveSlide>) {
+        let old = self.slide.as_ref().and_then(|s| s.background.as_ref()).map(|b| b.src.clone());
+        let new = slide.as_ref().and_then(|s| s.background.as_ref()).map(|b| b.src.clone());
+        if old != new {
+            self.hide_background = false;
+        }
         self.slide = slide;
         self.mode = LiveMode::Normal;
     }
@@ -199,11 +217,23 @@ mod tests {
     }
 
     #[test]
+    fn cleared_background_returns_when_the_background_changes() {
+        let bg = |src: &str| Some(LiveMedia { kind: "image".into(), src: src.into(), ..Default::default() });
+        let mut state = LiveState::default();
+        state.show(Some(LiveSlide { background: bg("a"), ..Default::default() }));
+        state.hide_background = true;
+        state.show(Some(LiveSlide { text: "next".into(), background: bg("a"), ..Default::default() }));
+        assert!(state.hide_background, "same background stays cleared");
+        state.show(Some(LiveSlide { background: bg("b"), ..Default::default() }));
+        assert!(!state.hide_background, "a new background is shown again");
+    }
+
+    #[test]
     fn serializes_for_frontend() {
         let state = LiveState { mode: LiveMode::Clear, ..Default::default() };
         assert_eq!(
             serde_json::to_string(&state).unwrap(),
-            r#"{"mode":"clear","slide":null,"next":null,"message":null,"countdown":null}"#
+            r#"{"mode":"clear","slide":null,"next":null,"message":null,"countdown":null,"hideBackground":false,"props":{"logo":false,"clock":false}}"#
         );
         let media: LiveMedia = serde_json::from_str(r#"{"kind":"video","src":"x"}"#).unwrap();
         assert!(media.repeat);

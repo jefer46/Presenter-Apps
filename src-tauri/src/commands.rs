@@ -1,5 +1,6 @@
 //! Perintah yang dipanggil frontend lewat `invoke(...)`.
 
+use serde::Deserialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::bible::{self, BibleInfo, BookInfo, PassageQuery, VerseRow};
@@ -339,6 +340,41 @@ pub fn live_set_mode(app: AppHandle, live: State<'_, Live>, mode: LiveMode) -> R
 pub fn live_set_message(app: AppHandle, live: State<'_, Live>, message: Option<String>) -> Result<LiveState> {
     let message = message.map(|m| m.trim().chars().take(300).collect::<String>()).filter(|m| !m.is_empty());
     update_live(&app, &live, |s| s.message = message)
+}
+
+/// Lapisan yang bisa dibersihkan/dimunculkan sendiri-sendiri; nilai kosong = tidak diubah.
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LayersInput {
+    pub hide_background: Option<bool>,
+    pub logo: Option<bool>,
+    pub clock: Option<bool>,
+}
+
+#[tauri::command]
+pub fn live_set_layers(app: AppHandle, live: State<'_, Live>, layers: LayersInput) -> Result<LiveState> {
+    update_live(&app, &live, |s| {
+        if let Some(v) = layers.hide_background {
+            s.hide_background = v;
+        }
+        if let Some(v) = layers.logo {
+            s.props.logo = v;
+        }
+        if let Some(v) = layers.clock {
+            s.props.clock = v;
+        }
+    })
+}
+
+/// Bersihkan semua: teks, latar, props, dan pesan (layar menjadi hitam polos).
+#[tauri::command]
+pub fn live_clear_all(app: AppHandle, live: State<'_, Live>) -> Result<LiveState> {
+    update_live(&app, &live, |s| {
+        s.mode = LiveMode::Clear;
+        s.hide_background = true;
+        s.props = Default::default();
+        s.message = None;
+    })
 }
 
 /// Memulai (Some) atau menghentikan (None) hitung mundur di layar.

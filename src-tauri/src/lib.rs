@@ -84,6 +84,8 @@ pub fn run() {
             commands::live_set_mode,
             commands::live_set_next,
             commands::live_set_message,
+            commands::live_set_layers,
+            commands::live_clear_all,
             commands::live_set_countdown,
             commands::live_media_control,
             commands::monitors_list,

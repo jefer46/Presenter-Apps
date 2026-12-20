@@ -3,7 +3,8 @@ import { SlideRenderer } from "./SlideRenderer";
 import { toLiveMedia } from "../lib/media";
 import type { LiveState, Media } from "../lib/types";
 import { formatRemaining } from "../lib/time";
-import { messageDuration } from "../lib/display";
+import { formatClock, messageDuration, propCorners } from "../lib/display";
+import type { Corner } from "../lib/settings";
 
 interface Props {
   state: LiveState;
@@ -50,19 +51,32 @@ export function LiveView({ state, logo, churchName, theme, playback, still, anim
       </div>
     ) : null;
 
+  // Props (logo/jam kecil di pojok) di atas semua mode kecuali layar hitam.
+  const props = state.props ?? { logo: false, clock: false };
+  const propsLayer =
+    mode !== "black" && (props.logo || props.clock) ? (
+      <PropsLayer logo={props.logo && mode !== "logo"} clock={props.clock} media={logo} churchName={churchName} />
+    ) : null;
+  const layers = (
+    <>
+      {propsLayer}
+      {overlay}
+    </>
+  );
+
   const common = { playback, still, animate, scale, videoRef };
 
   if (mode === "logo") {
     if (logo && !logo.missing) {
       return (
         <SlideRenderer mode="logo" theme={theme} background={toLiveMedia(logo, { fit: "contain", dim: 0 })} {...common}>
-          {overlay}
+          {layers}
         </SlideRenderer>
       );
     }
     return (
       <SlideRenderer mode="logo" theme={theme} layout="cover" text={`# ${churchName || "Selamat Datang"}`} {...common}>
-        {overlay}
+        {layers}
       </SlideRenderer>
     );
   }
@@ -79,7 +93,7 @@ export function LiveView({ state, logo, churchName, theme, playback, still, anim
         {...common}
         animate={false}
       >
-        {overlay}
+        {layers}
       </SlideRenderer>
     );
   }
@@ -95,9 +109,45 @@ export function LiveView({ state, logo, churchName, theme, playback, still, anim
       layout={slide?.layout}
       background={slide?.background}
       textStyle={slide?.style}
+      bare={!!state.hideBackground}
       {...common}
     >
-      {overlay}
+      {layers}
     </SlideRenderer>
+  );
+}
+
+/** Logo dan jam kecil di pojok slide; dua props di pojok yang sama berjajar. */
+function PropsLayer({ logo, clock, media, churchName }: { logo: boolean; clock: boolean; media?: Media | null; churchName?: string }) {
+  const now = useNow(clock);
+  const corners = propCorners();
+  const image = media && !media.missing ? toLiveMedia(media, { fit: "contain", dim: 0 }) : null;
+  const src = image ? (image.kind === "video" ? image.poster : image.src) : null;
+  const items: { corner: Corner; node: React.ReactNode; key: string }[] = [];
+  if (logo) {
+    items.push({
+      corner: corners.logo,
+      key: "logo",
+      node: src ? (
+        <img className="slide__prop slide__prop--logo" src={src} alt="" />
+      ) : (
+        <span className="slide__prop slide__prop--name">{churchName || "RISEN"}</span>
+      ),
+    });
+  }
+  if (clock) {
+    items.push({ corner: corners.clock, key: "clock", node: <span className="slide__prop slide__prop--clock">{formatClock(new Date(now))}</span> });
+  }
+  const used = [...new Set(items.map((i) => i.corner))];
+  return (
+    <>
+      {used.map((corner) => (
+        <div key={corner} className={`slide__props slide__props--${corner}`}>
+          {items.filter((i) => i.corner === corner).map((i) => (
+            <span key={i.key}>{i.node}</span>
+          ))}
+        </div>
+      ))}
+    </>
   );
 }

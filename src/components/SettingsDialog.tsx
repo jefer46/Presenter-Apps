@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, onDisplayChange, type DisplayStatus } from "../lib/api";
-import { ASPECT_RATIOS, MESSAGE_STYLES, saveSetting, type MessageStyle, type Settings } from "../lib/settings";
+import { ASPECT_RATIOS, CORNERS, MESSAGE_STYLES, saveSetting, type Corner, type MessageStyle, type Settings } from "../lib/settings";
 import { SLIDE_FONTS } from "../lib/display";
 import type { Media, MonitorInfo } from "../lib/types";
 import { Modal } from "./Modal";
@@ -22,6 +22,13 @@ const MESSAGE_STYLE_LABELS: Record<MessageStyle, string> = {
   blue: "Biru",
   light: "Terang",
   glass: "Kaca transparan",
+};
+
+const CORNER_LABELS: Record<Corner, string> = {
+  "top-left": "Kiri atas",
+  "top-right": "Kanan atas",
+  "bottom-left": "Kiri bawah",
+  "bottom-right": "Kanan bawah",
 };
 
 const RATIO_LABELS: Record<string, string> = {
@@ -332,6 +339,49 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
             </div>
           </div>
         </div>
+      </section>
+
+      <section className="settings__section">
+        <h3>{t("Props di pojok layar")}</h3>
+        <div className="settings__grid settings__grid--3">
+          <label className="field">
+            {t("Posisi logo")}
+            <select value={settings.propLogoCorner} onChange={(e) => void save("propLogoCorner", e.target.value as Corner)}>
+              {CORNERS.map((c) => (
+                <option key={c} value={c}>
+                  {t(CORNER_LABELS[c])}
+                </option>
+              ))}
+            </select>
+            <small>{t("Memakai gambar logo di bawah; tanpa gambar, nama gereja.")}</small>
+          </label>
+          <label className="field">
+            {t("Posisi jam")}
+            <select value={settings.propClockCorner} onChange={(e) => void save("propClockCorner", e.target.value as Corner)}>
+              {CORNERS.map((c) => (
+                <option key={c} value={c}>
+                  {t(CORNER_LABELS[c])}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            {t("Ukuran props")}
+            <select value={settings.propSize} onChange={(e) => void save("propSize", e.target.value as Settings["propSize"])}>
+              <option value="small">{t("Kecil")}</option>
+              <option value="medium">{t("Sedang")}</option>
+              <option value="large">{t("Besar")}</option>
+            </select>
+          </label>
+          <label className="field">
+            {t("Format jam")}
+            <select value={settings.clockFormat} onChange={(e) => void save("clockFormat", e.target.value as Settings["clockFormat"])}>
+              <option value="24">{t("24 jam (19:30)")}</option>
+              <option value="12">{t("12 jam (7:30 PM)")}</option>
+            </select>
+          </label>
+        </div>
+        <small className="hint">{t("Nyalakan logo atau jam dari baris Lapisan di panel Live.")}</small>
       </section>
 
       <RemoteSettings settings={settings} onError={onError} />

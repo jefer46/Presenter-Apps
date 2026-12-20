@@ -47,7 +47,15 @@ export interface Settings {
   messageStyle: MessageStyle;
   /** Pesan berjalan, diam di tengah, atau otomatis (pesan pendek diam). */
   messageMotion: "auto" | "scroll" | "static";
+  /** Props di pojok layar: posisi logo dan jam, ukuran, dan format jam. */
+  propLogoCorner: Corner;
+  propClockCorner: Corner;
+  propSize: "small" | "medium" | "large";
+  clockFormat: "24" | "12";
 }
+
+export const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"] as const;
+export type Corner = (typeof CORNERS)[number];
 
 export type AspectRatio = "16:9" | "16:10" | "4:3";
 export const ASPECT_RATIOS: AspectRatio[] = ["16:9", "16:10", "4:3"];
@@ -86,6 +94,10 @@ export const DEFAULT_SETTINGS: Settings = {
   messagePosition: "bottom",
   messageStyle: "red",
   messageMotion: "auto",
+  propLogoCorner: "top-right",
+  propClockCorner: "top-left",
+  propSize: "medium",
+  clockFormat: "24",
 };
 
 function clamp(value: number, min: number, max: number, fallback: number): number {
@@ -127,6 +139,10 @@ export function parseSettings(raw: Record<string, string>): Settings {
     messagePosition: oneOf(raw.message_position, ["bottom", "top"] as const, d.messagePosition),
     messageStyle: oneOf(raw.message_style, MESSAGE_STYLES, d.messageStyle),
     messageMotion: oneOf(raw.message_motion, ["auto", "scroll", "static"] as const, d.messageMotion),
+    propLogoCorner: oneOf(raw.prop_logo_corner, CORNERS, d.propLogoCorner),
+    propClockCorner: oneOf(raw.prop_clock_corner, CORNERS, d.propClockCorner),
+    propSize: oneOf(raw.prop_size, ["small", "medium", "large"] as const, d.propSize),
+    clockFormat: oneOf(raw.clock_format, ["24", "12"] as const, d.clockFormat),
   };
 }
 
@@ -157,6 +173,10 @@ const KEY_OF: Record<keyof Settings, string> = {
   messagePosition: "message_position",
   messageStyle: "message_style",
   messageMotion: "message_motion",
+  propLogoCorner: "prop_logo_corner",
+  propClockCorner: "prop_clock_corner",
+  propSize: "prop_size",
+  clockFormat: "clock_format",
 };
 
 export function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void> {

@@ -156,6 +156,10 @@ export interface LiveState {
   next?: LiveSlide | null;
   message?: string | null;
   countdown?: Countdown | null;
+  /** Lapisan latar dibersihkan: teks di atas hitam. */
+  hideBackground?: boolean;
+  /** Props di pojok layar. */
+  props?: { logo: boolean; clock: boolean };
 }
 
 export type ServiceItemKind = "song" | "text" | "bible";

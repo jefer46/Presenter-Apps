@@ -1,7 +1,7 @@
 // Pengaturan tampilan yang berlaku di semua jendela (operator, proyektor,
 // panggung): rasio slide, huruf bawaan, ukuran minimum, dan gaya pesan.
 
-import type { AspectRatio, MinFontSize, Settings } from "./settings";
+import type { AspectRatio, Corner, MinFontSize, Settings } from "./settings";
 
 /** Huruf yang bisa dipilih: huruf tema yang dibundel (OFL) dan huruf umum Windows. */
 export const SLIDE_FONTS: { name: string; family: string; charWidth: number }[] = [
@@ -40,7 +40,23 @@ const current = {
   slideFont: "",
   minFont: MIN_FONT_CQH.medium,
   messageSpeed: 1,
+  clock24: true,
+  logoCorner: "top-right" as Corner,
+  clockCorner: "top-left" as Corner,
 };
+
+/** Pojok tempat logo dan jam props diletakkan (pengaturan). */
+export function propCorners(): { logo: Corner; clock: Corner } {
+  return { logo: current.logoCorner, clock: current.clockCorner };
+}
+
+/** Jam props sesuai pengaturan (24 jam atau 12 jam dengan AM/PM). */
+export function formatClock(date: Date): string {
+  const m = String(date.getMinutes()).padStart(2, "0");
+  if (current.clock24) return `${String(date.getHours()).padStart(2, "0")}:${m}`;
+  const h = date.getHours() % 12 || 12;
+  return `${h}:${m} ${date.getHours() < 12 ? "AM" : "PM"}`;
+}
 
 /** Lebar slide dalam cqh (tinggi = 100cqh). */
 export function slideWidth(): number {
@@ -63,6 +79,7 @@ export function messageDuration(message: string): string {
 
 const SPEED = { slow: 1.6, normal: 1, fast: 0.6 };
 const MESSAGE_HEIGHT = { small: 6.5, medium: 9, large: 12 };
+const PROP_HEIGHT = { small: 6, medium: 8.5, large: 11.5 };
 
 /**
  * Menerapkan pengaturan tampilan pada dokumen jendela ini. Dipanggil saat
@@ -73,12 +90,18 @@ export function applyDisplay(settings: Settings): void {
   current.slideFont = fontByName(settings.slideFont) ? settings.slideFont : "";
   current.minFont = MIN_FONT_CQH[settings.minFontSize];
   current.messageSpeed = SPEED[settings.messageSpeed];
+  current.clock24 = settings.clockFormat === "24";
+  current.logoCorner = settings.propLogoCorner;
+  current.clockCorner = settings.propClockCorner;
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   const [w, h] = settings.aspectRatio.split(":");
   root.style.setProperty("--slide-aspect", `${w} / ${h}`);
   root.style.setProperty("--slide-ratio", current.ratio.toFixed(4));
   root.style.setProperty("--message-height", `${MESSAGE_HEIGHT[settings.messageSize]}cqh`);
+  root.style.setProperty("--prop-height", `${PROP_HEIGHT[settings.propSize]}cqh`);
+  root.dataset.propLogo = settings.propLogoCorner;
+  root.dataset.propClock = settings.propClockCorner;
   root.dataset.messageStyle = settings.messageStyle;
   root.dataset.messagePosition = settings.messagePosition;
   root.dataset.messageMotion = settings.messageMotion;

@@ -37,6 +37,10 @@ pub const KEYS: &[&str] = &[
     "message_position", // posisi pesan: bottom (bawaan) atau top
     "message_style",  // gaya pesan: red (bawaan), dark, gold, blue, light, glass
     "message_motion", // auto (bawaan), scroll, static
+    "prop_logo_corner",  // pojok logo kecil: top-left, top-right (bawaan), bottom-left, bottom-right
+    "prop_clock_corner", // pojok jam: top-left (bawaan), top-right, bottom-left, bottom-right
+    "prop_size",         // ukuran props: small, medium (bawaan), large
+    "clock_format",      // jam 24 (bawaan) atau 12
 ];
 
 pub fn all(conn: &Connection) -> Result<HashMap<String, String>> {
