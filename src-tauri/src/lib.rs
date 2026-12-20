@@ -1,5 +1,6 @@
 mod bible;
 mod commands;
+mod custom_theme;
 mod db;
 mod display;
 mod docx;
@@ -108,6 +109,9 @@ pub fn run() {
             commands::media_delete,
             commands::settings_get,
             commands::settings_set,
+            commands::custom_themes_list,
+            commands::custom_theme_save,
+            commands::custom_theme_delete,
             commands::data_backup,
             commands::data_restore,
             commands::data_folder_open,

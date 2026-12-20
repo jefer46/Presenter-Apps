@@ -5,6 +5,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::bible::{self, BibleInfo, BookInfo, PassageQuery, VerseRow};
 use crate::db::{self, Db, Song, SongInput, SongSummary};
+use crate::custom_theme::{self, CustomTheme, CustomThemeInput};
 use crate::docx::{self, DocParagraph};
 use crate::ewb;
 use crate::service::{self, Service, ServiceInput, ServiceSummary};
@@ -535,6 +536,28 @@ pub fn media_delete(db: State<'_, Db>, dir: State<'_, MediaDir>, id: i64) -> Res
 #[tauri::command]
 pub fn settings_get(db: State<'_, Db>) -> Result<std::collections::HashMap<String, String>> {
     settings::all(&conn(&db))
+}
+
+// ---------- Tema Saya ----------
+
+#[tauri::command]
+pub fn custom_themes_list(db: State<'_, Db>) -> Result<Vec<CustomTheme>> {
+    custom_theme::list(&conn(&db))
+}
+
+#[tauri::command]
+pub fn custom_theme_save(app: AppHandle, db: State<'_, Db>, theme: CustomThemeInput) -> Result<CustomTheme> {
+    let saved = custom_theme::save(&conn(&db), theme)?;
+    // Jendela proyektor dan panggung memuat ulang daftar tema bersama pengaturan.
+    app.emit(SETTINGS_EVENT, ())?;
+    Ok(saved)
+}
+
+#[tauri::command]
+pub fn custom_theme_delete(app: AppHandle, db: State<'_, Db>, id: i64) -> Result<()> {
+    custom_theme::delete(&conn(&db), id)?;
+    app.emit(SETTINGS_EVENT, ())?;
+    Ok(())
 }
 
 #[tauri::command]

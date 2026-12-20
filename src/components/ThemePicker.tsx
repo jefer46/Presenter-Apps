@@ -3,16 +3,19 @@ import { BackgroundPicker } from "./BackgroundPicker";
 import { SlideRenderer } from "./SlideRenderer";
 import { toLiveMedia } from "../lib/media";
 import { closingText, coverText, formatDate } from "../lib/service";
+import { api } from "../lib/api";
+import { PREVIEW_THEME_ID, customThemeId } from "../lib/customThemes";
+import { CustomThemeEditor } from "./CustomThemeEditor";
 import {
   DEFAULT_CLOSING_TEXT,
-  THEMES,
   THEME_GROUPS,
+  allThemes,
   autoCoverText,
   themeById,
   type Theme,
   type ThemeGroup,
 } from "../lib/themes";
-import type { Media, Service, SlideLayout } from "../lib/types";
+import type { CustomTheme, Media, Service, SlideLayout } from "../lib/types";
 import { t } from "../lib/i18n";
 
 /** Contoh isi buatan sendiri bila ibadah belum punya slide liturgi. */
@@ -36,6 +39,10 @@ interface Props {
   sampleContent?: { text: string; caption?: string };
   defaultThemeId: string;
   media: Media[];
+  /** Tema Saya yang sudah dimuat (dari useCustomThemes). */
+  customThemes: CustomTheme[];
+  onMediaAdded: (media: Media) => void;
+  onError: (message: string) => void;
   onApply: (choice: ThemeChoice) => void;
   onClose: () => void;
 }
@@ -46,7 +53,18 @@ const LAYOUTS: [SlideLayout, string][] = [
   ["closing", "Penutup"],
 ];
 
-export function ThemePicker({ service, sampleContent, defaultThemeId, media, onApply, onClose }: Props) {
+export function ThemePicker({
+  service,
+  sampleContent,
+  defaultThemeId,
+  media,
+  customThemes,
+  onMediaAdded,
+  onError,
+  onApply,
+  onClose,
+}: Props) {
+  const [editingCustom, setEditingCustom] = useState<CustomTheme | "new" | null>(null);
   const [themeId, setThemeId] = useState(themeById(service?.theme ?? defaultThemeId).id);
   const [autoCover, setAutoCover] = useState(service ? service.coverText === null : true);
   const [cover, setCover] = useState(service ? coverText(service) : SAMPLE_COVER);
@@ -58,10 +76,11 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
   const background = backgroundMedia ? toLiveMedia(backgroundMedia) : null;
 
   useEffect(() => {
+    if (editingCustom) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, editingCustom]);
 
   const coverValue = autoCover && service ? autoCoverText(service.title) : cover;
   const closingValue = autoClosing ? DEFAULT_CLOSING_TEXT : closing;
@@ -121,13 +140,27 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
               ))}
             </div>
             {shownGroups.map(([g, label]) => {
-              const list = THEMES.filter((t) => t.group === g);
+              const list = allThemes().filter((t) => t.group === g && t.id !== PREVIEW_THEME_ID);
+              const mine = g === "saya";
               return (
                 <section key={g} className="theme-group">
                   <h4>
                     {t(label)} <span className="muted">{list.length}</span>
                   </h4>
+                  {mine && (
+                    <p className="muted hint">
+                      {t("Pakai gambar/video sendiri (mis. latar yang diunduh gereja) sebagai tema, lengkap dengan warna, huruf, dan letak teks.")}
+                    </p>
+                  )}
                   <ul className="theme-grid">
+                    {mine && (
+                      <li>
+                        <button type="button" className="theme-card theme-card--add" onClick={() => setEditingCustom("new")}>
+                          <span className="theme-card__plus">＋</span>
+                          <span className="theme-card__name">{t("Buat tema dari gambar…")}</span>
+                        </button>
+                      </li>
+                    )}
                     {list.map((t) => (
                       <li key={t.id}>
                         <ThemeCard
@@ -136,6 +169,13 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
                           samples={samples}
                           onSelect={() => setThemeId(t.id)}
                         />
+                        {mine && (
+                          <CustomTools
+                            theme={customThemes.find((c) => customThemeId(c.id) === t.id)}
+                            onEdit={setEditingCustom}
+                            onError={onError}
+                          />
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -226,6 +266,21 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
           </button>
         </footer>
       </div>
+      {editingCustom && (
+        <CustomThemeEditor
+          theme={editingCustom === "new" ? null : editingCustom}
+          media={media}
+          samples={samples}
+          onMediaAdded={onMediaAdded}
+          onError={onError}
+          onSaved={(saved) => {
+            setEditingCustom(null);
+            setGroup("saya");
+            setThemeId(customThemeId(saved.id));
+          }}
+          onClose={() => setEditingCustom(null)}
+        />
+      )}
     </div>
   );
 }
@@ -263,5 +318,32 @@ function ThemeCard({
         {theme.animated && <span className="badge badge--motion">{t("Bergerak")}</span>}
       </span>
     </button>
+  );
+}
+
+/** Tombol ubah/hapus di kartu Tema Saya. */
+function CustomTools({
+  theme,
+  onEdit,
+  onError,
+}: {
+  theme: CustomTheme | undefined;
+  onEdit: (theme: CustomTheme) => void;
+  onError: (message: string) => void;
+}) {
+  if (!theme) return null;
+  const remove = () => {
+    if (!window.confirm(t("Hapus tema “{name}”? Gambarnya tetap ada di Media.", { name: theme.name }))) return;
+    api.deleteCustomTheme(theme.id).catch((e) => onError(String(e)));
+  };
+  return (
+    <span className="theme-card__tools">
+      <button type="button" onClick={() => onEdit(theme)} title={t("Ubah tema")} aria-label={t("Ubah tema")}>
+        ✎
+      </button>
+      <button type="button" onClick={remove} title={t("Hapus tema")} aria-label={t("Hapus tema")}>
+        ×
+      </button>
+    </span>
   );
 }

@@ -5,9 +5,10 @@
 // ringan, tajam di resolusi apa pun, dan tanpa urusan lisensi gambar.
 // Gaya ada di src/themes.css dengan selektor [data-theme="<id>"].
 
-export type ThemeGroup = "klasik" | "modern" | "galeri" | "pola" | "loop" | "natal" | "tahunbaru";
+export type ThemeGroup = "saya" | "klasik" | "modern" | "galeri" | "pola" | "loop" | "natal" | "tahunbaru";
 
 export const THEME_GROUPS: [ThemeGroup, string][] = [
+  ["saya", "Tema Saya"],
   ["klasik", "Klasik"],
   ["modern", "Modern"],
   ["galeri", "Galeri Latar"],
@@ -38,6 +39,25 @@ export interface Theme {
   group: ThemeGroup;
   /** Latar bergerak berulang (looping) di proyektor. */
   animated?: boolean;
+  /** Lebar area teks isi (bagian dari lebar slide); bawaan 0,88. */
+  textArea?: number;
+}
+
+/** Pengali lebar huruf agar perhitungan ukuran teks memakai lebar area teks tema. */
+export function textWidthFactor(theme: Theme): number {
+  return 0.88 / (theme.textArea ?? 0.88);
+}
+
+/** "Tema Saya" (dari gambar sendiri), diisi lewat setCustomThemeDefs. */
+let customDefs: Theme[] = [];
+
+export function setCustomThemeDefs(list: Theme[]): void {
+  customDefs = list;
+}
+
+/** Semua tema: Tema Saya lalu katalog bawaan. */
+export function allThemes(): readonly Theme[] {
+  return customDefs.length ? [...customDefs, ...THEMES] : THEMES;
 }
 
 const CLASSIC: readonly Omit<Theme, "group">[] = [
@@ -270,7 +290,11 @@ export const DEFAULT_THEME_ID = "samudra";
 export const THEME_KEY = "presenter.themeId";
 
 export function themeById(id: string | null | undefined): Theme {
-  return THEMES.find((t) => t.id === id) ?? THEMES.find((t) => t.id === DEFAULT_THEME_ID)!;
+  return (
+    THEMES.find((t) => t.id === id) ??
+    customDefs.find((t) => t.id === id) ??
+    THEMES.find((t) => t.id === DEFAULT_THEME_ID)!
+  );
 }
 
 export function defaultThemeId(): string {

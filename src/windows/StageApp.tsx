@@ -6,6 +6,7 @@ import { useForwardKeys, useLiveState } from "./OutputApp";
 import { splitRole } from "../lib/roles";
 import { applyDisplay } from "../lib/display";
 import { useSettings } from "../lib/settings";
+import { useCustomThemes } from "../lib/customThemes";
 import { locale, setLanguage, t } from "../lib/i18n";
 
 const MODE_LABEL: Record<string, string> = {
@@ -43,6 +44,8 @@ function StageText({ text, className }: { text: string; className: string }) {
 export function StageApp() {
   const live = useLiveState();
   const settings = useSettings(console.error);
+  // Tema Saya: dimuat di setiap jendela agar proyektor dan panggung memakai gambar yang sama.
+  useCustomThemes(console.error);
   applyDisplay(settings);
   setLanguage(settings.uiLanguage);
   const now = useNow(true);

@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { REMOTE_KEYS, api, onLiveChange, onMediaControl, onSettingsChange } from "../lib/api";
 import { applyDisplay } from "../lib/display";
 import { useSettings } from "../lib/settings";
+import { useCustomThemes } from "../lib/customThemes";
 import type { LiveState, Media } from "../lib/types";
 import { SceneTransition } from "../components/SceneTransition";
 import { liveSceneKey } from "../lib/transitions";
@@ -76,6 +77,8 @@ function leaveFullscreen() {
 export function OutputApp() {
   const live = useLiveState();
   const settings = useSettings(console.error);
+  // Tema Saya: dimuat di setiap jendela agar proyektor dan panggung memakai gambar yang sama.
+  useCustomThemes(console.error);
   applyDisplay(settings);
   const logo = useLogo(settings.logoMediaId);
   const logoBackground = useLogo(settings.logoBackground === "media" ? settings.logoBackgroundId : null);

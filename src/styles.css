@@ -3950,3 +3950,179 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
 .free-panel textarea {
   font-family: inherit;
 }
+
+/* ---------- Tema Saya (gambar sendiri) ---------- */
+
+.slide[data-group="saya"] {
+  --slide-bg: radial-gradient(ellipse 80% 70% at 50% 40%, #1b2a44, #0b1220 75%);
+  --slide-text: #ffffff;
+  --slide-heading: #ffffff;
+  --slide-people: #ffe08a;
+  --slide-caption: rgb(255 255 255 / 0.88);
+  --slide-accent: #ffffff;
+  --slide-title-color: #ffffff;
+  --slide-font: "Montserrat", "Segoe UI", sans-serif;
+  --slide-title-font: "Montserrat", "Segoe UI", sans-serif;
+  --slide-title-weight: 800;
+  --slide-shadow: 0 0.04em 0.2em rgb(0 0 0 / 0.75), 0 0 0.7em rgb(0 0 0 / 0.4);
+}
+.slide[data-group="saya"][data-tone="light"] {
+  --slide-bg: linear-gradient(180deg, #ffffff, #e8edf5);
+  --slide-text: #14181f;
+  --slide-heading: #14181f;
+  --slide-people: #9a5b00;
+  --slide-caption: #2b3240;
+  --slide-accent: #1d4ed8;
+  --slide-title-color: #14181f;
+  --slide-shadow: 0 0 0.5em rgb(255 255 255 / 0.85);
+}
+.slide[data-noshadow] {
+  --slide-shadow: none;
+}
+.slide[data-group="saya"] .slide__decor {
+  display: none;
+}
+/* Letak teks: kiri/kanan untuk gambar yang berhias di satu sisi. */
+/* Jarak memakai margin anak: cqw/cqh di .slide sendiri mengacu ke induknya. */
+.slide[data-pos="right"] {
+  justify-content: flex-end;
+}
+.slide[data-pos="right"] > :is(.slide__text, .slide__cover) {
+  margin-right: 5cqw;
+}
+.slide[data-pos="left"] {
+  justify-content: flex-start;
+}
+.slide[data-pos="left"] > :is(.slide__text, .slide__cover) {
+  margin-left: 5cqw;
+}
+.slide[data-pos] .slide__text {
+  width: 56%;
+}
+.slide[data-pos] .slide__cover {
+  width: 56cqw;
+}
+.slide[data-pos="right"] :is(.slide__caption, .slide__song) {
+  left: 40%;
+  right: 4%;
+  transform: none;
+  margin: 0 auto;
+  width: fit-content;
+}
+.slide[data-pos="left"] :is(.slide__caption, .slide__song) {
+  left: 4%;
+  right: 40%;
+  transform: none;
+  margin: 0 auto;
+  width: fit-content;
+}
+.slide[data-vpos="top"] > :is(.slide__text, .slide__cover) {
+  align-self: flex-start;
+  margin-top: 9cqh;
+}
+.slide[data-vpos="bottom"] > :is(.slide__text, .slide__cover) {
+  align-self: flex-end;
+  margin-bottom: 12cqh;
+}
+.slide[data-vpos="bottom"] > .slide__cover {
+  margin-bottom: 17cqh;
+}
+.slide--song[data-vpos="top"] > .slide__text {
+  margin-top: 17cqh;
+}
+
+/* Tema Saya di pemilih tema */
+.theme-grid > li {
+  position: relative;
+}
+.theme-card--add {
+  min-height: 100%;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+}
+.theme-card__plus {
+  font-size: 28px;
+  line-height: 1;
+  color: var(--accent);
+}
+.theme-card__tools {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.theme-grid > li:hover .theme-card__tools,
+.theme-card__tools:focus-within {
+  opacity: 1;
+}
+.theme-card__tools button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  border: 0;
+}
+.modal.custom-theme-editor {
+  width: min(1100px, 96vw);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.custom-theme-editor .modal__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.custom-theme-editor__grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 16px;
+}
+.custom-theme-editor__fields {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 8px;
+}
+.custom-theme-editor__fields .field {
+  margin: 0;
+}
+.custom-theme-editor__fonts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.custom-theme-editor__preview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  overflow: auto;
+}
+.custom-theme-editor__preview figure:first-child {
+  grid-column: 1 / -1;
+}
+.custom-theme-editor__preview figure {
+  margin: 0;
+}
+.custom-theme-editor__preview figcaption {
+  font-size: 0.85em;
+  color: var(--text-muted, inherit);
+}
+@media (max-width: 900px) {
+  .custom-theme-editor__grid {
+    grid-template-columns: 1fr;
+    overflow: auto;
+  }
+}

@@ -534,7 +534,7 @@ function InlineText({ el, onChange, onDone }: { el: SlideElement; onChange: (tex
   );
 }
 
-function ColorField({
+export function ColorField({
   label,
   value,
   onChange,

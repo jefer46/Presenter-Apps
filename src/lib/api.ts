@@ -6,6 +6,8 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { DocParagraph } from "./liturgy";
 import type {
   BibleInfo,
+  CustomTheme,
+  CustomThemeConfig,
   BookInfo,
   Countdown,
   SongImportReport,
@@ -106,6 +108,11 @@ export const api = {
   updateMedia: (id: number, name: string, dim: number) => invoke<void>("media_update", { id, name, dim }),
   setMediaThumb: (id: number, jpeg: Uint8Array) => invoke<void>("media_set_thumb", { id, jpeg: Array.from(jpeg) }),
   deleteMedia: (id: number) => invoke<void>("media_delete", { id }),
+
+  listCustomThemes: () => invoke<CustomTheme[]>("custom_themes_list"),
+  saveCustomTheme: (theme: { id?: number | null; name: string; config: CustomThemeConfig }) =>
+    invoke<CustomTheme>("custom_theme_save", { theme }),
+  deleteCustomTheme: (id: number) => invoke<void>("custom_theme_delete", { id }),
 
   getSettings: () => invoke<Record<string, string>>("settings_get"),
   setSetting: (key: string, value: string | null) => invoke<void>("settings_set", { key, value }),

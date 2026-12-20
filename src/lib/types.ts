@@ -125,6 +125,30 @@ export interface SlideLayer {
   elements: SlideElement[];
 }
 
+/** Pengaturan "Tema Saya" (sama dengan struct Rust ThemeConfig). */
+export interface CustomThemeConfig {
+  /** Latar sampul dan penutup (juga isi bila contentMediaId kosong). */
+  mediaId?: number | null;
+  contentMediaId?: number | null;
+  /** Penggelapan latar, 0–80 persen. */
+  dim?: number;
+  position?: "center" | "left" | "right" | null;
+  vertical?: "top" | "middle" | "bottom" | null;
+  textColor?: string | null;
+  headingColor?: string | null;
+  accentColor?: string | null;
+  font?: string | null;
+  titleFont?: string | null;
+  shadow?: boolean;
+  tone?: "dark" | "light" | null;
+}
+
+export interface CustomTheme {
+  id: number;
+  name: string;
+  config: CustomThemeConfig;
+}
+
 /** Lapisan per slide: nomor slide (mulai 0, setelah dipecah) → lapisan. */
 export type SlideLayers = Record<string, SlideLayer>;
 

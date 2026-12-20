@@ -7,7 +7,8 @@ import type { Deck } from "./deck";
 import type { Slide } from "./lyrics";
 import { splitRole, type RoleKind } from "./roles";
 import { splitLongText } from "./text";
-import { themeById } from "./themes";
+import { textWidthFactor, themeById } from "./themes";
+import { customLook } from "./customThemes";
 
 export interface Line {
   text: string;
@@ -176,8 +177,8 @@ export function fitDeck(deck: Deck, themeId: string | null | undefined, textScal
   const uniform = uniformFontCqh();
   if (!uniform && !minFontCqh()) return deck;
   const theme = themeById(themeId);
-  const font = fontByName(deck.style?.font) ?? fontByName(defaultSlideFont());
-  const charWidth = font?.charWidth ?? theme.charWidth;
+  const font = fontByName(deck.style?.font) ?? fontByName(customLook(theme.id)?.config.font) ?? fontByName(defaultSlideFont());
+  const charWidth = (font?.charWidth ?? theme.charWidth) * textWidthFactor(theme);
   const itemFactor = Math.min(1.6, Math.max(0.6, deck.style?.size ?? 1));
   const maxSize = contentMaxSize(textScale, itemFactor);
   // Mode seragam: setiap slide harus muat pada ukuran itu juga, tanpa diperkecil.

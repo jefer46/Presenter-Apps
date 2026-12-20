@@ -179,7 +179,10 @@ export function parseSettings(raw: Record<string, string>): Settings {
     sceneTransitionMs: parseMs(raw.scene_transition_ms, d.sceneTransitionMs),
     lyricLines: Math.round(clamp(Number(raw.lyric_lines ?? d.lyricLines), 2, 8, d.lyricLines)),
     // Versi sebelumnya menyimpan tema bawaan di localStorage.
-    defaultTheme: themeById(raw.default_theme ?? legacyTheme()).id,
+    // "Tema Saya" (saya-<id>) dimuat terpisah dari database, jadi id-nya disimpan apa adanya.
+    defaultTheme: /^saya-\d+$/.test(raw.default_theme ?? "")
+      ? raw.default_theme!
+      : themeById(raw.default_theme ?? legacyTheme()).id,
     uiTheme: raw.ui_theme === "light" || raw.ui_theme === "system" ? raw.ui_theme : "dark",
     uiLanguage: raw.ui_language === "en" ? "en" : "id",
     songTitle: raw.song_title !== "off",

@@ -2,7 +2,8 @@ import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { LiveMedia, LiveMode, SlideLayer, SlideLayout, SlideStyle } from "../lib/types";
 import { SlideElements } from "./SlideElements";
 import { defaultSlideFont, fontByName, slideWidth } from "../lib/display";
-import { parseCoverText, themeById } from "../lib/themes";
+import { parseCoverText, textWidthFactor, themeById } from "../lib/themes";
+import { customLook } from "../lib/customThemes";
 import { contentHeight, contentMaxSize, fitSize, parseLine } from "../lib/fit";
 
 interface Props {
@@ -147,15 +148,30 @@ export function SlideRenderer({
   children,
 }: Props) {
   const t = themeById(theme);
-  // Huruf: gaya butir > huruf bawaan pengaturan > huruf tema.
-  const font = fontByName(textStyle?.font) ?? fontByName(defaultSlideFont());
+  // Tema Saya: gambar sendiri sebagai latar, dengan warna dan letak teks pilihan.
+  const custom = customLook(t.id);
+  const cfg = custom?.config;
+  // Huruf: gaya butir > huruf Tema Saya > huruf bawaan pengaturan > huruf tema.
+  const font = fontByName(textStyle?.font) ?? fontByName(cfg?.font) ?? fontByName(defaultSlideFont());
   const sizeFactor = Math.min(1.6, Math.max(0.6, textStyle?.size ?? 1));
   const color = textStyle?.color && HEX.test(textStyle.color) ? textStyle.color : null;
   const vars: Record<string, string> = {};
+  if (cfg?.textColor) {
+    vars["--slide-text"] = cfg.textColor;
+    vars["--slide-title-color"] = cfg.textColor;
+    vars["--slide-caption"] = cfg.textColor;
+  }
+  if (cfg?.headingColor) {
+    vars["--slide-heading"] = cfg.headingColor;
+    vars["--slide-title-color"] = cfg.headingColor;
+  }
+  if (cfg?.accentColor) vars["--slide-accent"] = cfg.accentColor;
   if (font) {
     vars["--slide-font"] = font.family;
     vars["--slide-title-font"] = font.family;
   }
+  const titleFont = textStyle?.font ? null : fontByName(cfg?.titleFont);
+  if (titleFont) vars["--slide-title-font"] = titleFont.family;
   if (color) {
     vars["--slide-text"] = color;
     vars["--slide-title-color"] = color;
@@ -167,7 +183,10 @@ export function SlideRenderer({
   const themeText = !layer?.hideText;
   const showText = textMode && themeText && text.trim() !== "";
   const elements = mode === "normal" && layer?.elements.length ? layer.elements : null;
-  const media = visible && !bare ? background : null;
+  const wantsSolid = !!textStyle?.background && HEX.test(textStyle.background);
+  const customBg = custom ? (kind === "content" ? custom.content : custom.cover) : null;
+  // Latar khusus (butir/slide) > warna polos > gambar Tema Saya.
+  const media = visible && !bare ? background ?? (wantsSolid ? null : customBg) : null;
   // Latar warna polos (gaya slide) bila tidak ada foto/video.
   const solid =
     visible && !bare && !media && textStyle?.background && HEX.test(textStyle.background) ? textStyle.background : null;
@@ -191,6 +210,9 @@ export function SlideRenderer({
       data-media={media ? media.fit ?? "cover" : undefined}
       data-bare={bare ? "" : undefined}
       data-solid={solid ? (isLightColor(solid) ? "light" : "dark") : undefined}
+      data-pos={cfg?.position && cfg.position !== "center" ? cfg.position : undefined}
+      data-vpos={cfg?.vertical && cfg.vertical !== "middle" ? cfg.vertical : undefined}
+      data-noshadow={cfg && cfg.shadow === false ? "" : undefined}
     >
       {media ? (
         <MediaLayer media={media} playback={playback && !still} sharp={playback || still} videoRef={videoRef} />
@@ -211,7 +233,7 @@ export function SlideRenderer({
             key={key}
             text={text}
             caption={caption}
-            charWidth={font?.charWidth ?? t.charWidth}
+            charWidth={(font?.charWidth ?? t.charWidth) * textWidthFactor(t)}
             maxSize={contentMaxSize(scale, sizeFactor)}
             animate={animate}
             song={!!songTitle}

@@ -18,6 +18,7 @@ import { makeThumbnail, toLiveMedia } from "../lib/media";
 import { pptxToItems, titleFromFile } from "../lib/pptx";
 import { applyDisplay } from "../lib/display";
 import { saveSetting, useSettings } from "../lib/settings";
+import { useCustomThemes } from "../lib/customThemes";
 import { HandleMap, UndoHistory, historyKey, type Handle } from "../lib/history";
 import {
   CLOSING_KEY,
@@ -281,6 +282,8 @@ export function OperatorApp() {
     return () => window.clearTimeout(t);
   }, [notice]);
   const settings = useSettings(report);
+  // Tema Saya: dimuat di setiap jendela agar proyektor dan panggung memakai gambar yang sama.
+  const customThemes = useCustomThemes(report);
   applyDisplay(settings);
 
   // ---- Urungkan / ulangi
@@ -401,6 +404,7 @@ export function OperatorApp() {
   const [editingSlide, setEditingSlide] = useState<number | null>(null);
   /** Slide yang sedang dibuka di editor slide bebas. */
   const [freeEditing, setFreeEditing] = useState<BackgroundTarget | null>(null);
+  // Tema Saya dikenali setelah daftarnya dimuat (useCustomThemes di atas).
   const serviceTheme = themeById(service?.theme ?? defaultTheme).id;
 
   // ---- Live
@@ -2335,6 +2339,9 @@ export function OperatorApp() {
           sampleContent={themeSample}
           defaultThemeId={defaultTheme}
           media={media}
+          customThemes={customThemes}
+          onMediaAdded={addMediaFromEditor}
+          onError={setError}
           onApply={(choice) => void applyTheme(choice)}
           onClose={() => setPickingTheme(false)}
         />

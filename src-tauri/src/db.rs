@@ -140,6 +140,15 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE services ADD COLUMN cover_layer TEXT;
     ALTER TABLE services ADD COLUMN closing_layer TEXT;
     "#,
+    // v11: "Tema Saya", tema dari gambar/video milik pengguna.
+    r#"
+    CREATE TABLE custom_themes (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        config TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    "#,
 ];
 
 /// Lirik contoh buatan sendiri (bukan lagu berhak cipta) untuk
