@@ -62,6 +62,8 @@ pub fn run() {
             commands::song_get,
             commands::song_save,
             commands::song_delete,
+            commands::song_restore,
+            commands::service_restore,
             commands::songs_import,
             commands::document_read,
             commands::bible_import,

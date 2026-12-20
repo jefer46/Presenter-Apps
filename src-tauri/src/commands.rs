@@ -181,8 +181,14 @@ pub async fn pptx_open(db: State<'_, Db>, dir: State<'_, MediaDir>, path: String
 }
 
 #[tauri::command]
-pub fn song_delete(db: State<'_, Db>, id: i64) -> Result<()> {
+pub fn song_delete(db: State<'_, Db>, id: i64) -> Result<Vec<i64>> {
     db::delete_song(&conn(&db), id)
+}
+
+/// Urungkan hapus lagu.
+#[tauri::command]
+pub fn song_restore(db: State<'_, Db>, song: SongInput, linked: Vec<i64>) -> Result<Song> {
+    db::restore_song(&mut conn(&db), song, &linked)
 }
 
 // ---------- Alkitab ----------
@@ -248,6 +254,12 @@ pub fn service_save(db: State<'_, Db>, service: ServiceInput) -> Result<Service>
 #[tauri::command]
 pub fn service_delete(db: State<'_, Db>, id: i64) -> Result<()> {
     service::delete(&conn(&db), id)
+}
+
+/// Urungkan hapus ibadah.
+#[tauri::command]
+pub fn service_restore(db: State<'_, Db>, service: ServiceInput) -> Result<Service> {
+    service::restore(&mut conn(&db), service)
 }
 
 #[tauri::command]

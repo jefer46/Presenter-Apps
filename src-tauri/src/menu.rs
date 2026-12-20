@@ -47,6 +47,8 @@ fn english(text: &str) -> &str {
         "Tab Berikutnya" => "Next Tab",
         "Tab Sebelumnya" => "Previous Tab",
         "Alat" => "Tools",
+        "Urungkan" => "Undo",
+        "Ulangi" => "Redo",
         "Pengaturan…" => "Settings…",
         "Bantuan" => "Help",
         "Panduan Singkat" => "Quick Guide",
@@ -97,10 +99,12 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>>
         .item(&item("app.quit", "Keluar", Some("CmdOrCtrl+Q"))?)
         .build()?;
 
-    // Edit standar: wajib di macOS agar salin/tempel di kolom teks berfungsi.
+    // Urungkan/Ulangi milik aplikasi: di kolom teks meneruskan ke urungkan teks
+    // bawaan, di luar kolom teks mengurungkan perubahan ibadah dan lagu.
+    // Salin/tempel tetap bawaan (wajib di macOS agar kolom teks berfungsi).
     let edit = SubmenuBuilder::new(app, "Edit")
-        .undo()
-        .redo()
+        .item(&item("edit.undo", "Urungkan", Some("CmdOrCtrl+Z"))?)
+        .item(&item("edit.redo", "Ulangi", Some("CmdOrCtrl+Shift+Z"))?)
         .separator()
         .cut()
         .copy()

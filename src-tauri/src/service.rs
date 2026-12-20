@@ -297,6 +297,23 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
     get(conn, id)?.ok_or_else(|| Error::Invalid(format!("Ibadah #{id} tidak ditemukan")))
 }
 
+/// Mengembalikan ibadah yang dihapus (urungkan), dengan id lamanya bila masih bebas
+/// sehingga tab dan riwayat tetap merujuk ke ibadah yang sama.
+pub fn restore(conn: &mut Connection, mut input: ServiceInput) -> Result<Service> {
+    if input.title.trim().is_empty() {
+        return Err(Error::Invalid("Nama ibadah wajib diisi".into()));
+    }
+    if let Some(id) = input.id {
+        let taken: bool = conn.query_row("SELECT EXISTS(SELECT 1 FROM services WHERE id = ?1)", params![id], |r| r.get(0))?;
+        if taken {
+            input.id = None;
+        } else {
+            conn.execute("INSERT INTO services (id, title) VALUES (?1, ?2)", params![id, input.title.trim()])?;
+        }
+    }
+    save(conn, input)
+}
+
 pub fn delete(conn: &Connection, id: i64) -> Result<()> {
     conn.execute("DELETE FROM services WHERE id = ?1", params![id])?;
     Ok(())
@@ -387,6 +404,56 @@ mod tests {
         assert_eq!(updated.items[0].id, ids[2]);
         assert_eq!(updated.items[1].id, ids[0]);
         assert_eq!(list(&conn).unwrap()[0].item_count, 3);
+    }
+
+    #[test]
+    fn restore_brings_back_a_deleted_service_with_its_id_and_song_links() {
+        let mut conn = open_in_memory().unwrap();
+        let song = save_song(&conn, SongInput { title: "Lagu".into(), lyrics: "[V1]\nx".into(), ..Default::default() }).unwrap();
+        let mut s = item(ItemKind::Song, "Lagu");
+        s.song_id = Some(song.id);
+        let service = save(&mut conn, input(vec![item(ItemKind::Text, "A"), s])).unwrap();
+
+        // Hapus ibadah, lalu urungkan: id dan isi kembali.
+        let snapshot = ServiceInput {
+            id: Some(service.id),
+            items: service
+                .items
+                .iter()
+                .map(|i| ServiceItemInput { id: Some(i.id), song_id: i.song_id, ..item(i.kind, &i.title) })
+                .collect(),
+            ..input(vec![])
+        };
+        delete(&conn, service.id).unwrap();
+        let back = restore(&mut conn, snapshot.clone()).unwrap();
+        assert_eq!(back.id, service.id);
+        assert_eq!(back.items.iter().map(|i| i.title.as_str()).collect::<Vec<_>>(), ["A", "Lagu"]);
+        assert_eq!(back.items[1].song.as_ref().unwrap().id, song.id);
+
+        // Id sudah dipakai ibadah lain: dipulihkan dengan id baru.
+        let other = restore(&mut conn, snapshot).unwrap();
+        assert_ne!(other.id, service.id);
+        assert_eq!(list(&conn).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn restore_song_relinks_service_items() {
+        let mut conn = open_in_memory().unwrap();
+        let song = save_song(&conn, SongInput { title: "Lagu".into(), lyrics: "[V1]\nx".into(), ..Default::default() }).unwrap();
+        let mut s = item(ItemKind::Song, "Lagu");
+        s.song_id = Some(song.id);
+        let service = save(&mut conn, input(vec![s])).unwrap();
+
+        let linked = db::delete_song(&conn, song.id).unwrap();
+        assert_eq!(linked, vec![service.items[0].id]);
+        let back = db::restore_song(
+            &mut conn,
+            SongInput { id: Some(song.id), title: "Lagu".into(), lyrics: "[V1]\nx".into(), ..Default::default() },
+            &linked,
+        )
+        .unwrap();
+        assert_eq!(back.id, song.id);
+        assert_eq!(get(&conn, service.id).unwrap().unwrap().items[0].song_id, Some(song.id));
     }
 
     #[test]

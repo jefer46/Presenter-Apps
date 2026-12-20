@@ -16,6 +16,7 @@ import { getLyricLines, setLyricLines, setSongTitles, songDeck, type Deck } from
 import { makeThumbnail, toLiveMedia } from "../lib/media";
 import { pptxToItems, titleFromFile } from "../lib/pptx";
 import { saveSetting, useSettings } from "../lib/settings";
+import { HandleMap, UndoHistory, historyKey, type Handle } from "../lib/history";
 import {
   CLOSING_KEY,
   COVER_KEY,
@@ -37,6 +38,7 @@ import type {
   ServiceItem,
   ServiceItemInput,
   ServiceItemKind,
+  ServiceInput,
   ServiceSummary,
   Song,
   SongInput,
@@ -96,6 +98,18 @@ interface LiveDeck {
   /** Semua deck ibadah asal, untuk lanjut ke butir berikutnya. */
   decks: Deck[];
   theme: string;
+}
+
+function songInputOf(song: Song): SongInput {
+  return {
+    id: song.id,
+    title: song.title,
+    book: song.book,
+    number: song.number,
+    author: song.author,
+    lyrics: song.lyrics,
+    sequence: song.sequence,
+  };
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -183,6 +197,11 @@ export function OperatorApp() {
     return () => window.clearTimeout(t);
   }, [notice]);
   const settings = useSettings(report);
+
+  // ---- Urungkan / ulangi
+  const history = useRef(new UndoHistory()).current;
+  const serviceHandles = useRef(new HandleMap()).current;
+  const songHandles = useRef(new HandleMap()).current;
   const logo = useLogo(settings.logoMediaId);
   // Batas baris lirik dipakai saat membangun deck; perbarui sebelum render.
   if (getLyricLines() !== settings.lyricLines) setLyricLines(settings.lyricLines);
@@ -502,9 +521,18 @@ export function OperatorApp() {
     [step, toggleMode],
   );
 
+  // Ctrl+Z bisa datang dua jalan: dari menu (akselerator) atau dari keydown di
+  // webview. Lihat historyRequest di bawah.
+  const historyRequestRef = useRef<(kind: "undo" | "redo", source: "key" | "menu") => boolean>(() => false);
+
   // Pintasan keyboard. PageUp/PageDown/B juga dikirim oleh clicker presentasi.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const history = historyKey(e);
+      if (history) {
+        if (historyRequestRef.current(history, "key")) e.preventDefault();
+        return;
+      }
       // Cegah muat ulang halaman (F5/Ctrl+R) di tengah ibadah.
       if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r")) {
         e.preventDefault();
@@ -607,16 +635,59 @@ export function OperatorApp() {
   }, []);
 
   const saveSong = async (input: SongInput) => {
+    const before = editingSong && editingSong !== "new" ? songInputOf(editingSong) : null;
     const saved = await api.saveSong(input);
     setEditingSong(null);
     selectSong(saved.id);
     setSongsVersion((v) => v + 1);
+    const handle = songHandles.get(saved.id);
+    const after = songInputOf(saved);
+    if (before) {
+      history.push({
+        label: t("Ubah lagu “{title}”", { title: saved.title }),
+        undo: () => historyActions.current.putSong(handle, before),
+        redo: () => historyActions.current.putSong(handle, after),
+      });
+    } else {
+      // Lagu baru: urungkan = hapus lagi, ulangi = pulihkan.
+      let linked: number[] = [];
+      history.push({
+        label: t("Tambah lagu “{title}”", { title: saved.title }),
+        undo: async () => {
+          linked = await historyActions.current.removeSong(handle);
+        },
+        redo: () => historyActions.current.reviveSong(handle, after, linked),
+      });
+    }
   };
 
   const deleteSong = async (id: number) => {
-    await api.deleteSong(id).catch(report);
+    const song = editingSong && editingSong !== "new" && editingSong.id === id ? editingSong : await api.getSong(id).catch(() => null);
+    let linked: number[];
+    try {
+      linked = await api.deleteSong(id);
+    } catch (e) {
+      report(e);
+      return;
+    }
     setEditingSong(null);
-    setSelectedId(null);
+    afterSongRemoved(id);
+    if (song) {
+      const handle = songHandles.get(id);
+      songHandles.forget(handle);
+      const snapshot = songInputOf(song);
+      history.push({
+        label: t("Hapus lagu “{title}”", { title: song.title }),
+        undo: () => historyActions.current.reviveSong(handle, snapshot, linked),
+        redo: async () => {
+          linked = await historyActions.current.removeSong(handle);
+        },
+      });
+    }
+  };
+
+  const afterSongRemoved = (id: number) => {
+    if (selectedId === id) setSelectedId(null);
     setLiveDeck((current) => (current?.deck.key === `song:${id}` ? null : current));
     setSongsVersion((v) => v + 1);
   };
@@ -709,17 +780,28 @@ export function OperatorApp() {
     void refreshServices();
   };
 
-  const saveItems = async (items: ServiceItemInput[]) => {
+  /** Menyimpan perubahan ibadah yang terbuka dan mencatatnya di riwayat urungkan. */
+  const commitService = async (input: ServiceInput, label: string) => {
     if (!service) return;
+    const before = service;
     try {
-      const saved = await api.saveService(toServiceInput(service, items));
+      const saved = await api.saveService(input);
       setService(saved);
       void refreshServices();
+      const handle = serviceHandles.get(saved.id);
+      history.push({
+        label,
+        undo: () => historyActions.current.restoreService(handle, before),
+        redo: () => historyActions.current.restoreService(handle, saved),
+      });
       return saved;
     } catch (e) {
       report(e);
     }
   };
+
+  const saveItems = (items: ServiceItemInput[], label: string) =>
+    service ? commitService(toServiceInput(service, items), label) : Promise.resolve(undefined);
 
   const createService = async (title: string, date: string | null) => {
     try {
@@ -740,13 +822,123 @@ export function OperatorApp() {
 
   const deleteService = async () => {
     if (!service) return;
+    const snapshot = service;
     const id = service.id;
-    await api.deleteService(id).catch(report);
-    switchTab(neighbourOf(id));
+    try {
+      await api.deleteService(id);
+    } catch (e) {
+      report(e);
+      return;
+    }
+    afterServiceRemoved(id);
+    const handle = serviceHandles.get(id);
+    serviceHandles.forget(handle);
+    history.push({
+      label: t("Hapus ibadah “{title}”", { title: snapshot.title }),
+      undo: () => historyActions.current.reviveService(handle, snapshot),
+      redo: async () => {
+        await api.deleteService(handle.id);
+        serviceHandles.forget(handle);
+        historyActions.current.afterServiceRemoved(handle.id);
+      },
+    });
+  };
+
+  const afterServiceRemoved = (id: number) => {
+    if (id === serviceId) switchTab(neighbourOf(id));
     setOpenIds((ids) => ids.filter((x) => x !== id));
     tabSelection.current.delete(id);
     setLiveDeck((current) => (current?.fromService && current.serviceId === id ? null : current));
     void refreshServices();
+  };
+
+  /** Menampilkan ibadah hasil urungkan/ulangi (berpindah ke tabnya bila perlu). */
+  const showRestoredService = (saved: Service) => {
+    void refreshServices();
+    setOpenIds((ids) => (ids.includes(saved.id) ? ids : [...ids, saved.id]));
+    if (saved.id === serviceId) {
+      setService(saved);
+      if (selectedKey?.startsWith("item:") && !saved.items.some((i) => itemKey(i) === selectedKey)) setSelectedKey(null);
+    } else {
+      openService(saved);
+    }
+  };
+
+  // Langkah riwayat dibuat jauh sebelum dijalankan: lewat ref ini mereka
+  // selalu memakai state terbaru, bukan state saat langkah dicatat.
+  const historyActions = useRef({
+    restoreService: async (_handle: Handle, _snapshot: Service) => undefined as void,
+    reviveService: async (_handle: Handle, _snapshot: Service) => undefined as void,
+    afterServiceRemoved: (_id: number) => undefined as void,
+    putSong: async (_handle: Handle, _song: SongInput) => undefined as void,
+    removeSong: async (_handle: Handle) => [] as number[],
+    reviveSong: async (_handle: Handle, _song: SongInput, _linked: number[]) => undefined as void,
+  });
+  historyActions.current = {
+    restoreService: async (handle, snapshot) => {
+      showRestoredService(await api.saveService(toServiceInput({ ...snapshot, id: handle.id })));
+    },
+    reviveService: async (handle, snapshot) => {
+      const saved = await api.restoreService(toServiceInput({ ...snapshot, id: handle.id }));
+      serviceHandles.adopt(handle, saved.id);
+      showRestoredService(saved);
+    },
+    afterServiceRemoved,
+    putSong: async (handle, song) => {
+      const saved = await api.saveSong({ ...song, id: handle.id });
+      setSongsVersion((v) => v + 1);
+      selectSong(saved.id);
+    },
+    removeSong: async (handle) => {
+      const linked = await api.deleteSong(handle.id);
+      songHandles.forget(handle);
+      afterSongRemoved(handle.id);
+      return linked;
+    },
+    reviveSong: async (handle, song, linked) => {
+      const saved = await api.restoreSong({ ...song, id: handle.id }, linked);
+      songHandles.adopt(handle, saved.id);
+      setSongsVersion((v) => v + 1);
+      selectSong(saved.id);
+    },
+  };
+
+  /**
+   * Di kolom teks: urungkan teks bawaan. Di luar kolom teks: riwayat aplikasi.
+   * Bila menu dan keydown sama-sama datang untuk satu tekanan tombol, yang
+   * kedua diabaikan. Hasil true = keydown sudah ditangani (cegah bawaan).
+   */
+  const lastHistory = useRef({ key: 0, menu: 0 });
+  historyRequestRef.current = (kind, source) => {
+    const now = Date.now();
+    const other = source === "key" ? "menu" : "key";
+    const duplicate = now - lastHistory.current[other] < 300;
+    lastHistory.current[source] = now;
+    if (isTyping(document.activeElement)) {
+      // keydown dibiarkan ke kolom teks; dari menu, teruskan ke urungkan teks.
+      if (source === "menu" && !duplicate) document.execCommand(kind);
+      return source === "key" && duplicate;
+    }
+    if (!duplicate && !modalOpen) void runHistory(kind);
+    return true;
+  };
+
+  /** Ctrl+Z / Ctrl+Shift+Z di luar kolom teks. */
+  const runHistory = async (kind: "undo" | "redo") => {
+    try {
+      const entry = kind === "undo" ? await history.undo() : await history.redo();
+      setNotice(
+        entry
+          ? kind === "undo"
+            ? t("Diurungkan: {action}", { action: entry.label })
+            : t("Diulangi: {action}", { action: entry.label })
+          : kind === "undo"
+            ? t("Tidak ada yang bisa diurungkan.")
+            : t("Tidak ada yang bisa diulangi."),
+      );
+    } catch (e) {
+      report(e);
+    }
   };
 
   const moveItem = (index: number, delta: number) => {
@@ -755,7 +947,7 @@ export function OperatorApp() {
     const target = index + delta;
     if (target < 0 || target >= items.length) return;
     [items[index], items[target]] = [items[target], items[index]];
-    void saveItems(items);
+    void saveItems(items, t("Pindahkan butir “{title}”", { title: items[target].title }));
   };
 
   const removeItem = (index: number) => {
@@ -763,7 +955,7 @@ export function OperatorApp() {
     const items = service.items.map(toItemInput);
     const [removed] = items.splice(index, 1);
     if (removed.id === selectedItemId) setSelectedKey(null);
-    void saveItems(items);
+    void saveItems(items, t("Hapus butir “{title}”", { title: removed.title }));
   };
 
   /** Butir baru disisipkan setelah butir yang dipilih (sampul: di awal), atau di akhir. */
@@ -813,7 +1005,7 @@ export function OperatorApp() {
     const selectedAt = service.items.findIndex((i) => i.id === selectedItemId);
     const position = selectedKey === COVER_KEY ? 0 : selectedAt >= 0 ? selectedAt + 1 : items.length;
     items.splice(position, 0, input);
-    const saved = await saveItems(items);
+    const saved = await saveItems(items, t("Tambah butir “{title}”", { title: input.title }));
     const added = saved?.items[position];
     if (added) setSelectedKey(itemKey(added));
   };
@@ -822,7 +1014,10 @@ export function OperatorApp() {
     setEditingItem(null);
     if (!service) return;
     if (input.id) {
-      void saveItems(service.items.map((i) => (i.id === input.id ? input : toItemInput(i))));
+      void saveItems(
+        service.items.map((i) => (i.id === input.id ? input : toItemInput(i))),
+        t("Ubah butir “{title}”", { title: input.title }),
+      );
     } else {
       void insertItem(input);
     }
@@ -896,36 +1091,33 @@ export function OperatorApp() {
       if (liveDeck && !liveDeck.fromService) refreshLive([], choice.themeId);
       return;
     }
-    try {
-      const saved = await api.saveService({
+    const saved = await commitService(
+      {
         ...toServiceInput(service),
         theme: choice.themeId,
         coverText: choice.coverText,
         closingText: choice.closingText,
         backgroundId: choice.backgroundId,
-      });
-      setService(saved);
+      },
+      t("Ganti tema dan sampul"),
+    );
+    if (saved) {
       // Slide yang sedang tampil langsung memakai tema baru (kecuali layar sedang hitam/kosong).
       if (liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById), choice.themeId);
-    } catch (e) {
-      report(e);
     }
   };
 
   // ---- Aksi media
   const setServiceBackground = async (id: number | null) => {
     if (!service) return;
-    try {
-      const saved = await api.saveService({ ...toServiceInput(service), backgroundId: id });
-      setService(saved);
+    const saved = await commitService({ ...toServiceInput(service), backgroundId: id }, t("Ganti latar ibadah"));
+    if (saved) {
       setNotice(
         id === null
           ? t("Latar ibadah kembali ke latar tema.")
           : t("Latar ibadah diganti: {name}.", { name: mediaById.get(id)?.name ?? "" }),
       );
       if (liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById));
-    } catch (e) {
-      report(e);
     }
   };
 
@@ -933,6 +1125,7 @@ export function OperatorApp() {
     if (!service || selectedItemId === null) return;
     const saved = await saveItems(
       service.items.map((i) => (i.id === selectedItemId ? { ...toItemInput(i), backgroundId: id } : toItemInput(i))),
+      t("Ganti latar butir"),
     );
     if (saved) {
       setNotice(t("Latar butir diganti: {name}.", { name: id === null ? t("ikuti ibadah") : (mediaById.get(id)?.name ?? "") }));
@@ -1086,6 +1279,12 @@ export function OperatorApp() {
         break;
       case "tab.next":
         cycleTab(1);
+        break;
+      case "edit.undo":
+        historyRequestRef.current("undo", "menu");
+        break;
+      case "edit.redo":
+        historyRequestRef.current("redo", "menu");
         break;
       case "tab.prev":
         cycleTab(-1);

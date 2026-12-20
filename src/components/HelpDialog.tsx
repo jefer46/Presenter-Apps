@@ -19,6 +19,8 @@ const SHORTCUTS: [string, string][] = [
   ["Ctrl+N", "Ibadah baru"],
   ["Ctrl+Tab  Ctrl+PageDown", "Pindah tab ibadah"],
   ["Ctrl+W", "Tutup tab ibadah"],
+  ["Ctrl+Z", "Urungkan perubahan ibadah atau lagu"],
+  ["Ctrl+Shift+Z  Ctrl+Y", "Ulangi"],
   ["Ctrl+O", "Impor tata ibadah Word"],
   ["Ctrl+Shift+O", "Buka PowerPoint (.pptx)"],
   ["Ctrl+Shift+F", "Cari lirik di internet"],

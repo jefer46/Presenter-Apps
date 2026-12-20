@@ -474,9 +474,41 @@ pub fn import_songs(conn: &mut Connection, inputs: Vec<SongInput>) -> Result<Son
     Ok(report)
 }
 
-pub fn delete_song(conn: &Connection, id: i64) -> Result<()> {
+/// Menghapus lagu. Hasilnya: id butir ibadah yang tertaut ke lagu itu, agar
+/// tautannya bisa dipulihkan bila penghapusan diurungkan.
+pub fn delete_song(conn: &Connection, id: i64) -> Result<Vec<i64>> {
+    let linked = conn
+        .prepare("SELECT id FROM service_items WHERE song_id = ?1")?
+        .query_map(params![id], |r| r.get(0))?
+        .collect::<rusqlite::Result<Vec<i64>>>()?;
     conn.execute("DELETE FROM songs WHERE id = ?1", params![id])?;
-    Ok(())
+    Ok(linked)
+}
+
+/// Mengembalikan lagu yang dihapus (urungkan): memakai id lamanya bila masih
+/// bebas, lalu menautkan kembali butir ibadah `linked` yang belum punya lagu.
+pub fn restore_song(conn: &mut Connection, mut input: SongInput, linked: &[i64]) -> Result<Song> {
+    if input.title.trim().is_empty() {
+        return Err(Error::Invalid("Judul lagu wajib diisi".into()));
+    }
+    let tx = conn.transaction()?;
+    if let Some(id) = input.id {
+        let taken: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM songs WHERE id = ?1)", params![id], |r| r.get(0))?;
+        if taken {
+            input.id = None;
+        } else {
+            tx.execute("INSERT INTO songs (id, title) VALUES (?1, ?2)", params![id, input.title.trim()])?;
+        }
+    }
+    let song = save_song(&tx, input)?;
+    for item in linked {
+        tx.execute(
+            "UPDATE service_items SET song_id = ?1 WHERE id = ?2 AND song_id IS NULL",
+            params![song.id, item],
+        )?;
+    }
+    tx.commit()?;
+    Ok(song)
 }
 
 #[cfg(test)]

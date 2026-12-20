@@ -48,7 +48,9 @@ export const api = {
   searchSongs: (query: string) => invoke<SongSummary[]>("songs_search", { query }),
   getSong: (id: number) => invoke<Song | null>("song_get", { id }),
   saveSong: (song: SongInput) => invoke<Song>("song_save", { song }),
-  deleteSong: (id: number) => invoke<void>("song_delete", { id }),
+  /** Hasilnya: id butir ibadah yang tertaut ke lagu itu (untuk urungkan). */
+  deleteSong: (id: number) => invoke<number[]>("song_delete", { id }),
+  restoreSong: (song: SongInput, linked: number[]) => invoke<Song>("song_restore", { song, linked }),
   /** Simpan banyak lagu; lagu yang sudah ada dilewati. */
   importSongs: (songs: SongInput[]) => invoke<SongImportReport>("songs_import", { songs }),
   /** Isi file PDF/PPTX pilihan pengguna. */
@@ -65,6 +67,7 @@ export const api = {
   getService: (id: number) => invoke<Service | null>("service_get", { id }),
   saveService: (service: ServiceInput) => invoke<Service>("service_save", { service }),
   deleteService: (id: number) => invoke<void>("service_delete", { id }),
+  restoreService: (service: ServiceInput) => invoke<Service>("service_restore", { service }),
   duplicateService: (id: number, title: string, date: string | null) =>
     invoke<Service>("service_duplicate", { id, title, date }),
   readDocx: (path: string) => invoke<DocParagraph[]>("docx_read", { path }),
