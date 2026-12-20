@@ -1,5 +1,6 @@
 import { mediaUrl } from "../lib/media";
 import type { Media } from "../lib/types";
+import { t } from "../lib/i18n";
 
 interface Props {
   media: Media[];
@@ -13,7 +14,7 @@ interface Props {
 export function BackgroundPicker({ media, value, onChange, noneLabel }: Props) {
   const usable = media.filter((m) => !m.missing);
   return (
-    <div className="bg-picker" role="listbox" aria-label="Pilih latar">
+    <div className="bg-picker" role="listbox" aria-label={t("Pilih latar")}>
       <button
         type="button"
         role="option"
@@ -43,7 +44,7 @@ export function BackgroundPicker({ media, value, onChange, noneLabel }: Props) {
           </span>
         </button>
       ))}
-      {usable.length === 0 && <span className="muted hint">Impor foto/video di tab Media untuk memakai latar sendiri.</span>}
+      {usable.length === 0 && <span className="muted hint">{t("Impor foto/video di tab Media untuk memakai latar sendiri.")}</span>}
     </div>
   );
 }

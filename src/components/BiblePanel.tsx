@@ -7,6 +7,7 @@ import { formatReference, parseReferenceInput, type Reference } from "../lib/ref
 import type { BibleInfo, BookInfo, VerseRow } from "../lib/types";
 
 import { PREFERRED_BIBLE_KEY as STORAGE_KEY } from "../lib/service";
+import { locale, t } from "../lib/i18n";
 
 interface Props {
   onPreview: (deck: Deck) => void;
@@ -107,7 +108,7 @@ export function BiblePanel({ onPreview, onError, onBiblesChanged, importRequest 
       const path = await open({
         multiple: false,
         directory: false,
-        filters: [{ name: "Alkitab EasyWorship", extensions: ["ewb"] }],
+        filters: [{ name: t("Alkitab EasyWorship"), extensions: ["ewb"] }],
       });
       if (typeof path !== "string") return;
       const stem = path.split(/[\\/]/).pop()?.replace(/\.ewb$/i, "") ?? "";
@@ -148,7 +149,7 @@ export function BiblePanel({ onPreview, onError, onBiblesChanged, importRequest 
   const importForm = pendingImport && (
     <div className="import-form">
       <label className="field">
-        Nama versi (mis. TB, BIS, KJV)
+        {t("Nama versi (mis. TB, BIS, KJV)")}
         <input
           value={pendingImport.name}
           onChange={(e) => setPendingImport({ ...pendingImport, name: e.target.value })}
@@ -156,14 +157,14 @@ export function BiblePanel({ onPreview, onError, onBiblesChanged, importRequest 
         />
       </label>
       <small className="muted">
-        Teks hanya disimpan di komputer ini. Pastikan gereja memiliki izin untuk versi Alkitab tersebut.
+        {t("Teks hanya disimpan di komputer ini. Pastikan gereja memiliki izin untuk versi Alkitab tersebut.")}
       </small>
       <div className="row">
         <button type="button" className="primary" onClick={runImport} disabled={importing || !pendingImport.name.trim()}>
-          {importing ? "Mengimpor…" : "Impor"}
+          {importing ? t("Mengimpor…") : t("Impor")}
         </button>
         <button type="button" onClick={() => setPendingImport(null)} disabled={importing}>
-          Batal
+          {t("Batal")}
         </button>
       </div>
     </div>
@@ -173,11 +174,11 @@ export function BiblePanel({ onPreview, onError, onBiblesChanged, importRequest 
     return (
       <div className="bible">
         <p className="empty">
-          Belum ada Alkitab. Impor file Alkitab EasyWorship (<code>.ewb</code>) yang dimiliki gereja.
+          {t("Belum ada Alkitab. Impor file Alkitab EasyWorship (")}<code>.ewb</code>{t(") yang dimiliki gereja.")}
         </p>
         {importForm ?? (
           <button type="button" className="primary" onClick={chooseFile}>
-            Impor Alkitab (.ewb)
+            {t("Impor Alkitab (.ewb)")}
           </button>
         )}
       </div>
@@ -212,10 +213,10 @@ export function BiblePanel({ onPreview, onError, onBiblesChanged, importRequest 
         ) : (
           <strong>{bible.name}</strong>
         )}
-        <span className="muted">{bible.verseCount.toLocaleString("id-ID")} ayat</span>
+        <span className="muted">{t("{n} ayat", { n: bible.verseCount.toLocaleString(locale()) })}</span>
         <span className="spacer" />
-        <button type="button" onClick={chooseFile} title="Impor versi lain">
-          + Impor
+        <button type="button" onClick={chooseFile} title={t("Impor versi lain")}>
+          {t("+ Impor")}
         </button>
       </div>
       {importForm}
@@ -224,7 +225,7 @@ export function BiblePanel({ onPreview, onError, onBiblesChanged, importRequest 
         ref={inputRef}
         className="search"
         type="search"
-        placeholder='Ketik "yoh 3:16-18" atau kata yang dicari'
+        placeholder={t('Ketik "yoh 3:16-18" atau kata yang dicari')}
         value={input}
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={(e) => {
@@ -237,13 +238,13 @@ export function BiblePanel({ onPreview, onError, onBiblesChanged, importRequest 
 
       {parsed.kind === "reference" && (
         <p className="hint">
-          Pratinjau: {formatReference(parsed.reference, nameOf(parsed.reference.book))} · Enter lalu → untuk tampil
+          {t("Pratinjau: {ref} · Enter lalu → untuk tampil", { ref: formatReference(parsed.reference, nameOf(parsed.reference.book)) })}
         </p>
       )}
 
       {currentBook && (
         <>
-          <h3>{nameOf(currentBook.book)} — pilih pasal</h3>
+          <h3>{t("{book} — pilih pasal", { book: nameOf(currentBook.book) })}</h3>
           <div className="chip-grid">
             {Array.from({ length: currentBook.chapters }, (_, i) => i + 1).map((c) => (
               <button key={c} type="button" className="chip" onClick={() => fill(`${nameOf(currentBook.book)} ${c}`)}>
@@ -252,14 +253,14 @@ export function BiblePanel({ onPreview, onError, onBiblesChanged, importRequest 
             ))}
           </div>
           <button type="button" className="link" onClick={() => search(input)}>
-            Cari kata “{input.trim()}” sebagai teks
+            {t("Cari kata “{q}” sebagai teks", { q: input.trim() })}
           </button>
         </>
       )}
 
       {results && (
         <ul className="verse-results">
-          {results.length === 0 && <li className="empty">Tidak ditemukan.</li>}
+          {results.length === 0 && <li className="empty">{t("Tidak ditemukan.")}</li>}
           {results.map((v) => (
             <li key={`${v.book}:${v.chapter}:${v.verse}`}>
               <button type="button" onClick={() => fill(`${nameOf(v.book)} ${v.chapter}:${v.verse}`)}>
@@ -270,30 +271,30 @@ export function BiblePanel({ onPreview, onError, onBiblesChanged, importRequest 
               </button>
             </li>
           ))}
-          {results.length === 100 && <li className="muted">Menampilkan 100 hasil pertama.</li>}
+          {results.length === 100 && <li className="muted">{t("Menampilkan 100 hasil pertama.")}</li>}
         </ul>
       )}
 
       {!input.trim() && (
         <>
-          <h3>Perjanjian Lama</h3>
+          <h3>{t("Perjanjian Lama")}</h3>
           {bookButtons(1, FIRST_NT_BOOK - 1)}
-          <h3>Perjanjian Baru</h3>
+          <h3>{t("Perjanjian Baru")}</h3>
           {bookButtons(FIRST_NT_BOOK, BOOK_COUNT)}
           <div className="row danger-zone">
             {confirmDelete ? (
               <>
-                <span className="warn">Hapus {bible.name} dari aplikasi?</span>
+                <span className="warn">{t("Hapus {name} dari aplikasi?", { name: bible.name })}</span>
                 <button type="button" className="danger" onClick={removeBible}>
-                  Ya, hapus
+                  {t("Ya, hapus")}
                 </button>
                 <button type="button" onClick={() => setConfirmDelete(false)}>
-                  Tidak
+                  {t("Tidak")}
                 </button>
               </>
             ) : (
               <button type="button" className="link" onClick={() => setConfirmDelete(true)}>
-                Hapus versi {bible.name}
+                {t("Hapus versi {name}", { name: bible.name })}
               </button>
             )}
           </div>

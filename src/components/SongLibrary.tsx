@@ -1,4 +1,5 @@
 import type { SongSummary } from "../lib/types";
+import { t } from "../lib/i18n";
 
 interface Props {
   query: string;
@@ -21,16 +22,16 @@ export function SongLibrary({ query, onQueryChange, songs, selectedId, onSelect,
         <input
           className="search"
           type="search"
-          placeholder='Cari judul, lirik, atau "KJ 25"'
+          placeholder={t('Cari judul, lirik, atau "KJ 25"')}
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
         />
-        <button type="button" onClick={onNew} title="Tambah lagu baru">
-          + Baru
+        <button type="button" onClick={onNew} title={t("Tambah lagu baru")}>
+          {t("+ Baru")}
         </button>
       </div>
       <button type="button" className="link" onClick={onImportBook}>
-        Impor buku lagu (PDF NNBT, dll.)…
+        {t("Impor buku lagu (PDF NNBT, dll.)…")}
       </button>
       <ul className="song-list">
         {songs.map((song) => (
@@ -45,7 +46,7 @@ export function SongLibrary({ query, onQueryChange, songs, selectedId, onSelect,
             </button>
           </li>
         ))}
-        {songs.length === 0 && <li className="empty">Tidak ada lagu.</li>}
+        {songs.length === 0 && <li className="empty">{t("Tidak ada lagu.")}</li>}
       </ul>
     </div>
   );

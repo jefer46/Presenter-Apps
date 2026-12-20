@@ -1,5 +1,6 @@
 import type { Slide } from "../lib/lyrics";
 import { SlideRenderer } from "./SlideRenderer";
+import { t } from "../lib/i18n";
 
 interface Props {
   slides: Slide[];
@@ -10,7 +11,7 @@ interface Props {
   background?: import("../lib/types").LiveMedia | null;
 }
 
-export function SlideGrid({ slides, liveIndex, onShow, emptyText = "Tidak ada slide.", theme, background }: Props) {
+export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada slide."), theme, background }: Props) {
   if (slides.length === 0) {
     return <p className="empty">{emptyText}</p>;
   }
@@ -22,7 +23,7 @@ export function SlideGrid({ slides, liveIndex, onShow, emptyText = "Tidak ada sl
             type="button"
             className={slide.index === liveIndex ? "slide-card is-live" : "slide-card"}
             onClick={() => onShow(slide.index)}
-            title="Klik untuk tampilkan di proyektor"
+            title={t("Klik untuk tampilkan di proyektor")}
           >
             <span className="slide-card__label">
               {slide.index + 1}. {slide.label}

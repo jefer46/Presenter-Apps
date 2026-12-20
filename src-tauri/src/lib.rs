@@ -32,13 +32,8 @@ pub fn run() {
             app.manage(media::MediaDir(media_dir));
 
             // Menu hanya di jendela operator (di macOS menu selalu milik aplikasi).
-            let menu = menu::build(app.handle())?;
-            #[cfg(target_os = "macos")]
-            app.set_menu(menu)?;
-            #[cfg(not(target_os = "macos"))]
-            if let Some(main) = app.get_webview_window(menu::MAIN_WINDOW) {
-                main.set_menu(menu)?;
-            }
+            let lang = settings::get(&app.state::<db::Db>().0.lock().expect("db"), "ui_language")?;
+            menu::install(app.handle(), lang.as_deref().unwrap_or("id"))?;
 
             // Pantau monitor: mode Extend langsung menampilkan proyektor di monitor kedua.
             display::watch(app.handle().clone());

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Modal } from "./Modal";
+import { t } from "../lib/i18n";
 
 export type HelpTab = "guide" | "shortcuts" | "about";
 
@@ -36,7 +37,7 @@ const STEPS: [string, string][] = [
     "Siapkan ibadah",
     "Berkas → Impor Tata Ibadah (Word), atau Ibadah Baru lalu tambahkan lagu (tab Lagu), ayat (tab Alkitab), dan teks liturgi.",
   ],
-  ["Pilih tema dan latar", "Tampilan → Tema. Pilih salah satu dari 10 tema, atau latar foto/video dari tab Media."],
+  ["Pilih tema dan latar", "Tampilan → Tema. Pilih salah satu dari 42 tema (klasik, pola, latar bergerak, Natal, Tahun Baru), atau latar foto/video dari tab Media."],
   [
     "Saat ibadah",
     "Klik Sampul lalu tekan panah kanan/clicker untuk maju. Panel Berikutnya menampilkan slide selanjutnya. B = hitam, L = logo.",
@@ -47,7 +48,7 @@ const STEPS: [string, string][] = [
 export function HelpDialog({ initial, onClose }: { initial: HelpTab; onClose: () => void }) {
   const [tab, setTab] = useState<HelpTab>(initial);
   return (
-    <Modal title="Bantuan" onClose={onClose} className="help">
+    <Modal title={t("Bantuan")} onClose={onClose} className="help">
       <div className="tabs" role="tablist">
         {(
           [
@@ -57,7 +58,7 @@ export function HelpDialog({ initial, onClose }: { initial: HelpTab; onClose: ()
           ] as const
         ).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -65,7 +66,7 @@ export function HelpDialog({ initial, onClose }: { initial: HelpTab; onClose: ()
         <ol className="guide">
           {STEPS.map(([title, text]) => (
             <li key={title}>
-              <strong>{title}.</strong> {text}
+              <strong>{t(title)}.</strong> {t(text)}
             </li>
           ))}
         </ol>
@@ -76,9 +77,9 @@ export function HelpDialog({ initial, onClose }: { initial: HelpTab; onClose: ()
             {SHORTCUTS.map(([keys, what]) => (
               <tr key={keys}>
                 <td>
-                  <kbd>{keys}</kbd>
+                  <kbd>{t(keys)}</kbd>
                 </td>
-                <td>{what}</td>
+                <td>{t(what)}</td>
               </tr>
             ))}
           </tbody>
@@ -87,14 +88,12 @@ export function HelpDialog({ initial, onClose }: { initial: HelpTab; onClose: ()
       {tab === "about" && (
         <div className="about">
           <p>
-            <strong>RISEN Worship Presenter</strong> versi 0.1.0. Aplikasi presenter ibadah yang ringan dan berjalan tanpa
-            internet.
+            <strong>RISEN Worship Presenter</strong> {t("versi 0.1.0. Aplikasi presenter ibadah yang ringan dan berjalan tanpa internet.")}
           </p>
           <p className="muted">
-            Dibuat dengan Tauri, React, dan SQLite. Huruf tema berlisensi SIL Open Font License. Aplikasi tidak menyertakan
-            teks Alkitab atau lirik berhak cipta: gereja mengimpor bahan miliknya sendiri sesuai lisensi yang dimiliki.
+            {t("Dibuat dengan Tauri, React, dan SQLite. Huruf tema berlisensi SIL Open Font License. Aplikasi tidak menyertakan teks Alkitab atau lirik berhak cipta: gereja mengimpor bahan miliknya sendiri sesuai lisensi yang dimiliki.")}
           </p>
-          <p className="muted">Semua data tersimpan di komputer ini. Gunakan Berkas → Cadangkan Data secara berkala.</p>
+          <p className="muted">{t("Semua data tersimpan di komputer ini. Gunakan Berkas → Cadangkan Data secara berkala.")}</p>
         </div>
       )}
     </Modal>

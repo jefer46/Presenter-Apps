@@ -8,6 +8,7 @@ import { buildSlides } from "./lyrics";
 import { parseReferenceInput } from "./reference";
 import { DEFAULT_CLOSING_TEXT, autoCoverText } from "./themes";
 import type { Service, ServiceInput, ServiceItem, ServiceItemInput } from "./types";
+import { t } from "./i18n";
 
 export const PREFERRED_BIBLE_KEY = "presenter.bibleId";
 
@@ -30,12 +31,12 @@ export function closingText(service: Pick<Service, "closingText">): string {
 export function coverDeck(service: Service): Deck {
   return {
     key: COVER_KEY,
-    title: "Sampul",
+    title: t("Sampul"),
     slides: [
       {
         index: 0,
         sectionKey: "cover",
-        label: "Sampul",
+        label: t("Sampul"),
         text: coverText(service),
         caption: formatDate(service.date) || undefined,
         layout: "cover",
@@ -47,8 +48,8 @@ export function coverDeck(service: Service): Deck {
 export function closingDeck(service: Service): Deck {
   return {
     key: CLOSING_KEY,
-    title: "Penutup",
-    slides: [{ index: 0, sectionKey: "closing", label: "Penutup", text: closingText(service), layout: "closing" }],
+    title: t("Penutup"),
+    slides: [{ index: 0, sectionKey: "closing", label: t("Penutup"), text: closingText(service), layout: "closing" }],
   };
 }
 
@@ -139,9 +140,10 @@ export function nextSunday(from = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export function formatDate(date: string | null): string {
+/** Tanggal panjang; `loc` bawaan id-ID karena tampil di slide sampul. */
+export function formatDate(date: string | null, loc = "id-ID"): string {
   if (!date) return "";
   const d = new Date(`${date}T00:00:00`);
   if (Number.isNaN(d.getTime())) return date;
-  return d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  return d.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 }

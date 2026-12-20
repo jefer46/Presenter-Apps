@@ -4,6 +4,7 @@ import { buildSlides, unknownSequenceKeys } from "../lib/lyrics";
 import { parseReferenceInput } from "../lib/reference";
 import type { Media, ServiceItem, ServiceItemInput, ServiceItemKind } from "../lib/types";
 import { BackgroundPicker } from "./BackgroundPicker";
+import { t } from "../lib/i18n";
 
 interface Props {
   /** Butir yang diubah, atau jenis butir baru. */
@@ -65,76 +66,76 @@ export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
       >
         <header className="panel__header">
           <h2 id="item-editor-title">
-            {existing ? "Ubah" : "Tambah"} {TITLES[form.kind].toLowerCase()}
+            {t(existing ? "Ubah {what}" : "Tambah {what}", { what: t(TITLES[form.kind]).toLowerCase() })}
           </h2>
         </header>
         <div className="editor__grid">
           <label className="field field--wide">
-            Judul
+            {t("Judul")}
             <input value={form.title} onChange={set("title")} autoFocus required />
           </label>
           <label className="field field--wide">
-            Keterangan
-            <input value={form.subtitle ?? ""} onChange={set("subtitle")} placeholder="mis. Jemaat berdiri, KJ 54" />
+            {t("Keterangan")}
+            <input value={form.subtitle ?? ""} onChange={set("subtitle")} placeholder={t("mis. Jemaat berdiri, KJ 54")} />
           </label>
 
           {form.kind === "bible" ? (
             <label className="field field--full">
-              Referensi
+              {t("Referensi")}
               <input
                 value={form.body}
                 onChange={(e) => setForm((f) => ({ ...f, body: e.target.value, title: f.title || e.target.value }))}
-                placeholder="mis. Yeremia 31:1-14"
+                placeholder={t("mis. Yeremia 31:1-14")}
               />
-              {form.body && reference?.kind !== "reference" && <small className="warn">Referensi tidak dikenali.</small>}
+              {form.body && reference?.kind !== "reference" && <small className="warn">{t("Referensi tidak dikenali.")}</small>}
             </label>
           ) : (
             <>
               {form.kind === "song" && (
                 <label className="field field--full">
-                  Urutan tampil (opsional)
+                  {t("Urutan tampil (opsional)")}
                   <input value={form.sequence ?? ""} onChange={set("sequence")} placeholder="V1 C V2 C" />
-                  {unknown.length > 0 && <small className="warn">Tidak ada di lirik: {unknown.join(", ")}</small>}
+                  {unknown.length > 0 && <small className="warn">{t("Tidak ada di lirik: {keys}", { keys: unknown.join(", ") })}</small>}
                 </label>
               )}
               <label className="field field--full">
-                {form.kind === "song" ? "Lirik untuk ibadah ini" : "Isi slide"}
+                {form.kind === "song" ? t("Lirik untuk ibadah ini") : t("Isi slide")}
                 <textarea value={form.body} onChange={set("body")} rows={16} spellCheck={false} />
                 <small>
                   {form.kind === "song" ? (
                     linkedSong ? (
-                      <>Kosongkan untuk memakai lirik dari pustaka ({linkedSong.title}). </>
+                      <>{t("Kosongkan untuk memakai lirik dari pustaka ({title}).", { title: linkedSong.title })} </>
                     ) : (
-                      <>Penanda bagian: [V1], [C], [B]. </>
+                      <>{t("Penanda bagian: [V1], [C], [B].")} </>
                     )
                   ) : (
                     <>
-                      <code># JUDUL</code> = judul bagian, <code>P:</code> / <code>J:</code> / <code>P+J:</code> = pemimpin /
-                      jemaat / bersama. Baris kosong = slide baru.{" "}
+                      <code># JUDUL</code> = {t("judul bagian")}, <code>P:</code> / <code>J:</code> / <code>P+J:</code> ={" "}
+                      {t("pemimpin / jemaat / bersama. Baris kosong = slide baru.")}{" "}
                     </>
                   )}
-                  Jumlah slide: <strong>{slideCount}</strong>
+                  {t("Jumlah slide:")} <strong>{slideCount}</strong>
                 </small>
               </label>
             </>
           )}
           <div className="field field--full">
-            Latar butir ini
+            {t("Latar butir ini")}
             <BackgroundPicker
               media={media}
               value={form.backgroundId ?? null}
               onChange={(id) => setForm((f) => ({ ...f, backgroundId: id }))}
-              noneLabel="Ikuti ibadah"
+              noneLabel={t("Ikuti ibadah")}
             />
           </div>
         </div>
         <footer className="editor__footer">
           <span className="spacer" />
           <button type="button" onClick={onClose}>
-            Batal
+            {t("Batal")}
           </button>
           <button type="submit" className="primary" disabled={!valid}>
-            Simpan (Ctrl+S)
+            {t("Simpan (Ctrl+S)")}
           </button>
         </footer>
       </form>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CLOSING_KEY, COVER_KEY, formatDate, itemKey, nextSunday } from "../lib/service";
 import type { Service, ServiceItem, ServiceSummary } from "../lib/types";
+import { locale, t } from "../lib/i18n";
 
 const KIND_LABEL: Record<ServiceItem["kind"], string> = { song: "Lagu", text: "Liturgi", bible: "Alkitab" };
 
@@ -39,7 +40,7 @@ export function ServicePanel(props: Props) {
 
   const openForm = (mode: FormMode) => {
     setForm(mode);
-    setTitle(mode === "duplicate" && service ? service.title : "Ibadah Minggu");
+    setTitle(mode === "duplicate" && service ? service.title : t("Ibadah Minggu"));
     setDate(nextSunday());
   };
 
@@ -64,9 +65,9 @@ export function ServicePanel(props: Props) {
         <select
           value={service?.id ?? ""}
           onChange={(e) => e.target.value && props.onOpen(Number(e.target.value))}
-          aria-label="Pilih ibadah"
+          aria-label={t("Pilih ibadah")}
         >
-          {!service && <option value="">— Pilih ibadah —</option>}
+          {!service && <option value="">{t("— Pilih ibadah —")}</option>}
           {services.map((s) => (
             <option key={s.id} value={s.id}>
               {s.date ? `${s.date} · ` : ""}
@@ -77,14 +78,14 @@ export function ServicePanel(props: Props) {
       </div>
       <div className="row">
         <button type="button" onClick={() => openForm("new")}>
-          + Baru
+          {t("+ Baru")}
         </button>
-        <button type="button" className="primary" onClick={props.onImportWord} title="Impor tata ibadah dari file Word">
-          Impor Word
+        <button type="button" className="primary" onClick={props.onImportWord} title={t("Impor tata ibadah dari file Word")}>
+          {t("Impor Word")}
         </button>
         {service && (
-          <button type="button" onClick={() => openForm("duplicate")} title="Salin untuk minggu berikutnya">
-            Salin
+          <button type="button" onClick={() => openForm("duplicate")} title={t("Salin untuk minggu berikutnya")}>
+            {t("Salin")}
           </button>
         )}
       </div>
@@ -92,37 +93,37 @@ export function ServicePanel(props: Props) {
       {form && (
         <div className="import-form">
           <label className="field">
-            Nama ibadah
+            {t("Nama ibadah")}
             <input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
           </label>
           <label className="field">
-            Tanggal
+            {t("Tanggal")}
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
           <div className="row">
             <button type="button" className="primary" onClick={submit} disabled={!title.trim()}>
-              {form === "duplicate" ? "Salin" : "Buat"}
+              {form === "duplicate" ? t("Salin") : t("Buat")}
             </button>
             <button type="button" onClick={() => setForm(null)}>
-              Batal
+              {t("Batal")}
             </button>
           </div>
         </div>
       )}
 
       {!service ? (
-        <p className="empty">Belum ada ibadah yang dibuka. Buat baru atau impor tata ibadah dari file Word.</p>
+        <p className="empty">{t("Belum ada ibadah yang dibuka. Buat baru atau impor tata ibadah dari file Word.")}</p>
       ) : (
         <>
-          <p className="muted service__date">{formatDate(service.date)}</p>
-          <button type="button" className="theme-button" onClick={props.onOpenTheme} title="Pilih tema tampilan">
-            Tema: <strong>{props.themeName}</strong>
-            <span className="muted"> · ubah tema, sampul, penutup</span>
+          <p className="muted service__date">{formatDate(service.date, locale())}</p>
+          <button type="button" className="theme-button" onClick={props.onOpenTheme} title={t("Pilih tema tampilan")}>
+            {t("Tema:")} <strong>{props.themeName}</strong>
+            <span className="muted"> {t("· ubah tema, sampul, penutup")}</span>
           </button>
           <ol className="item-list">
             <SpecialRow
-              label="Sampul"
-              title="Judul ibadah"
+              label={t("Sampul")}
+              title={t("Judul ibadah")}
               rowKey={COVER_KEY}
               selectedKey={selectedKey}
               liveKey={liveKey}
@@ -137,12 +138,12 @@ export function ServicePanel(props: Props) {
               return (
                 <li key={item.id} className={classes}>
                   <button type="button" className="item-row__main" onClick={() => props.onSelect(key)}>
-                    <span className={`badge badge--${item.kind}`}>{KIND_LABEL[item.kind]}</span>
+                    <span className={`badge badge--${item.kind}`}>{t(KIND_LABEL[item.kind])}</span>
                     <span className="item-row__text">
-                      <span className="item-row__title">{item.title || "(tanpa judul)"}</span>
+                      <span className="item-row__title">{item.title || t("(tanpa judul)")}</span>
                       {(item.subtitle || empty) && (
                         <span className={empty ? "item-row__sub warn" : "item-row__sub"}>
-                          {[item.subtitle, empty && (item.kind === "bible" ? "ayat belum tersedia" : "kosong")]
+                          {[item.subtitle, empty && (item.kind === "bible" ? t("ayat belum tersedia") : t("kosong"))]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>
@@ -150,21 +151,21 @@ export function ServicePanel(props: Props) {
                     </span>
                   </button>
                   <span className="item-row__actions">
-                    <button type="button" onClick={() => props.onMoveItem(index, -1)} disabled={index === 0} title="Naik">
+                    <button type="button" onClick={() => props.onMoveItem(index, -1)} disabled={index === 0} title={t("Naik")}>
                       ↑
                     </button>
                     <button
                       type="button"
                       onClick={() => props.onMoveItem(index, 1)}
                       disabled={index === service.items.length - 1}
-                      title="Turun"
+                      title={t("Turun")}
                     >
                       ↓
                     </button>
-                    <button type="button" onClick={() => props.onEditItem(item)} title="Ubah">
+                    <button type="button" onClick={() => props.onEditItem(item)} title={t("Ubah")}>
                       ✎
                     </button>
-                    <button type="button" onClick={() => props.onRemoveItem(index)} title="Hapus dari ibadah">
+                    <button type="button" onClick={() => props.onRemoveItem(index)} title={t("Hapus dari ibadah")}>
                       ✕
                     </button>
                   </span>
@@ -172,8 +173,8 @@ export function ServicePanel(props: Props) {
               );
             })}
             <SpecialRow
-              label="Penutup"
-              title="Salam penutup"
+              label={t("Penutup")}
+              title={t("Salam penutup")}
               rowKey={CLOSING_KEY}
               selectedKey={selectedKey}
               liveKey={liveKey}
@@ -181,17 +182,17 @@ export function ServicePanel(props: Props) {
             />
           </ol>
           {service.items.length === 0 && (
-            <p className="empty">Ibadah ini masih kosong. Tambahkan lagu dari tab Lagu, ayat dari tab Alkitab, atau teks liturgi.</p>
+            <p className="empty">{t("Ibadah ini masih kosong. Tambahkan lagu dari tab Lagu, ayat dari tab Alkitab, atau teks liturgi.")}</p>
           )}
           <div className="row">
             <button type="button" onClick={props.onAddText}>
-              + Teks liturgi
+              {t("+ Teks liturgi")}
             </button>
           </div>
           <div className="row danger-zone">
             {confirmDelete ? (
               <>
-                <span className="warn">Hapus ibadah ini?</span>
+                <span className="warn">{t("Hapus ibadah ini?")}</span>
                 <button
                   type="button"
                   className="danger"
@@ -200,15 +201,15 @@ export function ServicePanel(props: Props) {
                     props.onDelete();
                   }}
                 >
-                  Ya, hapus
+                  {t("Ya, hapus")}
                 </button>
                 <button type="button" onClick={() => setConfirmDelete(false)}>
-                  Tidak
+                  {t("Tidak")}
                 </button>
               </>
             ) : (
               <button type="button" className="link" onClick={() => setConfirmDelete(true)}>
-                Hapus ibadah ini
+                {t("Hapus ibadah ini")}
               </button>
             )}
           </div>

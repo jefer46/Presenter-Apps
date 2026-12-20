@@ -13,6 +13,7 @@ import {
   type ThemeGroup,
 } from "../lib/themes";
 import type { Media, Service, SlideLayout } from "../lib/types";
+import { t } from "../lib/i18n";
 
 /** Contoh isi buatan sendiri bila ibadah belum punya slide liturgi. */
 const SAMPLE_CONTENT = "# Salam\nP: Kasih karunia dan damai sejahtera menyertai kamu\nJ: Dan menyertai engkau juga";
@@ -92,17 +93,20 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal modal--wide theme-picker" role="dialog" aria-label="Pilih tema">
+      <div className="modal modal--wide theme-picker" role="dialog" aria-label={t("Pilih tema")}>
         <header className="panel__header">
-          <h2>Tema tampilan{service ? ` · ${service.title}` : ""}</h2>
+          <h2>
+            {t("Tema tampilan")}
+            {service ? ` · ${service.title}` : ""}
+          </h2>
           <button type="button" onClick={onClose}>
-            Tutup
+            {t("Tutup")}
           </button>
         </header>
 
         <div className="theme-picker__body">
           <div className="theme-list">
-            <div className="theme-filter" role="tablist" aria-label="Kelompok tema">
+            <div className="theme-filter" role="tablist" aria-label={t("Kelompok tema")}>
               {([["all", "Semua"], ...THEME_GROUPS] as [ThemeGroup | "all", string][]).map(([g, label]) => (
                 <button
                   key={g}
@@ -112,7 +116,7 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
                   className={group === g ? "chip is-selected" : "chip"}
                   onClick={() => setGroup(g)}
                 >
-                  {label}
+                  {t(label)}
                 </button>
               ))}
             </div>
@@ -121,7 +125,7 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
               return (
                 <section key={g} className="theme-group">
                   <h4>
-                    {label} <span className="muted">{list.length}</span>
+                    {t(label)} <span className="muted">{list.length}</span>
                   </h4>
                   <ul className="theme-grid">
                     {list.map((t) => (
@@ -143,10 +147,10 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
           <section className="theme-detail">
             <h3>
               {selected.name}
-              {selected.tone === "light" && <span className="badge badge--light">Latar terang</span>}
-              {selected.animated && <span className="badge badge--motion">Latar bergerak</span>}
+              {selected.tone === "light" && <span className="badge badge--light">{t("Latar terang")}</span>}
+              {selected.animated && <span className="badge badge--motion">{t("Latar bergerak")}</span>}
             </h3>
-            <p className="muted">{selected.description}</p>
+            <p className="muted">{t(selected.description)}</p>
             <div className="theme-detail__slides">
               {LAYOUTS.map(([layout, label]) => (
                 <figure key={layout}>
@@ -158,8 +162,8 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
 
             {service && (
               <div className="field">
-                Latar foto/video untuk seluruh ibadah (huruf dan warna teks tetap mengikuti tema)
-                <BackgroundPicker media={media} value={backgroundId} onChange={setBackgroundId} noneLabel="Latar tema" />
+                {t("Latar foto/video untuk seluruh ibadah (huruf dan warna teks tetap mengikuti tema)")}
+                <BackgroundPicker media={media} value={backgroundId} onChange={setBackgroundId} noneLabel={t("Latar tema")} />
               </div>
             )}
 
@@ -167,10 +171,10 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
               <div className="theme-detail__texts">
                 <label className="field">
                   <span className="row">
-                    Teks sampul
+                    {t("Teks sampul")}
                     <label className="checkbox">
                       <input type="checkbox" checked={autoCover} onChange={(e) => setAutoCover(e.target.checked)} />
-                      otomatis dari judul ibadah
+                      {t("otomatis dari judul ibadah")}
                     </label>
                   </span>
                   <textarea
@@ -182,10 +186,10 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
                 </label>
                 <label className="field">
                   <span className="row">
-                    Teks penutup
+                    {t("Teks penutup")}
                     <label className="checkbox">
                       <input type="checkbox" checked={autoClosing} onChange={(e) => setAutoClosing(e.target.checked)} />
-                      bawaan
+                      {t("bawaan")}
                     </label>
                   </span>
                   <textarea
@@ -196,8 +200,7 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
                   />
                 </label>
                 <p className="muted hint">
-                  Baris yang diawali <code># </code> adalah judul besar. Baris di atasnya menjadi label kecil, baris di
-                  bawahnya subjudul. Tanggal ibadah tampil otomatis di sampul.
+                  {t("Baris yang diawali")} <code># </code> {t("adalah judul besar. Baris di atasnya menjadi label kecil, baris di bawahnya subjudul. Tanggal ibadah tampil otomatis di sampul.")}
                 </p>
               </div>
             )}
@@ -212,14 +215,14 @@ export function ThemePicker({ service, sampleContent, defaultThemeId, media, onA
               onChange={(e) => setMakeDefault(e.target.checked)}
               disabled={!service}
             />
-            Jadikan tema bawaan (untuk ibadah baru serta lagu dan Alkitab di luar ibadah)
+            {t("Jadikan tema bawaan (untuk ibadah baru serta lagu dan Alkitab di luar ibadah)")}
           </label>
           <span className="spacer" />
           <button type="button" onClick={onClose}>
-            Batal
+            {t("Batal")}
           </button>
           <button type="button" className="primary" onClick={apply}>
-            Pakai tema {selected.name}
+            {t("Pakai tema {name}", { name: selected.name })}
           </button>
         </footer>
       </div>
@@ -256,8 +259,8 @@ function ThemeCard({
       </span>
       <span className="theme-card__name">
         {theme.name}
-        {theme.tone === "light" && <span className="badge badge--light">Terang</span>}
-        {theme.animated && <span className="badge badge--motion">Bergerak</span>}
+        {theme.tone === "light" && <span className="badge badge--light">{t("Terang")}</span>}
+        {theme.animated && <span className="badge badge--motion">{t("Bergerak")}</span>}
       </span>
     </button>
   );

@@ -1,6 +1,8 @@
 // Pilihan transisi tayangan: efek teks (slide berganti di latar yang sama)
 // dan efek adegan (latar, tema, sampul/isi, atau mode Logo/Hitam berganti).
 
+import { locale, t } from "./i18n";
+
 export const TEXT_EFFECTS = ["none", "fade", "rise", "drop", "zoom", "blur", "slide", "wipe"] as const;
 export type TextEffect = (typeof TEXT_EFFECTS)[number];
 
@@ -45,9 +47,9 @@ export function parseMs(raw: string | undefined, fallback: number): number {
   return Math.round(Math.min(MAX_MS, Math.max(MIN_MS, n)));
 }
 
-/** "0,4 dtk" */
+/** "0,4 dtk" / "0.4 s" */
 export function formatMs(ms: number): string {
-  return `${(ms / 1000).toLocaleString("id-ID", { maximumFractionDigits: 2 })} dtk`;
+  return t("{n} dtk", { n: (ms / 1000).toLocaleString(locale(), { maximumFractionDigits: 2 }) });
 }
 
 function mediaKey(media: import("./types").LiveMedia | null | undefined): string {

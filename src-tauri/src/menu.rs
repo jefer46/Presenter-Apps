@@ -5,21 +5,75 @@
 //! operator; tindakannya dijalankan di frontend (OperatorApp).
 
 use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItemBuilder, SubmenuBuilder};
-use tauri::{AppHandle, Emitter, Runtime};
+use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 pub const MENU_EVENT: &str = "menu://action";
 pub const MAIN_WINDOW: &str = "main";
 
-pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
-    let item = |id: &str, text: &str, accel: Option<&str>| {
-        let mut b = MenuItemBuilder::with_id(id, text);
+/// Label menu dalam bahasa Inggris; teks Indonesia adalah kuncinya.
+fn english(text: &str) -> &str {
+    match text {
+        "Berkas" => "File",
+        "Ibadah Baru…" => "New Service…",
+        "Salin Ibadah untuk Minggu Berikutnya…" => "Copy Service for Next Week…",
+        "Impor Tata Ibadah (Word)…" => "Import Order of Service (Word)…",
+        "Impor Buku Lagu (PDF)…" => "Import Songbook (PDF)…",
+        "Impor Alkitab (EasyWorship .ewb)…" => "Import Bible (EasyWorship .ewb)…",
+        "Impor Foto / Video…" => "Import Photo / Video…",
+        "Cadangkan Data…" => "Back Up Data…",
+        "Pulihkan Data dari Cadangan…" => "Restore Data from Backup…",
+        "Buka Folder Data" => "Open Data Folder",
+        "Keluar" => "Quit",
+        "Presentasi" => "Present",
+        "Buka Layar Proyektor" => "Open Projector Screen",
+        "Tutup Layar Proyektor" => "Close Projector Screen",
+        "Buka Layar Panggung (Pemusik/Pemimpin)" => "Open Stage Display (Musicians/Leaders)",
+        "Layar Hitam  [B]" => "Black Screen  [B]",
+        "Sembunyikan Teks  [C]" => "Hide Text  [C]",
+        "Tampilkan Logo  [L]" => "Show Logo  [L]",
+        "Hitung Mundur…  [T]" => "Countdown…  [T]",
+        "Pesan di Layar…  [M]" => "On-screen Message…  [M]",
+        "Hapus Pesan di Layar" => "Clear On-screen Message",
+        "Tampilan" => "View",
+        "Susunan Ibadah" => "Order of Service",
+        "Pustaka Lagu" => "Song Library",
+        "Alkitab" => "Bible",
+        "Media (Foto/Video)" => "Media (Photos/Videos)",
+        "Tema, Latar, Sampul, dan Penutup…" => "Theme, Background, Cover and Closing…",
+        "Transisi…" => "Transitions…",
+        "Alat" => "Tools",
+        "Pengaturan…" => "Settings…",
+        "Bantuan" => "Help",
+        "Panduan Singkat" => "Quick Guide",
+        "Pintasan Keyboard" => "Keyboard Shortcuts",
+        "Tentang RISEN Worship Presenter" => "About RISEN Worship Presenter",
+        other => other,
+    }
+}
+
+/// Memasang menu di jendela operator sesuai bahasa di pengaturan.
+pub fn install<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<()> {
+    let menu = build(app, lang == "en")?;
+    #[cfg(target_os = "macos")]
+    app.set_menu(menu)?;
+    #[cfg(not(target_os = "macos"))]
+    if let Some(main) = app.get_webview_window(MAIN_WINDOW) {
+        main.set_menu(menu)?;
+    }
+    Ok(())
+}
+
+pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>> {
+    let tr = |text: &'static str| if en { english(text) } else { text };
+    let item = |id: &str, text: &'static str, accel: Option<&str>| {
+        let mut b = MenuItemBuilder::with_id(id, tr(text));
         if let Some(a) = accel {
             b = b.accelerator(a);
         }
         b.build(app)
     };
 
-    let file = SubmenuBuilder::new(app, "Berkas")
+    let file = SubmenuBuilder::new(app, tr("Berkas"))
         .item(&item("service.new", "Ibadah Baru…", Some("CmdOrCtrl+N"))?)
         .item(&item("service.duplicate", "Salin Ibadah untuk Minggu Berikutnya…", None)?)
         .separator()
@@ -46,7 +100,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .select_all()
         .build()?;
 
-    let present = SubmenuBuilder::new(app, "Presentasi")
+    let present = SubmenuBuilder::new(app, tr("Presentasi"))
         .item(&item("live.output", "Buka Layar Proyektor", Some("F5"))?)
         .item(&item("live.output.close", "Tutup Layar Proyektor", None)?)
         .item(&item("live.stage", "Buka Layar Panggung (Pemusik/Pemimpin)", Some("F6"))?)
@@ -60,21 +114,21 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item("live.message.clear", "Hapus Pesan di Layar", None)?)
         .build()?;
 
-    let view = SubmenuBuilder::new(app, "Tampilan")
+    let view = SubmenuBuilder::new(app, tr("Tampilan"))
         .item(&item("view.service", "Susunan Ibadah", Some("CmdOrCtrl+1"))?)
         .item(&item("view.songs", "Pustaka Lagu", Some("CmdOrCtrl+2"))?)
         .item(&item("view.bible", "Alkitab", Some("CmdOrCtrl+3"))?)
         .item(&item("view.media", "Media (Foto/Video)", Some("CmdOrCtrl+4"))?)
         .separator()
-        .item(&item("view.theme", "Tema, Latar, Sampul & Penutup…", Some("CmdOrCtrl+T"))?)
+        .item(&item("view.theme", "Tema, Latar, Sampul, dan Penutup…", Some("CmdOrCtrl+T"))?)
         .item(&item("view.transition", "Transisi…", Some("CmdOrCtrl+Shift+T"))?)
         .build()?;
 
-    let tools = SubmenuBuilder::new(app, "Alat")
+    let tools = SubmenuBuilder::new(app, tr("Alat"))
         .item(&item("tools.settings", "Pengaturan…", Some("CmdOrCtrl+,"))?)
         .build()?;
 
-    let help = SubmenuBuilder::new(app, "Bantuan")
+    let help = SubmenuBuilder::new(app, tr("Bantuan"))
         .item(&item("help.guide", "Panduan Singkat", None)?)
         .item(&item("help.shortcuts", "Pintasan Keyboard", Some("F1"))?)
         .separator()

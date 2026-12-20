@@ -2,6 +2,7 @@
 
 import { convertFileSrc } from "@tauri-apps/api/core";
 import type { LiveMedia, Media } from "./types";
+import { t } from "./i18n";
 
 /** Ekstensi yang diterima (sama dengan media.rs). */
 export const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "gif", "bmp"];
@@ -34,7 +35,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Gambar tidak bisa dibuka"));
+    img.onerror = () => reject(new Error(t("Gambar tidak bisa dibuka")));
     img.src = src;
   });
 }
@@ -46,7 +47,7 @@ function loadVideoFrame(src: string): Promise<HTMLVideoElement> {
     video.crossOrigin = "anonymous";
     video.muted = true;
     video.preload = "auto";
-    const fail = () => reject(new Error("Video tidak bisa diputar. Gunakan MP4 (H.264) atau WEBM."));
+    const fail = () => reject(new Error(t("Video tidak bisa diputar. Gunakan MP4 (H.264) atau WEBM.")));
     const timer = setTimeout(fail, 15000);
     video.onerror = () => {
       clearTimeout(timer);
@@ -69,19 +70,19 @@ export async function makeThumbnail(media: Media): Promise<Uint8Array> {
   const source = media.kind === "video" ? await loadVideoFrame(src) : await loadImage(src);
   const width = source instanceof HTMLVideoElement ? source.videoWidth : source.naturalWidth;
   const height = source instanceof HTMLVideoElement ? source.videoHeight : source.naturalHeight;
-  if (!width || !height) throw new Error("Ukuran media tidak terbaca");
+  if (!width || !height) throw new Error(t("Ukuran media tidak terbaca"));
 
   const canvas = document.createElement("canvas");
   canvas.width = THUMB_WIDTH;
   canvas.height = THUMB_HEIGHT;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas tidak tersedia");
+  if (!ctx) throw new Error(t("Canvas tidak tersedia"));
   const scale = Math.max(THUMB_WIDTH / width, THUMB_HEIGHT / height);
   const w = width * scale;
   const h = height * scale;
   ctx.drawImage(source, (THUMB_WIDTH - w) / 2, (THUMB_HEIGHT - h) / 2, w, h);
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
-  if (!blob) throw new Error("Gagal membuat gambar kecil");
+  if (!blob) throw new Error(t("Gagal membuat gambar kecil"));
   return new Uint8Array(await blob.arrayBuffer());
 }

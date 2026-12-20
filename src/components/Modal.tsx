@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { t } from "../lib/i18n";
 
 interface Props {
   title: string;
@@ -21,7 +22,7 @@ export function Modal({ title, onClose, children, footer, className }: Props) {
         <header className="panel__header">
           <h2>{title}</h2>
           <button type="button" onClick={onClose}>
-            Tutup
+            {t("Tutup")}
           </button>
         </header>
         <div className="modal__body">{children}</div>

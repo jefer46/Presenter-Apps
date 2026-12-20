@@ -4,6 +4,8 @@ import { useNow } from "../components/LiveView";
 import { formatRemaining } from "../lib/time";
 import { useForwardKeys, useLiveState } from "./OutputApp";
 import { splitRole } from "../lib/roles";
+import { useSettings } from "../lib/settings";
+import { locale, setLanguage, t } from "../lib/i18n";
 
 const MODE_LABEL: Record<string, string> = {
   black: "LAYAR HITAM",
@@ -39,6 +41,8 @@ function StageText({ text, className }: { text: string; className: string }) {
  */
 export function StageApp() {
   const live = useLiveState();
+  const settings = useSettings(console.error);
+  setLanguage(settings.uiLanguage);
   const now = useNow(true);
   useForwardKeys();
 
@@ -51,11 +55,11 @@ export function StageApp() {
     await win.setFullscreen(!(await win.isFullscreen()));
   };
 
-  const clock = new Date(now).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  const clock = new Date(now).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
   // Sembunyikan 30 detik setelah waktu habis agar tidak terus menampilkan 00:00.
   const countdown =
     live.countdown && live.countdown.until - now > -30_000 ? formatRemaining(live.countdown.until - now) : null;
-  const status = MODE_LABEL[live.mode];
+  const status = MODE_LABEL[live.mode] ? t(MODE_LABEL[live.mode]) : undefined;
 
   return (
     <main className="stage" onDoubleClick={() => void toggleFullscreen().catch(console.error)}>
@@ -65,7 +69,7 @@ export function StageApp() {
         <span className="spacer" />
         {status && <span className="stage__status">{status}</span>}
         <span className="stage__title">
-          {live.slide ? `${live.slide.title} — ${live.slide.label}` : "Belum ada slide"}
+          {live.slide ? `${live.slide.title} — ${live.slide.label}` : t("Belum ada slide")}
         </span>
       </header>
       <section className="stage__current">
@@ -76,10 +80,13 @@ export function StageApp() {
         )}
       </section>
       <section className="stage__next">
-        <h2>Berikutnya{live.next ? ` · ${live.next.title} — ${live.next.label}` : ""}</h2>
+        <h2>
+          {t("Berikutnya")}
+          {live.next ? ` · ${live.next.title} — ${live.next.label}` : ""}
+        </h2>
         {live.next?.text ? <StageText text={live.next.text} className="stage__next-text" /> : <p>—</p>}
       </section>
-      {live.message && <footer className="stage__message">Pesan di layar: {live.message}</footer>}
+      {live.message && <footer className="stage__message">{t("Pesan di layar: {text}", { text: live.message })}</footer>}
     </main>
   );
 }

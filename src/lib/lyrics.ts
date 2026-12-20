@@ -11,6 +11,7 @@
 // menulis ulang liriknya. Tanpa urutan, bagian tampil sesuai urutan tulis.
 
 import type { SlideLayout } from "./types";
+import { t } from "./i18n";
 
 export interface Section {
   key: string;
@@ -53,7 +54,7 @@ export function sectionLabel(key: string): string {
   if (!match) return key;
   const name = SECTION_NAMES[match[1].toUpperCase()];
   if (!name) return key;
-  return match[2] ? `${name} ${match[2]}` : name;
+  return match[2] ? `${t(name)} ${match[2]}` : t(name);
 }
 
 function normalizeKey(key: string): string {

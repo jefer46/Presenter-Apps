@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { formatRemaining, untilClock } from "../lib/time";
 import { Modal } from "./Modal";
+import { locale, t } from "../lib/i18n";
 
 interface Props {
   running: boolean;
@@ -12,7 +13,7 @@ interface Props {
 const QUICK = [1, 3, 5, 10, 15, 30];
 
 export function CountdownDialog({ running, onStart, onStop, onClose }: Props) {
-  const [title, setTitle] = useState("Ibadah akan dimulai dalam");
+  const [title, setTitle] = useState(() => t("Ibadah akan dimulai dalam"));
   const [minutes, setMinutes] = useState(5);
   const [clock, setClock] = useState("");
 
@@ -20,18 +21,18 @@ export function CountdownDialog({ running, onStart, onStop, onClose }: Props) {
 
   return (
     <Modal
-      title="Hitung mundur"
+      title={t("Hitung mundur")}
       onClose={onClose}
       footer={
         <>
           {running && (
             <button type="button" className="danger" onClick={onStop}>
-              Hentikan hitung mundur
+              {t("Hentikan hitung mundur")}
             </button>
           )}
           <span className="spacer" />
           <button type="button" onClick={onClose}>
-            Batal
+            {t("Batal")}
           </button>
           <button
             type="button"
@@ -39,17 +40,17 @@ export function CountdownDialog({ running, onStart, onStop, onClose }: Props) {
             disabled={target === null}
             onClick={() => target !== null && onStart(target, title.trim())}
           >
-            Tampilkan di proyektor
+            {t("Tampilkan di proyektor")}
           </button>
         </>
       }
     >
       <label className="field">
-        Teks di atas waktu
+        {t("Teks di atas waktu")}
         <input value={title} onChange={(e) => setTitle(e.target.value)} />
       </label>
       <div className="field">
-        Lama
+        {t("Lama")}
         <div className="row">
           {QUICK.map((n) => (
             <button
@@ -61,20 +62,24 @@ export function CountdownDialog({ running, onStart, onStop, onClose }: Props) {
                 setMinutes(n);
               }}
             >
-              {n} menit
+              {t("{n} menit", { n })}
             </button>
           ))}
         </div>
       </div>
       <label className="field">
-        atau sampai jam (mis. 09:00)
+        {t("atau sampai jam (mis. 09:00)")}
         <input type="time" value={clock} onChange={(e) => setClock(e.target.value)} />
       </label>
       {target !== null && (
         <p className="muted">
-          Berakhir pukul {new Date(target).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} (
-          {formatRemaining(target - Date.now())}). Hitung mundur juga tampil di layar panggung. Klik slide mana pun untuk
-          kembali ke slide.
+          {t(
+            "Berakhir pukul {time} ({left}). Hitung mundur juga tampil di layar panggung. Klik slide mana pun untuk kembali ke slide.",
+            {
+              time: new Date(target).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }),
+              left: formatRemaining(target - Date.now()),
+            },
+          )}
         </p>
       )}
     </Modal>

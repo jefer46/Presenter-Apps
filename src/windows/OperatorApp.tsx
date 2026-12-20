@@ -57,6 +57,7 @@ import { SongLibrary } from "../components/SongLibrary";
 import { ThemePicker, type ThemeChoice } from "../components/ThemePicker";
 import { WordImportDialog } from "../components/WordImportDialog";
 import { useLogo } from "./OutputApp";
+import { setLanguage, t } from "../lib/i18n";
 
 type Tab = "service" | "songs" | "bible" | "media";
 
@@ -95,8 +96,7 @@ function itemIdOf(key: string | null): number | null {
  */
 function buildServiceDecks(
   service: Service | null,
-  bibleItems: Map<number, Deck>,
-  media: Map<number, Media>,
+  bibleItems: Map<number, Deck>, media: Map<number, Media>,
 ): Deck[] {
   if (!service) return [];
   const background = (id: number | null) => {
@@ -167,6 +167,7 @@ export function OperatorApp() {
   // Batas baris lirik dipakai saat membangun deck; perbarui sebelum render.
   if (getLyricLines() !== settings.lyricLines) setLyricLines(settings.lyricLines);
   setSongTitles(settings.songTitle);
+  setLanguage(settings.uiLanguage);
 
   // ---- Media
   const [media, setMedia] = useState<Media[]>([]);
@@ -307,7 +308,7 @@ export function OperatorApp() {
     () => buildServiceDecks(service, bibleItems, mediaById),
     // settings.lyricLines: deck dibangun ulang bila batas baris berubah.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [service, bibleItems, mediaById, settings.lyricLines, settings.songTitle],
+    [service, bibleItems, mediaById, settings.lyricLines, settings.songTitle, settings.uiLanguage],
   );
 
   const preview: Deck | null = useMemo(() => {
@@ -315,7 +316,7 @@ export function OperatorApp() {
     if (previewKind === "songs") return selected ? songDeck(selected) : null;
     if (previewKind === "media") return null;
     return serviceDecks.find((d) => d.key === selectedKey) ?? null;
-  }, [previewKind, bibleDeck, selected, serviceDecks, selectedKey]);
+  }, [previewKind, bibleDeck, selected, serviceDecks, selectedKey, settings.uiLanguage]);
   const previewTheme = previewKind === "service" ? serviceTheme : defaultTheme;
 
   // Bila isi deck yang sedang live berubah (lagu/butir diedit), perbarui slidenya
@@ -675,7 +676,11 @@ export function OperatorApp() {
     try {
       const saved = await api.saveService({ ...toServiceInput(service), backgroundId: id });
       setService(saved);
-      setNotice(id === null ? "Latar ibadah kembali ke latar tema." : `Latar ibadah diganti: ${mediaById.get(id)?.name}.`);
+      setNotice(
+        id === null
+          ? t("Latar ibadah kembali ke latar tema.")
+          : t("Latar ibadah diganti: {name}.", { name: mediaById.get(id)?.name ?? "" }),
+      );
       if (liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById));
     } catch (e) {
       report(e);
@@ -688,7 +693,7 @@ export function OperatorApp() {
       service.items.map((i) => (i.id === selectedItemId ? { ...toItemInput(i), backgroundId: id } : toItemInput(i))),
     );
     if (saved) {
-      setNotice(`Latar butir diganti: ${id === null ? "ikuti ibadah" : mediaById.get(id)?.name}.`);
+      setNotice(t("Latar butir diganti: {name}.", { name: id === null ? t("ikuti ibadah") : (mediaById.get(id)?.name ?? "") }));
       if (liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById));
     }
   };
@@ -698,7 +703,7 @@ export function OperatorApp() {
     const deck: Deck = {
       key: `media:${m.id}`,
       title: m.name,
-      slides: [{ index: 0, sectionKey: "media", label: m.kind === "video" ? "Video" : "Foto", text: "" }],
+      slides: [{ index: 0, sectionKey: "media", label: m.kind === "video" ? "Video" : t("Foto"), text: "" }],
       background: toLiveMedia(m, { sound: m.kind === "video", loop: false, dim: 0, fit: "contain" }),
     };
     showSlide(deck, 0, false);
@@ -721,25 +726,25 @@ export function OperatorApp() {
   const backup = async () => {
     const today = new Date().toISOString().slice(0, 10);
     const path = await saveDialog({
-      title: "Simpan cadangan data",
+      title: t("Simpan cadangan data"),
       defaultPath: `risen-cadangan-${today}.db`,
-      filters: [{ name: "Cadangan RISEN", extensions: ["db"] }],
+      filters: [{ name: t("Cadangan RISEN"), extensions: ["db"] }],
     });
     if (!path) return;
     await api.backupData(path);
-    setNotice(`Cadangan tersimpan di ${path}. Foto/video ada di folder data (Berkas → Buka Folder Data).`);
+    setNotice(t("Cadangan tersimpan di {path}. Foto/video ada di folder data (Berkas → Buka Folder Data).", { path }));
   };
 
   const restore = async () => {
     const path = await openDialog({
-      title: "Pilih file cadangan",
+      title: t("Pilih file cadangan"),
       multiple: false,
-      filters: [{ name: "Cadangan RISEN", extensions: ["db"] }],
+      filters: [{ name: t("Cadangan RISEN"), extensions: ["db"] }],
     });
     if (typeof path !== "string") return;
     const ok = await ask(
-      "Semua lagu, ibadah, Alkitab, dan pengaturan di komputer ini akan diganti dengan isi cadangan. Lanjutkan?",
-      { title: "Pulihkan data", kind: "warning", okLabel: "Pulihkan", cancelLabel: "Batal" },
+      t("Semua lagu, ibadah, Alkitab, dan pengaturan di komputer ini akan diganti dengan isi cadangan. Lanjutkan?"),
+      { title: t("Pulihkan data"), kind: "warning", okLabel: t("Pulihkan"), cancelLabel: t("Batal") },
     );
     if (!ok) return;
     await api.restoreData(path);
@@ -852,10 +857,10 @@ export function OperatorApp() {
   const uiDark = useUiTheme(settings.uiTheme) === "dark";
   const liveVideo = live.slide?.background?.kind === "video" && live.slide.background.sound;
   const displayLabel = !display
-    ? "Memeriksa layar…"
+    ? t("Memeriksa layar…")
     : display.extended
-      ? `${display.monitorCount} layar · Extend${display.outputOpen && display.outputFullscreen ? " · proyektor aktif" : ""}`
-      : "1 layar · Duplicate";
+      ? t("{n} layar · Extend", { n: display.monitorCount }) + (display.outputOpen && display.outputFullscreen ? t(" · proyektor aktif") : "")
+      : t("1 layar · Duplicate");
 
   return (
     <div className="operator">
@@ -866,7 +871,7 @@ export function OperatorApp() {
             <h1 className="brand__name">
               RISEN <small>Worship Presenter</small>
             </h1>
-            <span className="topbar__service">{service ? service.title : "Belum ada ibadah dibuka"}</span>
+            <span className="topbar__service">{service ? service.title : t("Belum ada ibadah dibuka")}</span>
           </div>
         </div>
         <span className="spacer" />
@@ -874,32 +879,32 @@ export function OperatorApp() {
           type="button"
           className={display?.extended ? "chip display-chip is-ok" : "chip display-chip"}
           onClick={() => setSettingsOpen(true)}
-          title="Pengaturan layar proyektor"
+          title={t("Pengaturan layar proyektor")}
         >
           <span className="dot" /> {displayLabel}
         </button>
-        <button type="button" className="ghost icon-only" onClick={() => setSettingsOpen(true)} title="Pengaturan (Ctrl+,)" aria-label="Pengaturan">
+        <button type="button" className="ghost icon-only" onClick={() => setSettingsOpen(true)} title={t("Pengaturan (Ctrl+,)")} aria-label={t("Pengaturan")}>
           <Icon name="settings" />
         </button>
         <button
           type="button"
           className="ghost icon-only"
           onClick={() => void saveSetting("uiTheme", uiDark ? "light" : "dark").catch(report)}
-          title={uiDark ? "Ganti ke tampilan terang" : "Ganti ke tampilan gelap"}
-          aria-label="Ganti tampilan gelap/terang"
+          title={uiDark ? t("Ganti ke tampilan terang") : t("Ganti ke tampilan gelap")}
+          aria-label={t("Ganti tampilan gelap/terang")}
         >
           <Icon name={uiDark ? "sun" : "moon"} />
         </button>
-        <button type="button" className="ghost" onClick={() => setPickingTheme(true)} title="Tema, latar, sampul & penutup (Ctrl+T)">
+        <button type="button" className="ghost" onClick={() => setPickingTheme(true)} title={t("Tema, latar, sampul & penutup (Ctrl+T)")}>
           <Icon name="theme" /> {themeById(service ? serviceTheme : defaultTheme).name}
         </button>
-        <button type="button" onClick={() => api.openOutput().catch(report)} title="Buka layar proyektor (F5)">
-          <Icon name="projector" /> Proyektor <kbd>F5</kbd>
+        <button type="button" onClick={() => api.openOutput().catch(report)} title={t("Buka layar proyektor (F5)")}>
+          <Icon name="projector" /> {t("Proyektor")} <kbd>F5</kbd>
         </button>
-        <button type="button" onClick={() => api.openStage().catch(report)} title="Layar panggung untuk pemusik (F6)">
-          <Icon name="stage" /> Panggung <kbd>F6</kbd>
+        <button type="button" onClick={() => api.openStage().catch(report)} title={t("Layar panggung untuk pemusik (F6)")}>
+          <Icon name="stage" /> {t("Panggung")} <kbd>F6</kbd>
         </button>
-        <div className="screen-controls" role="group" aria-label="Kendali layar proyektor">
+        <div className="screen-controls" role="group" aria-label={t("Kendali layar proyektor")}>
           {(
             [
               ["logo", "Logo", "L", "Tampilkan logo gereja (L)"],
@@ -912,10 +917,10 @@ export function OperatorApp() {
               type="button"
               className={live.mode === mode ? `mode mode--${mode} is-active` : `mode mode--${mode}`}
               onClick={() => toggleMode(mode)}
-              title={title}
+              title={t(title)}
               aria-pressed={live.mode === mode}
             >
-              <Icon name={mode} /> {label} <kbd>{key}</kbd>
+              <Icon name={mode} /> {t(label)} <kbd>{key}</kbd>
             </button>
           ))}
         </div>
@@ -925,7 +930,7 @@ export function OperatorApp() {
         <div className="error-bar" role="alert">
           {error}
           <button type="button" onClick={() => setError(null)}>
-            Tutup
+            {t("Tutup")}
           </button>
         </div>
       )}
@@ -933,7 +938,7 @@ export function OperatorApp() {
         <div className="notice-bar" role="status">
           {notice}
           <button type="button" onClick={() => setNotice(null)}>
-            Tutup
+            {t("Tutup")}
           </button>
         </div>
       )}
@@ -950,7 +955,7 @@ export function OperatorApp() {
               ] as const
             ).map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-                <Icon name={id} /> {label}
+                <Icon name={id} /> {t(label)}
               </button>
             ))}
           </div>
@@ -1055,13 +1060,13 @@ export function OperatorApp() {
                 </h2>
                 <span className="row">
                   {service && previewKind !== "service" && (
-                    <button type="button" onClick={addPreviewToService} title={`Tambahkan ke ${service.title}`}>
-                      + ke Ibadah
+                    <button type="button" onClick={addPreviewToService} title={t("Tambahkan ke {name}", { name: service.title })}>
+                      {t("+ ke Ibadah")}
                     </button>
                   )}
                   {previewKind === "songs" && selected && (
                     <button type="button" onClick={() => setEditingSong(selected)}>
-                      Ubah
+                      {t("Ubah")}
                     </button>
                   )}
                   {previewKind === "service" && service && (
@@ -1073,7 +1078,7 @@ export function OperatorApp() {
                         else setPickingTheme(true);
                       }}
                     >
-                      {selectedItemId === null ? "Ubah teks & tema" : "Ubah"}
+                      {selectedItemId === null ? t("Ubah teks & tema") : t("Ubah")}
                     </button>
                   )}
                 </span>
@@ -1086,19 +1091,18 @@ export function OperatorApp() {
                 onShow={showFromPreview}
                 emptyText={
                   previewKind === "bible"
-                    ? "Ayat tidak ditemukan di versi ini."
+                    ? t("Ayat tidak ditemukan di versi ini.")
                     : previewKind === "service"
-                      ? "Butir ini belum punya slide. Klik Ubah untuk mengisi, atau impor Alkitab untuk butir bacaan."
-                      : "Lagu ini belum memiliki lirik."
+                      ? t("Butir ini belum punya slide. Klik Ubah untuk mengisi, atau impor Alkitab untuk butir bacaan.")
+                      : t("Lagu ini belum memiliki lirik.")
                 }
               />
             </>
           ) : (
             <div className="empty-state">
-              <p className="empty-state__title">Belum ada yang dipilih</p>
+              <p className="empty-state__title">{t("Belum ada yang dipilih")}</p>
               <p className="muted">
-                Pilih butir ibadah, lagu, ayat Alkitab, atau foto/video di sebelah kiri untuk melihat slidenya. Klik slide
-                untuk menayangkannya.
+                {t("Pilih butir ibadah, lagu, ayat Alkitab, atau foto/video di sebelah kiri untuk melihat slidenya. Klik slide untuk menayangkannya.")}
               </p>
             </div>
           )}
@@ -1113,10 +1117,10 @@ export function OperatorApp() {
               {
                 {
                   normal: "",
-                  black: "HITAM",
-                  clear: "TEKS DISEMBUNYIKAN",
+                  black: t("HITAM"),
+                  clear: t("TEKS DISEMBUNYIKAN"),
                   logo: "LOGO",
-                  countdown: "HITUNG MUNDUR",
+                  countdown: t("HITUNG MUNDUR"),
                 }[live.mode]
               }
             </span>
@@ -1129,45 +1133,45 @@ export function OperatorApp() {
             scale={settings.textScale}
           />
           <p className="live__meta">
-            {live.slide ? `${live.slide.title} — ${live.slide.label}` : "Belum ada slide"}
+            {live.slide ? `${live.slide.title} — ${t(live.slide.label)}` : t("Belum ada slide")}
           </p>
           <div className="live-tools">
             <button
               type="button"
               className={live.mode === "countdown" ? "is-active" : ""}
               onClick={() => setCountdownOpen(true)}
-              title="Hitung mundur (T)"
+              title={t("Hitung mundur (T)")}
             >
-              <Icon name="timer" /> Hitung mundur <kbd>T</kbd>
+              <Icon name="timer" /> {t("Hitung mundur")} <kbd>T</kbd>
             </button>
             <button
               type="button"
               className={live.message ? "is-active" : ""}
               onClick={() => setMessageOpen(true)}
-              title="Pesan berjalan di layar (M)"
+              title={t("Pesan berjalan di layar (M)")}
             >
-              <Icon name="message" /> Pesan <kbd>M</kbd>
+              <Icon name="message" /> {t("Pesan")} <kbd>M</kbd>
             </button>
             {live.message && (
               <button type="button" onClick={() => void api.setLiveMessage(null).catch(report)}>
-                Hapus pesan
+                {t("Hapus pesan")}
               </button>
             )}
             {liveVideo && (
               <>
-                <button type="button" onClick={() => void api.mediaControl("play").catch(report)} title="Putar">
+                <button type="button" onClick={() => void api.mediaControl("play").catch(report)} title={t("Putar")}>
                   ▶
                 </button>
-                <button type="button" onClick={() => void api.mediaControl("pause").catch(report)} title="Jeda">
+                <button type="button" onClick={() => void api.mediaControl("pause").catch(report)} title={t("Jeda")}>
                   ❚❚
                 </button>
-                <button type="button" onClick={() => void api.mediaControl("restart").catch(report)} title="Dari awal">
+                <button type="button" onClick={() => void api.mediaControl("restart").catch(report)} title={t("Dari awal")}>
                   ⟲
                 </button>
               </>
             )}
           </div>
-          <h3>Berikutnya</h3>
+          <h3>{t("Berikutnya")}</h3>
           <SlideRenderer
             text={nextSlide?.slide.text}
             caption={nextSlide?.slide.caption}
@@ -1181,8 +1185,8 @@ export function OperatorApp() {
           <p className="live__meta">
             {nextSlide
               ? nextSlide.deck.key === liveDeck?.deck.key
-                ? nextSlide.slide.label
-                : `${nextSlide.deck.title} — ${nextSlide.slide.label}`
+                ? t(nextSlide.slide.label)
+                : `${nextSlide.deck.title} — ${t(nextSlide.slide.label)}`
               : "—"}
           </p>
         </aside>
@@ -1190,9 +1194,9 @@ export function OperatorApp() {
 
       <footer className="statusbar">
         <span>
-          <kbd>→</kbd>/<kbd>Spasi</kbd> berikutnya · <kbd>←</kbd> sebelumnya · <kbd>B</kbd> hitam · <kbd>C</kbd>{" "}
-          kosongkan · <kbd>L</kbd> logo · <kbd>F1</kbd> bantuan
-          {liveDeck?.fromService && " · di akhir butir, otomatis lanjut ke butir berikutnya"}
+          <kbd>→</kbd>/<kbd>{t("Spasi")}</kbd> {t("berikutnya")} · <kbd>←</kbd> {t("sebelumnya")} · <kbd>B</kbd>{" "}
+          {t("hitam")} · <kbd>C</kbd> {t("kosongkan")} · <kbd>L</kbd> {t("logo")} · <kbd>F1</kbd> {t("bantuan")}
+          {liveDeck?.fromService && t(" · di akhir butir, otomatis lanjut ke butir berikutnya")}
         </span>
       </footer>
 
@@ -1226,8 +1230,8 @@ export function OperatorApp() {
             openService(s);
             if (songs && (songs.added || songs.existing)) {
               setNotice(
-                `Pustaka lagu: ${songs.added} lagu baru disimpan` +
-                  (songs.existing ? `, ${songs.existing} sudah ada (tidak ditambahkan).` : "."),
+                t("Pustaka lagu: {n} lagu baru disimpan", { n: songs.added }) +
+                  (songs.existing ? t(", {n} sudah ada (tidak ditambahkan).", { n: songs.existing }) : "."),
               );
             }
           }}

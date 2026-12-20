@@ -5,6 +5,7 @@ import { getLyricLines, songDisplayTitle } from "../lib/deck";
 import { parseLiturgy, type ServiceDraft } from "../lib/liturgy";
 import { buildSlides } from "../lib/lyrics";
 import type { Service, ServiceItemInput, SongSummary } from "../lib/types";
+import { t } from "../lib/i18n";
 
 interface Props {
   /** `songs`: jumlah lagu baru yang masuk pustaka dan yang sudah ada. */
@@ -40,7 +41,7 @@ export function WordImportDialog({ onImported, onClose }: Props) {
       const path = await open({
         multiple: false,
         directory: false,
-        filters: [{ name: "Dokumen Word", extensions: ["docx"] }],
+        filters: [{ name: t("Dokumen Word"), extensions: ["docx"] }],
       });
       if (typeof path !== "string") return;
       setBusy(true);
@@ -104,33 +105,32 @@ export function WordImportDialog({ onImported, onClose }: Props) {
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="word-title">
       <div className="modal editor word-import">
         <header className="panel__header">
-          <h2 id="word-title">Impor tata ibadah dari Word</h2>
+          <h2 id="word-title">{t("Impor tata ibadah dari Word")}</h2>
           {fileName && <span className="muted">{fileName}</span>}
         </header>
 
         {!draft ? (
           <div className="word-import__empty">
             <p className="muted">
-              Pilih file <code>.docx</code> tata ibadah. Judul bagian, liturgi P/J, lagu beserta liriknya, dan bacaan
-              Alkitab akan dikenali otomatis. Anda bisa memeriksa hasilnya sebelum disimpan.
+              {t("Pilih file")} <code>.docx</code> {t("tata ibadah. Judul bagian, liturgi P/J, lagu beserta liriknya, dan bacaan Alkitab akan dikenali otomatis. Anda bisa memeriksa hasilnya sebelum disimpan.")}
             </p>
             <button type="button" className="primary" onClick={choose} disabled={busy}>
-              {busy ? "Membaca…" : "Pilih file Word"}
+              {busy ? t("Membaca…") : t("Pilih file Word")}
             </button>
           </div>
         ) : (
           <>
             <div className="editor__grid">
               <label className="field field--full">
-                Nama ibadah
+                {t("Nama ibadah")}
                 <input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
               </label>
               <label className="field">
-                Tanggal
+                {t("Tanggal")}
                 <input type="date" value={draft.date ?? ""} onChange={(e) => setDraft({ ...draft, date: e.target.value || null })} />
               </label>
             </div>
-            <h3>{draft.items.length} butir ditemukan</h3>
+            <h3>{t("{n} butir ditemukan", { n: draft.items.length })}</h3>
             <ol className="item-list item-list--preview">
               {draft.items.map((item, i) => {
                 const slides = item.kind === "bible" ? null : buildSlides(item.body, item.sequence, getLyricLines()).length;
@@ -138,15 +138,15 @@ export function WordImportDialog({ onImported, onClose }: Props) {
                 return (
                   <li key={i} className="item-row">
                     <span className="item-row__main">
-                      <span className={`badge badge--${item.kind}`}>{KIND_LABEL[item.kind]}</span>
+                      <span className={`badge badge--${item.kind}`}>{t(KIND_LABEL[item.kind])}</span>
                       <span className="item-row__text">
                         <span className="item-row__title">{item.title}</span>
                         <span className="item-row__sub">
                           {[
                             item.subtitle,
-                            slides !== null && (slides === 0 ? "kosong, isi nanti" : `${slides} slide`),
-                            item.kind === "bible" && "ayat diambil dari Alkitab yang diimpor",
-                            item.kind === "song" && (match ? "✓ ada di pustaka" : "lirik dari dokumen"),
+                            slides !== null && (slides === 0 ? t("kosong, isi nanti") : t("{n} slide", { n: slides })),
+                            item.kind === "bible" && t("ayat diambil dari Alkitab yang diimpor"),
+                            item.kind === "song" && (match ? t("✓ ada di pustaka") : t("lirik dari dokumen")),
                           ]
                             .filter(Boolean)
                             .join(" · ")}
@@ -159,8 +159,10 @@ export function WordImportDialog({ onImported, onClose }: Props) {
             </ol>
             {newSongs > 0 && (
               <p className="muted">
-                {newSongs} lagu belum ada di pustaka dan akan disimpan otomatis. Lagu yang sudah ada (mis. KJ/NNBT
-                yang sudah diimpor atau lagu yang pernah disimpan) tidak ditambahkan lagi.
+                {t(
+                  "{n} lagu belum ada di pustaka dan akan disimpan otomatis. Lagu yang sudah ada (mis. KJ/NNBT yang sudah diimpor atau lagu yang pernah disimpan) tidak ditambahkan lagi.",
+                  { n: newSongs },
+                )}
               </p>
             )}
           </>
@@ -171,16 +173,16 @@ export function WordImportDialog({ onImported, onClose }: Props) {
         <footer className="editor__footer">
           {draft && (
             <button type="button" onClick={choose} disabled={busy}>
-              Pilih file lain
+              {t("Pilih file lain")}
             </button>
           )}
           <span className="spacer" />
           <button type="button" onClick={onClose} disabled={busy && !!draft}>
-            Batal
+            {t("Batal")}
           </button>
           {draft && (
             <button type="button" className="primary" onClick={runImport} disabled={busy || !draft.title.trim()}>
-              {busy ? "Menyimpan…" : "Impor sebagai ibadah"}
+              {busy ? t("Menyimpan…") : t("Impor sebagai ibadah")}
             </button>
           )}
         </footer>

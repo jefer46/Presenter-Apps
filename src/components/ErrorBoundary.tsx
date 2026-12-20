@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { t } from "../lib/i18n";
 
 interface State {
   error: Error | null;
@@ -19,11 +20,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     if (!this.state.error) return this.props.children;
     return (
       <div className="crash">
-        <h1>Terjadi kesalahan di layar operator</h1>
-        <p>Layar proyektor tidak terpengaruh. Muat ulang untuk melanjutkan.</p>
+        <h1>{t("Terjadi kesalahan di layar operator")}</h1>
+        <p>{t("Layar proyektor tidak terpengaruh. Muat ulang untuk melanjutkan.")}</p>
         <pre>{String(this.state.error)}</pre>
         <button type="button" className="primary" onClick={() => window.location.reload()}>
-          Muat ulang
+          {t("Muat ulang")}
         </button>
       </div>
     );

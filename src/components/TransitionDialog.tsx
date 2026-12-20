@@ -15,6 +15,7 @@ import type { SlideLayout } from "../lib/types";
 import { Modal } from "./Modal";
 import { SceneTransition } from "./SceneTransition";
 import { SlideRenderer } from "./SlideRenderer";
+import { t } from "../lib/i18n";
 
 interface Props {
   settings: Settings;
@@ -67,12 +68,12 @@ export function TransitionDialog({ settings, onError, onClose }: Props) {
   };
 
   return (
-    <Modal title="Transisi tayangan" onClose={onClose} className="transitions">
+    <Modal title={t("Transisi tayangan")} onClose={onClose} className="transitions">
       <div className="transitions__layout">
         <div className="transitions__controls">
           <section className="settings__section">
-            <h3>Efek teks</h3>
-            <p className="muted">Saat slide berganti di latar yang sama, mis. bait lagu berikutnya atau liturgi lanjutan.</p>
+            <h3>{t("Efek teks")}</h3>
+            <p className="muted">{t("Saat slide berganti di latar yang sama, mis. bait lagu berikutnya atau liturgi lanjutan.")}</p>
             <div className="effect-grid">
               {TEXT_EFFECTS.map((effect) => (
                 <button
@@ -82,13 +83,13 @@ export function TransitionDialog({ settings, onError, onClose }: Props) {
                   aria-pressed={settings.transition === effect}
                   onClick={() => pickText(effect)}
                 >
-                  {TEXT_EFFECT_LABEL[effect]}
+                  {t(TEXT_EFFECT_LABEL[effect])}
                 </button>
               ))}
             </div>
             <label className="field field--range">
               <span>
-                Durasi efek teks <strong>{formatMs(settings.transitionMs)}</strong>
+                {t("Durasi efek teks")} <strong>{formatMs(settings.transitionMs)}</strong>
               </span>
               <input
                 type="range"
@@ -103,10 +104,9 @@ export function TransitionDialog({ settings, onError, onClose }: Props) {
           </section>
 
           <section className="settings__section">
-            <h3>Efek ganti slide, latar &amp; mode</h3>
+            <h3>{t("Efek ganti slide, latar & mode")}</h3>
             <p className="muted">
-              Saat latar foto/video, tema, atau bagian (sampul, isi, penutup) berganti, dan saat Logo, Layar Hitam,
-              atau Sembunyikan Teks dinyalakan/dimatikan.
+              {t("Saat latar foto/video, tema, atau bagian (sampul, isi, penutup) berganti, dan saat Logo, Layar Hitam, atau Sembunyikan Teks dinyalakan/dimatikan.")}
             </p>
             <div className="effect-grid">
               {SCENE_EFFECTS.map((effect) => (
@@ -117,13 +117,13 @@ export function TransitionDialog({ settings, onError, onClose }: Props) {
                   aria-pressed={settings.sceneTransition === effect}
                   onClick={() => pickScene(effect)}
                 >
-                  {SCENE_EFFECT_LABEL[effect]}
+                  {t(SCENE_EFFECT_LABEL[effect])}
                 </button>
               ))}
             </div>
             <label className="field field--range">
               <span>
-                Durasi efek ganti <strong>{formatMs(settings.sceneTransitionMs)}</strong>
+                {t("Durasi efek ganti")} <strong>{formatMs(settings.sceneTransitionMs)}</strong>
               </span>
               <input
                 type="range"
@@ -157,13 +157,13 @@ export function TransitionDialog({ settings, onError, onClose }: Props) {
           />
           <div className="row">
             <button type="button" onClick={() => setPlaying((p) => !p)}>
-              {playing ? "Jeda contoh" : "Putar contoh"}
+              {playing ? t("Jeda contoh") : t("Putar contoh")}
             </button>
             <button type="button" onClick={() => setStep((s) => s + 1)}>
-              Slide berikutnya
+              {t("Slide berikutnya")}
             </button>
           </div>
-          <p className="muted">Perubahan langsung berlaku di layar proyektor.</p>
+          <p className="muted">{t("Perubahan langsung berlaku di layar proyektor.")}</p>
         </div>
       </div>
     </Modal>

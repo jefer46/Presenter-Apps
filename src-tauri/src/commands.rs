@@ -10,6 +10,7 @@ use crate::service::{self, Service, ServiceInput, ServiceSummary};
 use crate::error::{Error, Result};
 use crate::live::{Countdown, Live, LiveMode, LiveSlide, LiveState, LIVE_EVENT};
 use crate::media::{self, Media, MediaDir};
+use crate::menu;
 use crate::settings::{self, SETTINGS_EVENT};
 
 use crate::display::{self, OUTPUT_WINDOW};
@@ -370,6 +371,9 @@ pub fn settings_get(db: State<'_, Db>) -> Result<std::collections::HashMap<Strin
 #[tauri::command]
 pub fn settings_set(app: AppHandle, db: State<'_, Db>, key: String, value: Option<String>) -> Result<()> {
     settings::set(&conn(&db), &key, value.as_deref())?;
+    if key == "ui_language" {
+        menu::install(&app, value.as_deref().unwrap_or("id"))?;
+    }
     app.emit(SETTINGS_EVENT, ())?;
     Ok(())
 }

@@ -3,6 +3,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { api } from "../lib/api";
 import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS, makeThumbnail, mediaUrl } from "../lib/media";
 import type { Media } from "../lib/types";
+import { t } from "../lib/i18n";
 
 interface Props {
   media: Media[];
@@ -22,17 +23,17 @@ export function MediaPanel({ media, selectedId, onSelect, onChanged, onError, im
   const importFiles = async () => {
     const picked = await open({
       multiple: true,
-      title: "Pilih foto atau video",
+      title: t("Pilih foto atau video"),
       filters: [
-        { name: "Foto dan video", extensions: [...IMAGE_EXTENSIONS, ...VIDEO_EXTENSIONS] },
-        { name: "Foto", extensions: IMAGE_EXTENSIONS },
+        { name: t("Foto dan video"), extensions: [...IMAGE_EXTENSIONS, ...VIDEO_EXTENSIONS] },
+        { name: t("Foto"), extensions: IMAGE_EXTENSIONS },
         { name: "Video", extensions: VIDEO_EXTENSIONS },
       ],
     });
     const paths = Array.isArray(picked) ? picked : picked ? [picked] : [];
     for (const [i, path] of paths.entries()) {
       const name = path.split(/[\\/]/).pop() ?? path;
-      setBusy(`Menyalin ${i + 1}/${paths.length}: ${name}`);
+      setBusy(t("Menyalin {i}/{n}: {name}", { i: i + 1, n: paths.length, name }));
       try {
         const item = await api.importMedia(path);
         try {
@@ -58,13 +59,13 @@ export function MediaPanel({ media, selectedId, onSelect, onChanged, onError, im
     <div className="media-panel">
       <div className="row">
         <button type="button" className="primary" onClick={() => void importFiles()} disabled={busy !== null}>
-          + Impor foto/video
+          {t("+ Impor foto/video")}
         </button>
       </div>
       {busy && <p className="muted">{busy}</p>}
-      <p className="muted hint">Foto JPG/PNG/WEBP atau video MP4 (H.264)/WEBM. File disalin ke folder data aplikasi.</p>
+      <p className="muted hint">{t("Foto JPG/PNG/WEBP atau video MP4 (H.264)/WEBM. File disalin ke folder data aplikasi.")}</p>
       {media.length === 0 ? (
-        <p className="empty">Belum ada media. Impor foto atau video untuk latar slide, logo, atau tayangan.</p>
+        <p className="empty">{t("Belum ada media. Impor foto atau video untuk latar slide, logo, atau tayangan.")}</p>
       ) : (
         <ul className="media-list">
           {media.map((m) => (
@@ -80,7 +81,7 @@ export function MediaPanel({ media, selectedId, onSelect, onChanged, onError, im
                 <span className="item-row__text">
                   <span className="item-row__title">{m.name}</span>
                   <span className={m.missing ? "item-row__sub warn" : "item-row__sub"}>
-                    {m.missing ? "file hilang" : m.kind === "video" ? "Video" : "Foto"}
+                    {m.missing ? t("file hilang") : m.kind === "video" ? "Video" : t("Foto")}
                   </span>
                 </span>
               </button>

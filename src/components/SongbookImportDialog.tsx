@@ -5,6 +5,7 @@ import { PdfCopyForbiddenError, readPdfLines } from "../lib/pdf";
 import { parseSongbook, type BookSong } from "../lib/songbook";
 import type { SongImportReport } from "../lib/types";
 import { Modal } from "./Modal";
+import { t } from "../lib/i18n";
 
 interface Props {
   onImported: () => void;
@@ -25,7 +26,7 @@ export function SongbookImportDialog({ onImported, onClose }: Props) {
 
   const choose = async () => {
     const path = await openDialog({
-      title: "Pilih PDF buku lagu",
+      title: t("Pilih PDF buku lagu"),
       multiple: false,
       filters: [{ name: "PDF", extensions: ["pdf"] }],
     });
@@ -37,16 +38,16 @@ export function SongbookImportDialog({ onImported, onClose }: Props) {
     setBusy(true);
     try {
       const data = await api.readDocument(path);
-      const lines = await readPdfLines(data, (n, total) => setProgress(`Membaca halaman ${n} dari ${total}…`));
+      const lines = await readPdfLines(data, (n, total) => setProgress(t("Membaca halaman {n} dari {total}…", { n, total })));
       const found = parseSongbook(lines);
       if (found.length === 0) {
         setError(
-          'Tidak ada lagu yang dikenali. Setiap lagu harus diawali nomor buku, mis. "NNBT 1 JUDUL LAGU" atau "KJ 10 JUDUL".',
+          t('Tidak ada lagu yang dikenali. Setiap lagu harus diawali nomor buku, mis. "NNBT 1 JUDUL LAGU" atau "KJ 10 JUDUL".'),
         );
       }
       setSongs(found);
     } catch (e) {
-      setError(e instanceof PdfCopyForbiddenError ? e.message : `PDF tidak dapat dibaca: ${String(e)}`);
+      setError(e instanceof PdfCopyForbiddenError ? t(e.message) : t("PDF tidak dapat dibaca: {error}", { error: String(e) }));
     } finally {
       setProgress(null);
       setBusy(false);
@@ -73,7 +74,7 @@ export function SongbookImportDialog({ onImported, onClose }: Props) {
 
   return (
     <Modal
-      title="Impor buku lagu (PDF)"
+      title={t("Impor buku lagu (PDF)")}
       onClose={onClose}
       className="songbook-import"
       footer={
@@ -81,15 +82,15 @@ export function SongbookImportDialog({ onImported, onClose }: Props) {
           <span className="spacer" />
           {report ? (
             <button type="button" className="primary" onClick={onClose}>
-              Selesai
+              {t("Selesai")}
             </button>
           ) : (
             <>
               <button type="button" onClick={onClose}>
-                Batal
+                {t("Batal")}
               </button>
               <button type="button" className="primary" disabled={busy || !songs?.length} onClick={() => void save()}>
-                Simpan {songs?.length ? `${songs.length} lagu` : ""} ke pustaka
+                {songs?.length ? t("Simpan {n} lagu ke pustaka", { n: songs.length }) : t("Simpan ke pustaka")}
               </button>
             </>
           )}
@@ -97,13 +98,11 @@ export function SongbookImportDialog({ onImported, onClose }: Props) {
       }
     >
       <p className="hint">
-        Untuk PDF buku lagu seperti NNBT yang setiap lagunya diawali nomor (mis. <b>NNBT 1 JUDUL</b>). Yang disimpan hanya
-        nomor, judul, dan lirik — nama pencipta, aransemen, nada dasar, dan referensi ayat dibuang. Lagu yang sudah ada di
-        pustaka (nomor atau judul sama) tidak ditambahkan lagi. File diproses di komputer ini saja.
+        {t("Untuk PDF buku lagu seperti NNBT yang setiap lagunya diawali nomor (mis.")} <b>NNBT 1 JUDUL</b>{t("). Yang disimpan hanya nomor, judul, dan lirik — nama pencipta, aransemen, nada dasar, dan referensi ayat dibuang. Lagu yang sudah ada di pustaka (nomor atau judul sama) tidak ditambahkan lagi. File diproses di komputer ini saja.")}
       </p>
       <div className="row">
         <button type="button" onClick={() => void choose()} disabled={busy}>
-          Pilih file PDF…
+          {t("Pilih file PDF…")}
         </button>
         {file && <span className="muted">{file}</span>}
       </div>
@@ -115,13 +114,14 @@ export function SongbookImportDialog({ onImported, onClose }: Props) {
       )}
       {report && (
         <p className="notice-inline" role="status">
-          {report.added} lagu baru disimpan. {report.skipped > 0 && `${report.skipped} lagu sudah ada, tidak ditambahkan.`}
+          {t("{n} lagu baru disimpan.", { n: report.added })}{" "}
+          {report.skipped > 0 && t("{n} lagu sudah ada, tidak ditambahkan.", { n: report.skipped })}
         </p>
       )}
       {songs && songs.length > 0 && !report && (
         <>
           <h3>
-            {songs.length} lagu ditemukan ({books})
+            {t("{n} lagu ditemukan ({books})", { n: songs.length, books })}
           </h3>
           <ol className="songbook-list">
             {songs.map((s) => (
@@ -129,7 +129,7 @@ export function SongbookImportDialog({ onImported, onClose }: Props) {
                 <span className="song-item__code">
                   {s.book} {s.number}
                 </span>{" "}
-                {s.title} <span className="muted">· {(s.lyrics.match(/^\[/gm) ?? []).length} bagian</span>
+                {s.title} <span className="muted">· {t("{n} bagian", { n: (s.lyrics.match(/^\[/gm) ?? []).length })}</span>
               </li>
             ))}
           </ol>

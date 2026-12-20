@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { buildSlides, unknownSequenceKeys } from "../lib/lyrics";
 import type { Song, SongInput } from "../lib/types";
+import { t } from "../lib/i18n";
 
 interface Props {
   song: Song | null; // null = lagu baru
@@ -73,39 +74,38 @@ export function SongEditor({ song, maxLines, onSave, onDelete, onClose }: Props)
         }}
       >
         <header className="panel__header">
-          <h2 id="editor-title">{song ? "Ubah Lagu" : "Lagu Baru"}</h2>
+          <h2 id="editor-title">{song ? t("Ubah Lagu") : t("Lagu Baru")}</h2>
         </header>
 
         <div className="editor__grid">
           <label className="field field--wide">
-            Judul
+            {t("Judul")}
             <input value={form.title} onChange={set("title")} autoFocus required />
           </label>
           <label className="field">
-            Buku
+            {t("Buku")}
             <input value={form.book ?? ""} onChange={set("book")} placeholder="KJ, PKJ, NKB…" />
           </label>
           <label className="field">
-            Nomor
+            {t("Nomor")}
             <input value={form.number ?? ""} onChange={set("number")} />
           </label>
           <label className="field field--wide">
-            Pencipta / sumber
+            {t("Pencipta / sumber")}
             <input value={form.author ?? ""} onChange={set("author")} />
           </label>
           <label className="field field--full">
-            Urutan tampil (opsional)
+            {t("Urutan tampil (opsional)")}
             <input value={form.sequence ?? ""} onChange={set("sequence")} placeholder="V1 C V2 C B C" />
             {unknown.length > 0 && (
-              <small className="warn">Tidak ada di lirik: {unknown.join(", ")}</small>
+              <small className="warn">{t("Tidak ada di lirik: {keys}", { keys: unknown.join(", ") })}</small>
             )}
           </label>
           <label className="field field--full">
-            Lirik
+            {t("Lirik")}
             <textarea value={form.lyrics} onChange={set("lyrics")} rows={16} spellCheck={false} />
             <small>
-              Tulis penanda bagian seperti <code>[V1]</code>, <code>[C]</code>, <code>[B]</code>. Baris
-              kosong memisahkan slide. Jumlah slide: <strong>{slideCount}</strong>
+              {t("Tulis penanda bagian seperti")} <code>[V1]</code>, <code>[C]</code>, <code>[B]</code>{t(". Baris kosong memisahkan slide. Jumlah slide:")} <strong>{slideCount}</strong>
             </small>
           </label>
         </div>
@@ -115,37 +115,37 @@ export function SongEditor({ song, maxLines, onSave, onDelete, onClose }: Props)
         <footer className="editor__footer">
           {confirm === "delete" && song ? (
             <>
-              <span className="warn">Hapus lagu ini secara permanen?</span>
+              <span className="warn">{t("Hapus lagu ini secara permanen?")}</span>
               <button type="button" className="danger" onClick={() => void onDelete(song.id)}>
-                Ya, hapus
+                {t("Ya, hapus")}
               </button>
               <button type="button" onClick={() => setConfirm(null)}>
-                Tidak
+                {t("Tidak")}
               </button>
             </>
           ) : confirm === "discard" ? (
             <>
-              <span className="warn">Perubahan belum disimpan.</span>
+              <span className="warn">{t("Perubahan belum disimpan.")}</span>
               <button type="button" className="danger" onClick={onClose}>
-                Buang perubahan
+                {t("Buang perubahan")}
               </button>
               <button type="button" onClick={() => setConfirm(null)}>
-                Kembali mengedit
+                {t("Kembali mengedit")}
               </button>
             </>
           ) : (
             <>
               {song && (
                 <button type="button" className="danger" onClick={() => setConfirm("delete")}>
-                  Hapus
+                  {t("Hapus")}
                 </button>
               )}
               <span className="spacer" />
               <button type="button" onClick={requestClose}>
-                Batal
+                {t("Batal")}
               </button>
               <button type="submit" className="primary" disabled={saving}>
-                {saving ? "Menyimpan…" : "Simpan (Ctrl+S)"}
+                {saving ? t("Menyimpan…") : t("Simpan (Ctrl+S)")}
               </button>
             </>
           )}
