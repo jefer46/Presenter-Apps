@@ -3,13 +3,13 @@ import { THEMES, autoCoverText, parseCoverText, themeById } from "./themes";
 
 describe("themes", () => {
   it("menyediakan 10 tema dengan id unik", () => {
-    expect(THEMES).toHaveLength(64);
-    expect(new Set(THEMES.map((t) => t.id)).size).toBe(64);
+    expect(THEMES).toHaveLength(66);
+    expect(new Set(THEMES.map((t) => t.id)).size).toBe(66);
     const count = (g: string) => THEMES.filter((t) => t.group === g).length;
     expect(
       [count("klasik"), count("modern"), count("galeri"), count("pola"), count("loop"), count("natal"), count("tahunbaru")],
-    ).toEqual([10, 10, 12, 10, 10, 6, 6]);
-    expect(THEMES.filter((t) => t.animated)).toHaveLength(21);
+    ).toEqual([10, 10, 14, 10, 10, 6, 6]);
+    expect(THEMES.filter((t) => t.animated)).toHaveLength(23);
     for (const t of THEMES) expect(t.id).toMatch(/^[a-z0-9-]+$/);
   });
 

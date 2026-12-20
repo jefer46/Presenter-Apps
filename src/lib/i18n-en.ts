@@ -135,8 +135,8 @@ export const EN: Record<string, string> = {
   "Berkas → Impor Tata Ibadah (Word), atau Ibadah Baru lalu tambahkan lagu (tab Lagu), ayat (tab Alkitab), dan teks liturgi.":
     "File → Import Order of Service (Word), or New Service and then add songs (Songs tab), verses (Bible tab) and liturgy text.",
   "Pilih tema dan latar": "Choose a theme and background",
-  "Tampilan → Tema. Pilih salah satu dari 64 tema (klasik, modern, galeri latar, pola, latar bergerak, Natal, Tahun Baru), atau latar foto/video dari tab Media.":
-    "View → Theme. Pick one of 64 themes (classic, modern, background gallery, patterns, moving backgrounds, Christmas, New Year), or a photo/video background from the Media tab.",
+  "Tampilan → Tema. Pilih salah satu dari 66 tema (klasik, modern, galeri latar, pola, latar bergerak, Natal, Tahun Baru), atau latar foto/video dari tab Media.":
+    "View → Theme. Pick one of 66 themes (classic, modern, background gallery, patterns, moving backgrounds, Christmas, New Year), or a photo/video background from the Media tab.",
   "Saat ibadah": "During the service",
   "Klik Sampul lalu tekan panah kanan/clicker untuk maju. Panel Berikutnya menampilkan slide selanjutnya. B = hitam, L = logo.":
     "Click Cover, then press the right arrow/clicker to advance. The Next panel shows the upcoming slide. B = black, L = logo.",
@@ -901,4 +901,8 @@ export const EN: Record<string, string> = {
   "Editor slide bebas: {where}": "Free slide editor: {where}",
   "Slide bebas": "Free slides",
   "Tombol ⊞ di pojok slide membuka editor bebas: tambahkan kotak teks, gambar/GIF/video, kotak, lingkaran, dan garis, lalu seret dan ubah ukurannya di mana saja.": "The ⊞ button on a slide's corner opens the free editor: add text boxes, images/GIFs/videos, rectangles, ellipses and lines, then drag and resize them anywhere.",
+  "Hitam pekat dengan cakram cahaya magenta, merah muda, dan lavender yang bertumpuk dan melayang. Lembut untuk penyembahan.": "Deep black with overlapping, floating magenta, pink and lavender light discs. Soft for worship.",
+  "Bokeh Magenta": "Magenta Bokeh",
+  "Biru tua dengan kabut toska bercahaya dan hamparan partikel cahaya yang berkilau. Megah dan tenang.": "Deep blue with glowing teal haze and a field of sparkling light particles. Majestic and calm.",
+  "Partikel Kosmik": "Cosmic Particles",
 };

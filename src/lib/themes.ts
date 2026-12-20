@@ -239,6 +239,8 @@ const MODERN = extra("modern", [
 /** Galeri Latar (src/themes-galeri.css): latar bergaya foto ibadah, digambar ulang dengan CSS/SVG. */
 const GALERI = extra("galeri", [
   ["bokeh-malam", "Bokeh Malam", "Lingkaran cahaya merah muda dan ungu yang melayang pelan di atas gelap. Hangat untuk malam pujian.", "dark", ["#14041a", "#c23bff", "#ff7ad9"], true],
+  ["bokeh-magenta", "Bokeh Magenta", "Hitam pekat dengan cakram cahaya magenta, merah muda, dan lavender yang bertumpuk dan melayang. Lembut untuk penyembahan.", "dark", ["#050208", "#c13cff", "#ff8de0"], true],
+  ["partikel-kosmik", "Partikel Kosmik", "Biru tua dengan kabut toska bercahaya dan hamparan partikel cahaya yang berkilau. Megah dan tenang.", "dark", ["#031422", "#19c9e0", "#9ffcff"], true],
   ["nebula-toska", "Nebula Toska", "Awan nebula toska dengan butiran bintang yang berkelip. Tenang dan megah.", "dark", ["#021821", "#14a6be", "#7ff7ff"], true],
   ["garis-hijau", "Garis Hijau", "Hijau tua dengan berkas garis halus di sudut. Rapi dan teduh.", "dark", ["#084a39", "#0d6a52", "#d6e6c4"]],
   ["garis-samudra", "Garis Samudra", "Gradien biru toska dengan pita garis putih terpilin di sudut. Bersih dan modern.", "dark", ["#0b4562", "#1f9bb8", "#ffffff"]],

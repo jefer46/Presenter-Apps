@@ -1,4 +1,4 @@
-# Generator src/themes-galeri.css (kelompok tema "Galeri Latar", 12 tema).
+# Generator src/themes-galeri.css (kelompok tema "Galeri Latar", 14 tema).
 # Pakai: python3 scripts/gen-themes-galeri.py src/themes-galeri.css
 #
 # Terinspirasi latar ibadah populer: bokeh, nebula, garis gelombang, salib dan
@@ -219,6 +219,28 @@ BOKEH_B = svg(
     bokeh(9, 34, 1600, 900, ["#ff9be0", "#ffffff", "#b38bff", "#ff5fa8"], 14, 46, 0.12, 0.3), 1600, 900, "xMidYMid slice"
 )
 
+MAGENTA = ["#ff3fbf", "#c13cff", "#ff8de0", "#9a6bff", "#e04fff"]
+DISC_DEFS = "".join(
+    f"<radialGradient id='d{i}'><stop offset='0' stop-color='{c}' stop-opacity='0.45'/>"
+    f"<stop offset='0.82' stop-color='{c}' stop-opacity='0.6'/><stop offset='0.93' stop-color='{c}' stop-opacity='0.85'/>"
+    f"<stop offset='1' stop-color='{c}' stop-opacity='0'/></radialGradient>"
+    for i, c in enumerate(MAGENTA)
+)
+
+
+def discs(seed, n, w, h, rmin, rmax, omin, omax):
+    """Cakram bokeh berisi dengan tepi sedikit lebih terang, saling menumpuk."""
+    rr = random.Random(seed)
+    return "".join(
+        f"<circle cx='{rr.uniform(-40, w + 40):.0f}' cy='{rr.uniform(-40, h + 40):.0f}' r='{rr.uniform(rmin, rmax):.0f}' "
+        f"fill='url(#d{rr.randrange(len(MAGENTA))})' opacity='{rr.uniform(omin, omax):.2f}'/>"
+        for _ in range(n)
+    )
+
+
+MAGENTA_FAR = svg(discs(31, 40, 1600, 900, 50, 120, 0.25, 0.55), 1600, 900, "xMidYMid slice", DISC_DEFS)
+MAGENTA_NEAR = svg(discs(37, 55, 1600, 900, 18, 60, 0.35, 0.85), 1600, 900, "xMidYMid slice", DISC_DEFS)
+
 NEBULA_DOTS = svg(
     stars(21, 260, 1600, 900, ("#ffffff", "#8ff6ff", "#46d9ff"), 0.6, 2.2)
     + "".join(
@@ -232,6 +254,59 @@ NEBULA_DOTS = svg(
 )
 NEBULA_DUST = svg(
     stars(44, 420, 1600, 900, ("#ffffff", "#b8fbff"), 0.4, 1.3, 1.0), 1600, 900, "xMidYMid slice"
+)
+
+
+def particle_plane(seed, n, w, h, top, colors):
+    """Bidang partikel bercahaya dengan kesan kedalaman: makin ke bawah makin besar."""
+    rr = random.Random(seed)
+    out = []
+    for _ in range(n):
+        t = rr.random() ** 1.6
+        y = top + t * (h - top) + rr.uniform(-12, 12)
+        r = 0.6 + t * 3.4 * rr.uniform(0.6, 1.2)
+        out.append(
+            f"<circle cx='{rr.uniform(0, w):.0f}' cy='{y:.0f}' r='{r:.1f}' fill='{rr.choice(colors)}' "
+            f"fill-opacity='{rr.uniform(0.35, 1):.2f}'/>"
+        )
+    return "".join(out)
+
+
+COSMIC_SMOKE = svg(
+    "<g filter='url(%23s)'>"
+    "<ellipse cx='1450' cy='150' rx='330' ry='210' fill='#19e3f0' fill-opacity='0.55'/>"
+    "<ellipse cx='1530' cy='190' rx='120' ry='90' fill='#9ffcff' fill-opacity='0.8'/>"
+    "<ellipse cx='1050' cy='330' rx='420' ry='170' fill='#0f8fa6' fill-opacity='0.4'/>"
+    "<ellipse cx='620' cy='300' rx='260' ry='120' fill='#1f7fae' fill-opacity='0.35'/>"
+    "<ellipse cx='250' cy='170' rx='300' ry='150' fill='#185a8c' fill-opacity='0.35'/>"
+    "<ellipse cx='1250' cy='560' rx='380' ry='110' fill='#0b6f86' fill-opacity='0.3'/>"
+    "<ellipse cx='900' cy='40' rx='260' ry='90' fill='#11a5b5' fill-opacity='0.35'/>"
+    "</g>",
+    1600,
+    900,
+    "xMidYMid slice",
+    BLUR("s", 70),
+)
+COSMIC_PLANE = svg(
+    particle_plane(71, 1100, 1600, 900, 450, ("#ffffff", "#bff9ff", "#5fe4ff"))
+    + stars(73, 220, 1600, 900, ("#ffffff", "#9ff3ff", "#3fc4ff"), 0.4, 1.4, 0.55),
+    1600,
+    900,
+    "xMidYMid slice",
+)
+COSMIC_BOKEH = svg(
+    "".join(
+        f"<circle cx='{x}' cy='{y}' r='{r}' fill='{c}' filter='url(%23k)'/>"
+        for x, y, r, c in [
+            (60, 40, 8, "#6ff8ff"), (430, 40, 5, "#43c8ff"), (1210, 40, 5, "#6ff8ff"), (1470, 120, 7, "#9ffcff"),
+            (1380, 460, 6, "#43dfff"), (640, 330, 4, "#6ff8ff"), (230, 520, 4, "#2fb7ff"), (1180, 650, 5, "#6ff8ff"),
+            (760, 820, 6, "#e6ffff"), (260, 850, 5, "#9ffcff"), (1500, 800, 7, "#43dfff"), (980, 560, 3, "#6ff8ff"),
+        ]
+    ),
+    1600,
+    900,
+    "xMidYMid slice",
+    BLUR("k", 2.5),
 )
 
 GREEN_TOP = svg(line_waves(34, 1000, 600, 420, -20, 1020, 360, 90, 260, "#d6e6c4", 0.45), 1000, 600, "xMaxYMin meet")
@@ -394,7 +469,7 @@ SKY_CROSS = svg(
 
 
 CSS = f"""/*
- * Tema Galeri Latar (12 tema). JANGAN diedit langsung: dibuat oleh
+ * Tema Galeri Latar (14 tema). JANGAN diedit langsung: dibuat oleh
  * scripts/gen-themes-galeri.py. Gambar adalah CSS/SVG buatan sendiri.
  * Animasi hanya berjalan bila slide punya [data-motion] dan memakai jeda
  * var(--md). Durasi membagi 3600 detik. Daftar tema ada di src/lib/themes.ts.
@@ -685,6 +760,69 @@ CSS = f"""/*
   color: #0d3f86;
   text-shadow: 0 0 0.6em rgb(255 255 255 / 0.9);
   font-weight: 700;
+}}
+
+/* 14. Bokeh Magenta ---------------------------------------------------- */
+.slide[data-theme="bokeh-magenta"] {{
+  --t-bg: radial-gradient(ellipse 55% 50% at 65% 45%, rgb(120 20 110 / 0.45), transparent 75%),
+    radial-gradient(ellipse 50% 45% at 25% 60%, rgb(80 20 120 / 0.35), transparent 75%), #050208;
+  --slide-text: #ffffff;
+  --slide-heading: #ffb8ec;
+  --slide-people: #ffe08a;
+  --slide-caption: #f5d6f0;
+  --slide-accent: #ff7fd8;
+  --t-content: 0.85;
+}}
+.slide[data-theme="bokeh-magenta"] .slide__decor i:nth-child(1) {{
+  inset: -8%;
+  background-image: {MAGENTA_FAR};
+  filter: blur(1.1cqh);
+}}
+.slide[data-theme="bokeh-magenta"] .slide__decor i:nth-child(2) {{
+  inset: -8%;
+  background-image: {MAGENTA_NEAR};
+  filter: blur(0.3cqh);
+}}
+.slide[data-motion][data-theme="bokeh-magenta"] .slide__decor i:nth-child(1) {{
+  animation: gal-float-b 36s ease-in-out var(--md) infinite alternate;
+}}
+.slide[data-motion][data-theme="bokeh-magenta"] .slide__decor i:nth-child(2) {{
+  animation: gal-float-a 22s ease-in-out var(--md) infinite alternate;
+}}
+
+/* 13. Partikel Kosmik ------------------------------------------------- */
+.slide[data-theme="partikel-kosmik"] {{
+  --t-bg: radial-gradient(ellipse 60% 45% at 50% 75%, rgb(10 60 90 / 0.45), transparent 70%),
+    linear-gradient(180deg, #031422 0%, #041a2c 55%, #02101b 100%);
+  --t-font: "Montserrat", "Segoe UI", sans-serif;
+  --slide-text: #ffffff;
+  --slide-heading: #7ff3ff;
+  --slide-people: #ffe08a;
+  --slide-caption: #c4f1fb;
+  --slide-accent: #4fe3ff;
+  --t-content: 0.9;
+}}
+.slide[data-theme="partikel-kosmik"] .slide__decor::before {{
+  background-image: {COSMIC_SMOKE};
+}}
+.slide[data-theme="partikel-kosmik"] .slide__decor i:nth-child(1) {{
+  background-image: {COSMIC_PLANE};
+}}
+.slide[data-theme="partikel-kosmik"] .slide__decor i:nth-child(2) {{
+  background-image: {COSMIC_BOKEH};
+}}
+.slide[data-motion][data-theme="partikel-kosmik"] .slide__decor::before {{
+  animation: gal-glow 9s ease-in-out var(--md) infinite alternate;
+}}
+.slide[data-motion][data-theme="partikel-kosmik"] .slide__decor i:nth-child(1) {{
+  animation: gal-drift 50s linear var(--md) infinite alternate;
+}}
+.slide[data-motion][data-theme="partikel-kosmik"] .slide__decor i:nth-child(2) {{
+  animation: gal-float-a 24s ease-in-out var(--md) infinite alternate;
+}}
+@keyframes gal-glow {{
+  from {{ opacity: 0.75; }}
+  to {{ opacity: 1; }}
 }}
 
 @keyframes gal-float-a {{
