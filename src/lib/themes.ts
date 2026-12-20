@@ -5,11 +5,12 @@
 // ringan, tajam di resolusi apa pun, dan tanpa urusan lisensi gambar.
 // Gaya ada di src/themes.css dengan selektor [data-theme="<id>"].
 
-export type ThemeGroup = "klasik" | "modern" | "pola" | "loop" | "natal" | "tahunbaru";
+export type ThemeGroup = "klasik" | "modern" | "galeri" | "pola" | "loop" | "natal" | "tahunbaru";
 
 export const THEME_GROUPS: [ThemeGroup, string][] = [
   ["klasik", "Klasik"],
   ["modern", "Modern"],
+  ["galeri", "Galeri Latar"],
   ["pola", "Pola & Grafik"],
   ["loop", "Latar Bergerak"],
   ["natal", "Natal"],
@@ -216,6 +217,12 @@ const TITLE_WIDTH: Record<string, number> = {
   "senja-krem": 0.52,
   duotone: 0.68,
 };
+const GALERI_TITLE: Record<string, number> = {
+  "kertas-sobek": 0.52,
+  "langit-injil": 0.42,
+  "salib-merpati": 0.55,
+};
+
 const MODERN = extra("modern", [
   ["malam-pujian", "Malam Pujian", "Suasana konser ungu dengan bingkai garis emas dan judul bergaya kuas. Untuk ibadah pemuda dan malam pujian.", "dark", ["#2a0d3e", "#7a2a5f", "#f3dea4"]],
   ["cahaya-lembut", "Cahaya Lembut", "Navy gelap dengan lengkung ungu bercahaya dan label berbentuk pil. Bersih dan kekinian.", "dark", ["#121637", "#5242d8", "#b3a8ff"]],
@@ -229,9 +236,26 @@ const MODERN = extra("modern", [
   ["duotone", "Duotone", "Gradien magenta ke jingga yang tegas dengan lingkaran besar. Berani untuk acara pemuda.", "dark", ["#b0124f", "#e0325f", "#ff8a3d"]],
 ], 0.6, 0.62).map((t) => ({ ...t, titleCharWidth: TITLE_WIDTH[t.id] ?? t.titleCharWidth }));
 
+/** Galeri Latar (src/themes-galeri.css): latar bergaya foto ibadah, digambar ulang dengan CSS/SVG. */
+const GALERI = extra("galeri", [
+  ["bokeh-malam", "Bokeh Malam", "Lingkaran cahaya merah muda dan ungu yang melayang pelan di atas gelap. Hangat untuk malam pujian.", "dark", ["#14041a", "#c23bff", "#ff7ad9"], true],
+  ["nebula-toska", "Nebula Toska", "Awan nebula toska dengan butiran bintang yang berkelip. Tenang dan megah.", "dark", ["#021821", "#14a6be", "#7ff7ff"], true],
+  ["garis-hijau", "Garis Hijau", "Hijau tua dengan berkas garis halus di sudut. Rapi dan teduh.", "dark", ["#084a39", "#0d6a52", "#d6e6c4"]],
+  ["garis-samudra", "Garis Samudra", "Gradien biru toska dengan pita garis putih terpilin di sudut. Bersih dan modern.", "dark", ["#0b4562", "#1f9bb8", "#ffffff"]],
+  ["salib-merpati", "Salib & Merpati", "Langit putih ke biru dengan salib bercahaya dan merpati. Untuk Pentakosta dan doa.", "dark", ["#c8cff0", "#4553ad", "#ffffff"]],
+  ["bintang-ungu", "Bintang Betlehem", "Langit ungu, bintang besar bersinar, dan kandang di bukit. Untuk ibadah Natal.", "dark", ["#24094f", "#8457d1", "#ffffff"]],
+  ["malam-majus", "Malam Majus", "Malam biru berbintang dengan orang Majus berunta menuju bintang. Untuk Natal dan Epifani.", "dark", ["#06204f", "#1a63b8", "#e8f4ff"], true],
+  ["fajar-natal", "Fajar Natal", "Cahaya fajar keemasan di atas kandang, gembala, dan rombongan Majus. Untuk Natal.", "dark", ["#3d4f9c", "#c48aa0", "#f59b5c"]],
+  ["nada-pujian", "Nada Pujian", "Biru cerah dengan salib bercahaya dan not balok di kiri. Untuk ibadah pujian dan paduan suara.", "dark", ["#2f6fd6", "#5c97ea", "#ffffff"]],
+  ["kertas-sobek", "Kertas Sobek", "Langit berawan, tepi kertas sobek, dan padang rumput dengan judul huruf tulisan tangan.", "dark", ["#3f86c6", "#5b6b2c", "#fff4dc"]],
+  ["langit-injil", "Langit Injil", "Langit biru, salib kayu di atas batu, dan judul besar bergradasi biru. Tegas untuk tema bulanan.", "dark", ["#0f4fb3", "#79b7f2", "#7a4a28"]],
+  ["salib-awan", "Salib di Atas Awan", "Langit cerah, lautan awan, dan salib batu di atas bukit hijau. Untuk Paskah dan Kenaikan.", "dark", ["#1666c9", "#7fc0f5", "#56a03b"]],
+], 0.62, 0.6).map((t) => ({ ...t, titleCharWidth: GALERI_TITLE[t.id] ?? t.titleCharWidth }));
+
 export const THEMES: readonly Theme[] = [
   ...CLASSIC.map((t) => ({ ...t, group: "klasik" as const })),
   ...MODERN,
+  ...GALERI,
   ...PATTERN,
   ...LOOP,
   ...CHRISTMAS,

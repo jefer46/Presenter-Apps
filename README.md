@@ -55,16 +55,18 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 
 **Tampilan**
 
-- **52 tema**, masing-masing dengan tata letak **Sampul**, **Isi**, dan **Penutup**:
+- **64 tema**, masing-masing dengan tata letak **Sampul**, **Isi**, dan **Penutup**:
   10 klasik, 10 modern (bingkai emas dan judul kuas, lengkung bercahaya, kaca buram, gradien mesh, lampu panggung, dan lainnya),
-  10 pola dan grafik, 10 latar bergerak (looping), 6 Natal (3 biasa, 3 bergerak), dan 6 Tahun Baru (3 biasa, 3 bergerak).
+  12 galeri latar (bokeh, nebula, garis gelombang, salib dan merpati, malam Natal, nada pujian, langit dan awan; digambar ulang dengan CSS/SVG), 10 pola dan grafik, 10 latar bergerak (looping), 6 Natal (3 biasa, 3 bergerak), dan 6 Tahun Baru (3 biasa, 3 bergerak).
 - **Pengaturan transisi** (Tampilan → Transisi…): efek dan durasi untuk teks, pergantian slide, dan latar.
 - **Rasio layar** 16:9, 16:10, atau 4:3, dan **jenis huruf bawaan** untuk semua slide (Pengaturan → Teks dan slide).
 - Latar gambar/video sendiri, logo, layar hitam/kosong, hitung mundur, dan stage display.
-- **Layar logo** (tombol Logo / `L`) diatur di Pengaturan → Gereja dan logo: latar tema, hitam, atau foto/video;
-  ukuran logo (kecil sampai penuh layar); nama gereja di bawah logo; dan teks tambahan, dengan pratinjau langsung.
+- **Layar logo** (tombol Logo / `L`) punya editor sendiri (tombol ✎ di samping Logo, atau Pengaturan → Gereja dan logo):
+  teks bebas, gambar logo (bisa diunggah, GIF juga), ukuran logo, huruf, dan latar tema, hitam, warna, atau foto/video, dengan pratinjau langsung.
+- **Latar per slide** (tombol ✎ di slide): latar tema, warna polos, atau foto/GIF/video loop, untuk slide itu saja,
+  semua slide kecuali sampul, atau semua slide termasuk sampul. Judul lagu juga bisa diganti dari sini.
 - **Lapisan** di panel Live: sembunyikan teks, latar, atau pesan secara terpisah, atau **Bersihkan semua** sekaligus.
-  Tambahkan **logo** dan **jam** kecil di pojok layar; posisi, ukuran, dan format jam diatur di Pengaturan → Props di pojok layar.
+  Tambahkan **logo** (gambar sendiri, bisa diunggah) dan **jam** kecil di pojok layar; posisi, ukuran, dan format jam diatur di Pengaturan → Props di pojok layar.
 - **Pesan di layar** (pengumuman, tombol `M`): ukuran, kecepatan gulir, posisi atas/bawah, 6 gaya warna, cara tampil
   (otomatis, selalu bergulir, selalu diam), dan contoh pesan siap pakai.
 - **Jendela proyektor** terpisah: otomatis layar penuh di monitor kedua (Extend), atau Duplicate.
@@ -160,7 +162,7 @@ src/                        Frontend React
   lib/deck.ts               Lagu / perikop → deck slide
   lib/liturgy.ts            Paragraf Word → susunan ibadah (+ liturgy.test.ts)
   lib/service.ts            Butir ibadah → deck slide (+ sampul dan penutup)
-  lib/themes.ts             Katalog 52 tema (+ themes.test.ts)
+  lib/themes.ts             Katalog 64 tema (+ themes.test.ts)
   lib/i18n.ts, i18n-en.ts   Bahasa antarmuka (teks Indonesia sebagai kunci, kamus English)
   lib/lyricsOnline.ts       Pencarian lirik LRCLIB dan peringkat hasil (+ tes)
   lib/pptx.ts               Slide PowerPoint → butir ibadah (+ tes)

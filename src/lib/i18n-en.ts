@@ -135,8 +135,8 @@ export const EN: Record<string, string> = {
   "Berkas → Impor Tata Ibadah (Word), atau Ibadah Baru lalu tambahkan lagu (tab Lagu), ayat (tab Alkitab), dan teks liturgi.":
     "File → Import Order of Service (Word), or New Service and then add songs (Songs tab), verses (Bible tab) and liturgy text.",
   "Pilih tema dan latar": "Choose a theme and background",
-  "Tampilan → Tema. Pilih salah satu dari 52 tema (klasik, modern, pola, latar bergerak, Natal, Tahun Baru), atau latar foto/video dari tab Media.":
-    "View → Theme. Pick one of 52 themes (classic, modern, patterns, moving backgrounds, Christmas, New Year), or a photo/video background from the Media tab.",
+  "Tampilan → Tema. Pilih salah satu dari 64 tema (klasik, modern, galeri latar, pola, latar bergerak, Natal, Tahun Baru), atau latar foto/video dari tab Media.":
+    "View → Theme. Pick one of 64 themes (classic, modern, background gallery, patterns, moving backgrounds, Christmas, New Year), or a photo/video background from the Media tab.",
   "Saat ibadah": "During the service",
   "Klik Sampul lalu tekan panah kanan/clicker untuk maju. Panel Berikutnya menampilkan slide selanjutnya. B = hitam, L = logo.":
     "Click Cover, then press the right arrow/clicker to advance. The Next panel shows the upcoming slide. B = black, L = logo.",
@@ -821,4 +821,17 @@ export const EN: Record<string, string> = {
   "Unggah gambar logo dari komputer…": "Upload a logo image from this computer…",
   "Atur teks, gambar logo, huruf, dan latar (tema, hitam, warna, foto/GIF/video) layar Logo dengan pratinjau langsung.": "Set the Logo screen's text, logo image, font and background (theme, black, colour, photo/GIF/video) with a live preview.",
   "Ubah layar logo…": "Edit the Logo screen…",
+  "Galeri Latar": "Background Gallery",
+  "Lingkaran cahaya merah muda dan ungu yang melayang pelan di atas gelap. Hangat untuk malam pujian.": "Pink and purple circles of light drifting slowly over darkness. Warm for worship nights.",
+  "Awan nebula toska dengan butiran bintang yang berkelip. Tenang dan megah.": "Teal nebula clouds with twinkling specks of stars. Calm and majestic.",
+  "Hijau tua dengan berkas garis halus di sudut. Rapi dan teduh.": "Deep green with bundles of fine lines in the corners. Neat and calm.",
+  "Gradien biru toska dengan pita garis putih terpilin di sudut. Bersih dan modern.": "Blue-teal gradient with twisted white line ribbons in the corners. Clean and modern.",
+  "Langit putih ke biru dengan salib bercahaya dan merpati. Untuk Pentakosta dan doa.": "White-to-blue sky with a glowing cross and a dove. For Pentecost and prayer.",
+  "Langit ungu, bintang besar bersinar, dan kandang di bukit. Untuk ibadah Natal.": "Purple sky, a great shining star and a stable on the hill. For Christmas services.",
+  "Malam biru berbintang dengan orang Majus berunta menuju bintang. Untuk Natal dan Epifani.": "Starry blue night with the Magi on camels following the star. For Christmas and Epiphany.",
+  "Cahaya fajar keemasan di atas kandang, gembala, dan rombongan Majus. Untuk Natal.": "Golden dawn light over the stable, shepherds and the Magi. For Christmas.",
+  "Biru cerah dengan salib bercahaya dan not balok di kiri. Untuk ibadah pujian dan paduan suara.": "Bright blue with a glowing cross and musical notes on the left. For praise services and choirs.",
+  "Langit berawan, tepi kertas sobek, dan padang rumput dengan judul huruf tulisan tangan.": "Cloudy sky, a torn paper edge and a meadow, with a handwritten-style title.",
+  "Langit biru, salib kayu di atas batu, dan judul besar bergradasi biru. Tegas untuk tema bulanan.": "Blue sky, a wooden cross on a rock and a big blue gradient title. Bold for monthly themes.",
+  "Langit cerah, lautan awan, dan salib batu di atas bukit hijau. Untuk Paskah dan Kenaikan.": "Clear sky, a sea of clouds and a stone cross on a green hill. For Easter and Ascension.",
 };

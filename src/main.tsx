@@ -10,6 +10,7 @@ import "./styles.css";
 import "./themes.css";
 import "./themes-extra.css";
 import "./themes-modern.css";
+import "./themes-galeri.css";
 
 // Satu bundle untuk semua jendela; label jendela menentukan tampilannya.
 const label = getCurrentWebviewWindow().label;
