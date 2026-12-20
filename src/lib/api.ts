@@ -20,6 +20,7 @@ import type {
   ServiceSummary,
   Song,
   SongInput,
+  SongSource,
   SongSummary,
   VerseRow,
 } from "./types";
@@ -45,7 +46,9 @@ export interface DisplayStatus {
 }
 
 export const api = {
-  searchSongs: (query: string) => invoke<SongSummary[]>("songs_search", { query }),
+  /** `source`: "" = lagu manual, nama file = satu file impor, null = semua. */
+  searchSongs: (query: string, source: string | null = null) => invoke<SongSummary[]>("songs_search", { query, source }),
+  songSources: () => invoke<SongSource[]>("song_sources"),
   getSong: (id: number) => invoke<Song | null>("song_get", { id }),
   saveSong: (song: SongInput) => invoke<Song>("song_save", { song }),
   /** Hasilnya: id butir ibadah yang tertaut ke lagu itu (untuk urungkan). */

@@ -18,7 +18,7 @@ fn english(text: &str) -> &str {
         "Salin Ibadah untuk Minggu Berikutnya…" => "Copy Service for Next Week…",
         "Import Tata Ibadah (Word / PowerPoint)…" => "Import Order of Service (Word / PowerPoint)…",
         "Tab Baru" => "New Tab",
-        "Impor Buku Lagu (PDF)…" => "Import Songbook (PDF)…",
+        "Import Lagu (PDF / Word)…" => "Import Songs (PDF / Word)…",
         "Impor Alkitab (EasyWorship .ewb)…" => "Import Bible (EasyWorship .ewb)…",
         "Impor Foto / Video…" => "Import Photo / Video…",
         "Cadangkan Data…" => "Back Up Data…",
@@ -88,7 +88,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>>
         .separator()
         .item(&item("import.word", "Import Tata Ibadah (Word / PowerPoint)…", Some("CmdOrCtrl+O"))?)
         .item(&item("songs.online", "Cari Lirik di Internet…", Some("CmdOrCtrl+Shift+F"))?)
-        .item(&item("import.songbook", "Impor Buku Lagu (PDF)…", None)?)
+        .item(&item("import.songbook", "Import Lagu (PDF / Word)…", None)?)
         .item(&item("import.bible", "Impor Alkitab (EasyWorship .ewb)…", None)?)
         .item(&item("import.media", "Impor Foto / Video…", Some("CmdOrCtrl+I"))?)
         .separator()

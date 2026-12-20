@@ -11,7 +11,15 @@ export interface Song extends SongSummary {
   author: string | null;
   lyrics: string;
   sequence: string | null;
+  /** Nama file asal impor; null = ditambahkan manual. */
+  source: string | null;
   updatedAt: string;
+}
+
+/** Kelompok pustaka lagu per file impor (null = lagu manual). */
+export interface SongSource {
+  source: string | null;
+  count: number;
 }
 
 export interface SongInput {
@@ -22,6 +30,8 @@ export interface SongInput {
   author?: string | null;
   lyrics: string;
   sequence?: string | null;
+  /** Nama file asal (hanya untuk lagu baru dari impor). */
+  source?: string | null;
 }
 
 /** Hasil impor banyak lagu (lihat db::SongImportReport). */

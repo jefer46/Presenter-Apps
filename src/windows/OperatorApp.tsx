@@ -12,7 +12,8 @@ import {
   onRemoteShow,
   type DisplayStatus,
 } from "../lib/api";
-import { getLyricLines, setLyricLines, setSongTitles, songDeck, type Deck } from "../lib/deck";
+import { getLyricLines, setLyricLines, setSongTitles, songDeck, songDisplayTitle, type Deck } from "../lib/deck";
+import { parseLiturgy } from "../lib/liturgy";
 import { makeThumbnail, toLiveMedia } from "../lib/media";
 import { pptxToItems, titleFromFile } from "../lib/pptx";
 import { saveSetting, useSettings } from "../lib/settings";
@@ -43,6 +44,7 @@ import type {
   ServiceSummary,
   Song,
   SongInput,
+  SongSource,
   SongSummary,
 } from "../lib/types";
 import { BiblePanel } from "../components/BiblePanel";
@@ -110,6 +112,7 @@ function songInputOf(song: Song): SongInput {
     author: song.author,
     lyrics: song.lyrics,
     sequence: song.sequence,
+    source: song.source,
   };
 }
 
@@ -267,7 +270,8 @@ export function OperatorApp() {
   const [editingItem, setEditingItem] = useState<ServiceItem | { kind: ServiceItemKind } | null>(null);
   /** Impor Word: true = dialog memilih file sendiri, string = file sudah dipilih. */
   const [importingWord, setImportingWord] = useState<string | boolean>(false);
-  const [importingBook, setImportingBook] = useState(false);
+  /** Impor buku lagu PDF: true = dialog memilih file, string = file sudah dipilih. */
+  const [importingBook, setImportingBook] = useState<string | boolean>(false);
   /** Pencarian lirik di internet; nilainya kata kunci awal. */
   const [lyricsSearch, setLyricsSearch] = useState<string | null>(null);
 
@@ -280,13 +284,30 @@ export function OperatorApp() {
   const [live, setLive] = useState<LiveState>({ mode: "normal", slide: null });
   const [liveDeck, setLiveDeck] = useState<LiveDeck | null>(null);
 
+  // Kelompok pustaka lagu per file impor (tab di atas daftar lagu).
+  // null = semua, "" = lagu manual, nama file = lagu dari file itu.
+  const [songSource, setSongSource] = useState<string | null>(null);
+  const [songSources, setSongSources] = useState<SongSource[]>([]);
+  useEffect(() => {
+    api
+      .songSources()
+      .then((list) => {
+        setSongSources(list);
+        // Kelompok yang sudah kosong (semua lagunya dihapus) kembali ke "Semua".
+        setSongSource((current) =>
+          current === null || list.some((s) => (s.source ?? "") === current) ? current : null,
+        );
+      })
+      .catch(report);
+  }, [songsVersion, report]);
+
   // Pencarian lagu (dengan jeda singkat saat mengetik).
   useEffect(() => {
     const timer = setTimeout(() => {
-      api.searchSongs(query).then(setSongs).catch(report);
+      api.searchSongs(query, songSource).then(setSongs).catch(report);
     }, 120);
     return () => clearTimeout(timer);
-  }, [query, songsVersion, report]);
+  }, [query, songSource, songsVersion, report]);
 
   // Lagu terpilih = pratinjau. Memilih lagu tidak mengubah layar proyektor.
   useEffect(() => {
@@ -731,6 +752,60 @@ export function OperatorApp() {
 
   const [openingPptx, setOpeningPptx] = useState(false);
   /** Membuka PowerPoint sebagai ibadah baru di tab baru; teksnya bisa diubah per butir. */
+  /**
+   * Tombol Import di tab Lagu: PDF buku lagu, atau lagu-lagu di dalam dokumen
+   * Word. Lagu baru dikelompokkan dalam tab bernama file asalnya.
+   */
+  const importSongsFile = async () => {
+    const path = await openDialog({
+      title: t("Import lagu"),
+      filters: [
+        { name: t("Buku lagu PDF atau Word"), extensions: ["pdf", "docx"] },
+        { name: "PDF", extensions: ["pdf"] },
+        { name: t("Dokumen Word"), extensions: ["docx"] },
+      ],
+    }).catch(report);
+    if (typeof path !== "string") return;
+    if (/\.pdf$/i.test(path)) {
+      setImportingBook(path);
+      return;
+    }
+    const source = path.split(/[\\/]/).pop() ?? path;
+    try {
+      const draft = parseLiturgy(await api.readDocx(path));
+      const songs = draft.items.filter((i) => i.kind === "song" && i.body.trim());
+      if (songs.length === 0) {
+        report(t("Tidak ada lagu berlirik yang dikenali di {file}.", { file: source }));
+        return;
+      }
+      const result = await api.importSongs(
+        songs.map((i) => ({
+          title: songDisplayTitle(i.title),
+          book: i.songBook ?? null,
+          number: i.songNumber ?? null,
+          lyrics: i.body,
+          sequence: i.sequence,
+          source,
+        })),
+      );
+      showImportedSongs(source, result.added, result.skipped);
+    } catch (e) {
+      report(e);
+    }
+  };
+
+  /** Setelah impor lagu: buka tab kelompok file itu di pustaka. */
+  const showImportedSongs = (source: string, added: number, existing: number) => {
+    setSongsVersion((v) => v + 1);
+    setTab("songs");
+    setQuery("");
+    if (added > 0) setSongSource(source);
+    setNotice(
+      t("{file}: {n} lagu baru disimpan", { file: source, n: added }) +
+        (existing ? t(", {n} sudah ada (tidak ditambahkan).", { n: existing }) : "."),
+    );
+  };
+
   /** Satu tombol Import: Word (.docx) atau PowerPoint (.pptx), masing-masing menjadi tab baru. */
   const importFile = async () => {
     const path = await openDialog({
@@ -1009,7 +1084,8 @@ export function OperatorApp() {
   /** Lagu dari internet: disimpan ke pustaka bila belum ada, lalu langsung dimuat ke slide. */
   const pickOnlineSong = async (input: SongInput, addToService: boolean) => {
     try {
-      const result = await api.importSongs([input]);
+      // Lagu dari internet dikelompokkan dalam satu tab "Internet" di pustaka.
+      const result = await api.importSongs([{ ...input, source: input.source ?? "Internet" }]);
       const id = result.ids[0];
       if (!id) throw new Error(t("Lagu tidak dapat disimpan."));
       setSongsVersion((v) => v + 1);
@@ -1234,7 +1310,7 @@ export function OperatorApp() {
         setLyricsSearch(tab === "songs" ? query : "");
         break;
       case "import.songbook":
-        setImportingBook(true);
+        void importSongsFile();
         break;
       case "import.bible":
         setTab("bible");
@@ -1494,7 +1570,10 @@ export function OperatorApp() {
               selectedId={previewKind === "songs" ? selectedId : null}
               onSelect={selectSong}
               onNew={() => setEditingSong("new")}
-              onImportBook={() => setImportingBook(true)}
+              sources={songSources}
+              source={songSource}
+              onSourceChange={setSongSource}
+              onImport={() => void importSongsFile()}
               onSearchOnline={() => setLyricsSearch(query)}
             />
           </div>
@@ -1749,7 +1828,13 @@ export function OperatorApp() {
       )}
       {importingBook && (
         <SongbookImportDialog
-          onImported={() => setSongsVersion((v) => v + 1)}
+          initialPath={typeof importingBook === "string" ? importingBook : null}
+          onImported={(source) => {
+            setSongsVersion((v) => v + 1);
+            setTab("songs");
+            setQuery("");
+            if (source) setSongSource(source);
+          }}
           onClose={() => setImportingBook(false)}
         />
       )}

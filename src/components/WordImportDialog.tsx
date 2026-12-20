@@ -92,6 +92,7 @@ export function WordImportDialog({ initialPath, onImported, onClose }: Props) {
                 number: item.songNumber ?? null,
                 lyrics: item.body,
                 sequence: item.sequence,
+                source: fileName,
               };
             }),
           )

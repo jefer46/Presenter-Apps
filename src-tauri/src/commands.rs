@@ -27,8 +27,14 @@ fn conn<'a>(db: &'a State<'_, Db>) -> std::sync::MutexGuard<'a, rusqlite::Connec
 // ---------- Lagu ----------
 
 #[tauri::command]
-pub fn songs_search(db: State<'_, Db>, query: String) -> Result<Vec<SongSummary>> {
-    db::search_songs(&conn(&db), &query, 200)
+pub fn songs_search(db: State<'_, Db>, query: String, source: Option<String>) -> Result<Vec<SongSummary>> {
+    db::search_songs_in(&conn(&db), &query, 500, source.as_deref())
+}
+
+/// Kelompok pustaka lagu per file impor.
+#[tauri::command]
+pub fn song_sources(db: State<'_, Db>) -> Result<Vec<db::SongSource>> {
+    db::song_sources(&conn(&db))
 }
 
 #[tauri::command]

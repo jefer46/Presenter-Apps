@@ -626,4 +626,13 @@ export const EN: Record<string, string> = {
   "Pilih file Word (.docx) atau PowerPoint (.pptx).": "Choose a Word (.docx) or PowerPoint (.pptx) file.",
   "Ubah nama ibadah": "Rename service",
   "Import tata ibadah (Word / PowerPoint)": "Import order of service (Word / PowerPoint)",
+  "Import lagu": "Import songs",
+  "Buku lagu PDF atau Word": "PDF songbook or Word",
+  "Tidak ada lagu berlirik yang dikenali di {file}.": "No songs with lyrics were found in {file}.",
+  "{file}: {n} lagu baru disimpan": "{file}: {n} new songs saved",
+  "Manual": "Manual",
+  "Import lagu dari buku lagu PDF atau dokumen Word": "Import songs from a PDF songbook or a Word document",
+  "Internet": "Internet",
+  "Kelompok lagu per file impor": "Song groups by imported file",
+  "Lagu yang ditambahkan manual": "Songs added by hand",
 };

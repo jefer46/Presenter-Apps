@@ -2779,3 +2779,30 @@ button.linklike {
 button.linklike:hover {
   color: var(--text);
 }
+
+/* Tab kelompok lagu per file impor */
+.source-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 96px;
+  overflow-y: auto;
+}
+.source-tabs button {
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.source-tabs button[aria-selected="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text, #1b1405);
+}
+.source-tabs__count {
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}

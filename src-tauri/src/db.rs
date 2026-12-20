@@ -111,6 +111,13 @@ const MIGRATIONS: &[&str] = &[
         value TEXT NOT NULL
     );
     "#,
+    // v6: asal lagu (nama file impor) agar pustaka bisa dipilah per file.
+    // Lagu lama dari buku nyanyian dikelompokkan menurut nama bukunya.
+    r#"
+    ALTER TABLE songs ADD COLUMN source TEXT;
+    UPDATE songs SET source = book WHERE book IS NOT NULL AND TRIM(book) <> '';
+    CREATE INDEX idx_songs_source ON songs (source);
+    "#,
 ];
 
 /// Lirik contoh buatan sendiri (bukan lagu berhak cipta) untuk
@@ -141,6 +148,8 @@ pub struct Song {
     pub author: Option<String>,
     pub lyrics: String,
     pub sequence: Option<String>,
+    /// Nama file asal impor; `None` = ditambahkan manual.
+    pub source: Option<String>,
     pub updated_at: String,
 }
 
@@ -163,6 +172,26 @@ pub struct SongInput {
     pub author: Option<String>,
     pub lyrics: String,
     pub sequence: Option<String>,
+    /// Hanya dipakai saat lagu baru dibuat (impor); lagu yang diubah tetap di kelompoknya.
+    #[serde(default)]
+    pub source: Option<String>,
+}
+
+/// Satu kelompok di pustaka lagu: file impor, atau `None` untuk lagu manual.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SongSource {
+    pub source: Option<String>,
+    pub count: i64,
+}
+
+/// Kelompok lagu per file impor, yang terbaru di depan; lagu manual terakhir.
+pub fn song_sources(conn: &Connection) -> Result<Vec<SongSource>> {
+    let mut stmt = conn.prepare(
+        "SELECT source, COUNT(*) FROM songs GROUP BY source ORDER BY source IS NULL, MAX(id) DESC",
+    )?;
+    let rows = stmt.query_map([], |r| Ok(SongSource { source: r.get(0)?, count: r.get(1)? }))?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
 pub fn open(path: &Path) -> Result<Connection> {
@@ -269,15 +298,23 @@ fn row_to_summary(row: &Row) -> rusqlite::Result<SongSummary> {
 }
 
 /// Mencari lagu berdasarkan judul, lirik, atau buku+nomor ("KJ 25", "kj25").
+#[cfg(test)]
 pub fn search_songs(conn: &Connection, query: &str, limit: u32) -> Result<Vec<SongSummary>> {
+    search_songs_in(conn, query, limit, None)
+}
+
+/// Seperti `search_songs`, dibatasi satu kelompok: `Some("")` = lagu manual,
+/// `Some(file)` = lagu dari file impor itu, `None` = semua.
+pub fn search_songs_in(conn: &Connection, query: &str, limit: u32, source: Option<&str>) -> Result<Vec<SongSummary>> {
     let q = query.trim();
     let mut out = Vec::new();
     if q.is_empty() {
         let mut stmt = conn.prepare_cached(
             "SELECT id, title, book, number FROM songs
+             WHERE ?2 IS NULL OR COALESCE(source, '') = ?2
              ORDER BY title COLLATE NOCASE LIMIT ?1",
         )?;
-        for row in stmt.query_map(params![limit], row_to_summary)? {
+        for row in stmt.query_map(params![limit, source], row_to_summary)? {
             out.push(row?);
         }
         return Ok(out);
@@ -290,9 +327,10 @@ pub fn search_songs(conn: &Connection, query: &str, limit: u32) -> Result<Vec<So
 
     let mut stmt = conn.prepare_cached(
         r"SELECT id, title, book, number FROM songs
-          WHERE title LIKE ?1 ESCAPE '\'
+          WHERE (title LIKE ?1 ESCAPE '\'
              OR lyrics LIKE ?1 ESCAPE '\'
-             OR (COALESCE(book, '') || COALESCE(number, '')) LIKE ?2 ESCAPE '\'
+             OR (COALESCE(book, '') || COALESCE(number, '')) LIKE ?2 ESCAPE '\')
+            AND (?6 IS NULL OR COALESCE(source, '') = ?6)
           ORDER BY
              CASE
                WHEN (COALESCE(book, '') || COALESCE(number, '')) = ?3 COLLATE NOCASE THEN 0
@@ -303,7 +341,7 @@ pub fn search_songs(conn: &Connection, query: &str, limit: u32) -> Result<Vec<So
              title COLLATE NOCASE
           LIMIT ?5",
     )?;
-    for row in stmt.query_map(params![like, like_code, compact, prefix, limit], row_to_summary)? {
+    for row in stmt.query_map(params![like, like_code, compact, prefix, limit, source], row_to_summary)? {
         out.push(row?);
     }
     Ok(out)
@@ -312,7 +350,7 @@ pub fn search_songs(conn: &Connection, query: &str, limit: u32) -> Result<Vec<So
 pub fn get_song(conn: &Connection, id: i64) -> Result<Option<Song>> {
     let song = conn
         .query_row(
-            "SELECT id, title, book, number, author, lyrics, sequence, updated_at
+            "SELECT id, title, book, number, author, lyrics, sequence, updated_at, source
              FROM songs WHERE id = ?1",
             params![id],
             |row| {
@@ -325,6 +363,7 @@ pub fn get_song(conn: &Connection, id: i64) -> Result<Option<Song>> {
                     lyrics: row.get(5)?,
                     sequence: row.get(6)?,
                     updated_at: row.get(7)?,
+                    source: row.get(8)?,
                 })
             },
         )
@@ -360,9 +399,9 @@ pub fn save_song(conn: &Connection, input: SongInput) -> Result<Song> {
         }
         None => {
             conn.execute(
-                "INSERT INTO songs (title, book, number, author, lyrics, sequence)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                params![title, book, number, author, lyrics, sequence],
+                "INSERT INTO songs (title, book, number, author, lyrics, sequence, source)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![title, book, number, author, lyrics, sequence, none_if_blank(input.source)],
             )?;
             conn.last_insert_rowid()
         }
@@ -500,7 +539,11 @@ pub fn restore_song(conn: &mut Connection, mut input: SongInput, linked: &[i64])
             tx.execute("INSERT INTO songs (id, title) VALUES (?1, ?2)", params![id, input.title.trim()])?;
         }
     }
-    let song = save_song(&tx, input)?;
+    let source = none_if_blank(input.source.clone());
+    let mut song = save_song(&tx, input)?;
+    // Lagu yang dipulihkan kembali ke kelompok file asalnya.
+    tx.execute("UPDATE songs SET source = ?1 WHERE id = ?2", params![source, song.id])?;
+    song.source = source;
     for item in linked {
         tx.execute(
             "UPDATE service_items SET song_id = ?1 WHERE id = ?2 AND song_id IS NULL",
@@ -637,5 +680,35 @@ mod tests {
         assert_eq!(report.ids[1], report.ids[2]);
         // Lagu contoh bawaan + lagu lama + 2 lagu baru.
         assert_eq!(search_songs(&conn, "", 50).unwrap().len(), 4);
+    }
+
+    #[test]
+    fn imported_songs_are_grouped_by_source_file() {
+        let mut conn = open_in_memory().unwrap();
+        let with_source = |title: &str, source: Option<&str>| SongInput {
+            title: title.into(),
+            lyrics: format!("[V1]\n{title} baris"),
+            source: source.map(Into::into),
+            ..Default::default()
+        };
+        import_songs(&mut conn, vec![with_source("Satu", Some("buku-a.pdf")), with_source("Dua", Some("buku-a.pdf"))]).unwrap();
+        import_songs(&mut conn, vec![with_source("Tiga", Some("ibadah.docx")), with_source("Satu", Some("ibadah.docx"))]).unwrap();
+        save_song(&conn, with_source("Manual", None)).unwrap();
+
+        let sources = song_sources(&conn).unwrap();
+        let summary: Vec<(Option<&str>, i64)> = sources.iter().map(|s| (s.source.as_deref(), s.count)).collect();
+        // "Satu" sudah ada: tetap di kelompok file pertama, tidak digandakan.
+        // Lagu contoh bawaan (dibuat saat database baru) termasuk lagu manual.
+        assert_eq!(summary[0], (Some("ibadah.docx"), 1));
+        assert_eq!(summary[1], (Some("buku-a.pdf"), 2));
+        assert_eq!(summary[2].0, None);
+
+        let titles = |source: Option<&str>, q: &str| -> Vec<String> {
+            search_songs_in(&conn, q, 50, source).unwrap().into_iter().map(|s| s.title).collect()
+        };
+        assert_eq!(titles(Some("buku-a.pdf"), ""), ["Dua", "Satu"]);
+        assert_eq!(titles(Some("ibadah.docx"), "baris"), ["Tiga"]);
+        assert!(titles(Some(""), "").contains(&"Manual".to_string()));
+        assert_eq!(titles(None, "Tiga"), ["Tiga"]);
     }
 }

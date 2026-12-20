@@ -1,5 +1,5 @@
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { PdfCopyForbiddenError, readPdfLines } from "../lib/pdf";
 import { parseSongbook, type BookSong } from "../lib/songbook";
@@ -8,7 +8,10 @@ import { Modal } from "./Modal";
 import { t } from "../lib/i18n";
 
 interface Props {
-  onImported: () => void;
+  /** PDF yang sudah dipilih (tombol Import di tab Lagu). */
+  initialPath?: string | null;
+  /** `source`: nama file, dipakai sebagai tab kelompok lagu di pustaka. */
+  onImported: (source: string) => void;
   onClose: () => void;
 }
 
@@ -16,7 +19,7 @@ interface Props {
  * Impor buku lagu dari PDF (mis. NNBT). Hanya nomor, judul, dan lirik yang
  * disimpan; lagu yang sudah ada di pustaka tidak ditambahkan lagi.
  */
-export function SongbookImportDialog({ onImported, onClose }: Props) {
+export function SongbookImportDialog({ initialPath, onImported, onClose }: Props) {
   const [file, setFile] = useState<string | null>(null);
   const [songs, setSongs] = useState<BookSong[] | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
@@ -30,7 +33,15 @@ export function SongbookImportDialog({ onImported, onClose }: Props) {
       multiple: false,
       filters: [{ name: "PDF", extensions: ["pdf"] }],
     });
-    if (typeof path !== "string") return;
+    if (typeof path === "string") await load(path);
+  };
+
+  useEffect(() => {
+    if (initialPath) void load(initialPath);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPath]);
+
+  async function load(path: string) {
     setFile(path.split(/[\\/]/).pop() ?? path);
     setSongs(null);
     setReport(null);
@@ -52,17 +63,17 @@ export function SongbookImportDialog({ onImported, onClose }: Props) {
       setProgress(null);
       setBusy(false);
     }
-  };
+  }
 
   const save = async () => {
     if (!songs?.length) return;
     setBusy(true);
     try {
       const result = await api.importSongs(
-        songs.map((s) => ({ title: s.title, book: s.book, number: s.number, lyrics: s.lyrics, sequence: s.sequence })),
+        songs.map((s) => ({ title: s.title, book: s.book, number: s.number, lyrics: s.lyrics, sequence: s.sequence, source: file })),
       );
       setReport(result);
-      onImported();
+      onImported(file ?? "");
     } catch (e) {
       setError(String(e));
     } finally {
