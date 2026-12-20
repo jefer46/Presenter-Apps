@@ -55,8 +55,9 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 
 **Tampilan**
 
-- **42 tema**, masing-masing dengan tata letak **Sampul**, **Isi**, dan **Penutup**:
-  10 klasik, 10 pola dan grafik, 10 latar bergerak (looping), 6 Natal (3 biasa, 3 bergerak), dan 6 Tahun Baru (3 biasa, 3 bergerak).
+- **52 tema**, masing-masing dengan tata letak **Sampul**, **Isi**, dan **Penutup**:
+  10 klasik, 10 modern (bingkai emas dan judul kuas, lengkung bercahaya, kaca buram, gradien mesh, lampu panggung, dan lainnya),
+  10 pola dan grafik, 10 latar bergerak (looping), 6 Natal (3 biasa, 3 bergerak), dan 6 Tahun Baru (3 biasa, 3 bergerak).
 - **Pengaturan transisi** (Tampilan → Transisi…): efek dan durasi untuk teks, pergantian slide, dan latar.
 - **Rasio layar** 16:9, 16:10, atau 4:3, dan **jenis huruf bawaan** untuk semua slide (Pengaturan → Teks dan slide).
 - Latar gambar/video sendiri, logo, layar hitam/kosong, hitung mundur, dan stage display.

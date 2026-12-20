@@ -5,10 +5,11 @@
 // ringan, tajam di resolusi apa pun, dan tanpa urusan lisensi gambar.
 // Gaya ada di src/themes.css dengan selektor [data-theme="<id>"].
 
-export type ThemeGroup = "klasik" | "pola" | "loop" | "natal" | "tahunbaru";
+export type ThemeGroup = "klasik" | "modern" | "pola" | "loop" | "natal" | "tahunbaru";
 
 export const THEME_GROUPS: [ThemeGroup, string][] = [
   ["klasik", "Klasik"],
+  ["modern", "Modern"],
   ["pola", "Pola & Grafik"],
   ["loop", "Latar Bergerak"],
   ["natal", "Natal"],
@@ -206,8 +207,31 @@ const NEW_YEAR = extra("tahunbaru", [
   ["konfeti-jatuh", "Konfeti Jatuh", "Konfeti berjatuhan perlahan di atas biru malam.", "dark", ["#0b1030", "#24307a", "#ff8fb1"], true],
 ]);
 
+/** Tema Modern (src/themes-modern.css); lebar huruf judul mengikuti huruf judul masing-masing. */
+const TITLE_WIDTH: Record<string, number> = {
+  "malam-pujian": 0.52,
+  "bingkai-emas": 0.52,
+  panggung: 0.4,
+  editorial: 0.56,
+  "senja-krem": 0.52,
+  duotone: 0.68,
+};
+const MODERN = extra("modern", [
+  ["malam-pujian", "Malam Pujian", "Suasana konser ungu dengan bingkai garis emas dan judul bergaya kuas. Untuk ibadah pemuda dan malam pujian.", "dark", ["#2a0d3e", "#7a2a5f", "#f3dea4"]],
+  ["cahaya-lembut", "Cahaya Lembut", "Navy gelap dengan lengkung ungu bercahaya dan label berbentuk pil. Bersih dan kekinian.", "dark", ["#121637", "#5242d8", "#b3a8ff"]],
+  ["bingkai-emas", "Bingkai Emas", "Arang gelap dengan bingkai emas ganda dan huruf serif. Elegan untuk ibadah raya dan perayaan.", "dark", ["#121110", "#24211c", "#d9b768"]],
+  ["kaca-warna", "Kaca Warna", "Gumpalan warna biru, merah muda, dan ungu yang melayang di balik kartu kaca buram.", "dark", ["#0a0f24", "#3b82f6", "#ec4899"], true],
+  ["gradien-mesh", "Gradien Mesh", "Perpaduan warna merah muda, ungu, dan biru yang lembut. Ceria dan modern.", "dark", ["#2a0f52", "#ff6a88", "#00b4ff"]],
+  ["panggung", "Lampu Panggung", "Sorot lampu panggung yang bergerak di atas siluet jemaat. Untuk KKR dan ibadah pemuda.", "dark", ["#05040c", "#7a5cff", "#8fd6ff"], true],
+  ["editorial", "Editorial", "Putih gading dengan garis tipis dan aksen merah bata, seperti majalah. Jelas di ruangan terang.", "light", ["#f7f5f0", "#16171b", "#c2412d"]],
+  ["lingkar", "Lingkar Biru", "Biru elektrik dengan lingkaran konsentris di samping. Segar dan berenergi.", "dark", ["#081650", "#1c48d6", "#9cc2ff"]],
+  ["senja-krem", "Senja Krem", "Krem hangat dengan bentuk organik terakota dan hijau sage. Lembut untuk ibadah pagi.", "light", ["#f7efe4", "#c45e35", "#9bb59a"]],
+  ["duotone", "Duotone", "Gradien magenta ke jingga yang tegas dengan lingkaran besar. Berani untuk acara pemuda.", "dark", ["#b0124f", "#e0325f", "#ff8a3d"]],
+], 0.6, 0.62).map((t) => ({ ...t, titleCharWidth: TITLE_WIDTH[t.id] ?? t.titleCharWidth }));
+
 export const THEMES: readonly Theme[] = [
   ...CLASSIC.map((t) => ({ ...t, group: "klasik" as const })),
+  ...MODERN,
   ...PATTERN,
   ...LOOP,
   ...CHRISTMAS,

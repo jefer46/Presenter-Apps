@@ -1,0 +1,640 @@
+/*
+ * Tema Modern (10 tema). JANGAN diedit langsung: dibuat oleh
+ * scripts/gen-themes-modern.py. Gambar adalah CSS/SVG buatan sendiri.
+ * Animasi hanya berjalan bila slide punya [data-motion] dan memakai jeda
+ * var(--md) agar salinan slide yang sedang ditransisikan tetap selaras.
+ * Durasi membagi 3600 detik. Daftar tema ada di src/lib/themes.ts.
+ */
+
+.slide[data-group="modern"] {
+  --md: 0s;
+  --slide-bg: var(--t-bg);
+  --slide-font: var(--t-font, "Poppins", "Segoe UI", sans-serif);
+  --slide-title-font: var(--t-title-font, "Poppins", "Segoe UI", sans-serif);
+  --slide-title-weight: var(--t-title-weight, 700);
+}
+.slide[data-group="modern"]:is([data-layout="cover"], [data-layout="closing"]) {
+  --slide-bg: var(--t-bg-cover, var(--t-bg));
+}
+.slide[data-group="modern"][data-layout="content"] .slide__decor {
+  opacity: var(--t-content, 0.6);
+}
+.slide[data-motion][data-group="modern"] .slide__decor i,
+.slide[data-motion][data-group="modern"] .slide__decor::before,
+.slide[data-motion][data-group="modern"] .slide__decor::after {
+  will-change: transform, opacity;
+}
+
+/* Label kecil di atas judul berbentuk pil (dipakai beberapa tema). */
+.slide[data-group="modern"][data-pill] .slide__kicker,
+.slide:is([data-theme="cahaya-lembut"], [data-theme="kaca-warna"], [data-theme="gradien-mesh"]) .slide__kicker {
+  padding: 0.55em 1.5em;
+  border-radius: 99em;
+  background: rgb(255 255 255 / 0.12);
+  border: 0.08em solid rgb(255 255 255 / 0.16);
+  color: #ffffff;
+  letter-spacing: 0.16em;
+  font-size: 2.8cqh;
+  font-weight: 700;
+}
+
+/* ===================================================================== */
+/* 1. Malam Pujian: konser ungu, bingkai emas bergeser, judul kuas        */
+/* ===================================================================== */
+
+.slide[data-theme="malam-pujian"] {
+  --t-bg: radial-gradient(ellipse 70% 55% at 78% 18%, rgb(255 140 170 / 0.55), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 15% 30%, rgb(170 90 255 / 0.35), transparent 70%),
+    linear-gradient(165deg, #2a0d3e 0%, #4a1755 45%, #7a2a5f 80%, #3a1240 100%);
+  --slide-text: #ffffff;
+  --slide-heading: #f6e3b4;
+  --slide-people: #ffe7a8;
+  --slide-caption: #f0d9e8;
+  --slide-accent: #f6e3b4;
+  --slide-title-color: #f8ebc8;
+  --t-title-font: "Kaushan Script", "Segoe Script", cursive;
+  --t-title-weight: 400;
+  --gold: #f3dea4;
+}
+.slide[data-theme="malam-pujian"] .slide__title {
+  font-size: 1.25em;
+  line-height: 1.15;
+  transform: rotate(-4deg);
+  text-shadow: 0 0.05em 0.2em rgb(40 0 40 / 0.6);
+}
+.slide[data-theme="malam-pujian"] .slide__subtitle {
+  font-family: "DM Serif Display", Georgia, serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.slide[data-theme="malam-pujian"] .slide__decor::before {
+  top: 17cqh;
+  bottom: 13cqh;
+  left: 7cqw;
+  right: 7cqw;
+  border: 0.4cqh solid var(--gold);
+  z-index: 2;
+}
+.slide[data-theme="malam-pujian"] .slide__decor i:nth-child(1) {
+  left: 9.5cqw;
+  top: 26cqh;
+  bottom: 0;
+  width: 0.4cqh;
+  background: var(--gold);
+  z-index: 2;
+}
+.slide[data-theme="malam-pujian"] .slide__decor i:nth-child(2) {
+  right: 9.5cqw;
+  top: 0;
+  bottom: 21cqh;
+  width: 0.4cqh;
+  background: var(--gold);
+  z-index: 2;
+}
+.slide[data-theme="malam-pujian"] .slide__decor i:nth-child(3) {
+  inset: -10% -10% auto auto;
+  width: 70%;
+  height: 90%;
+  background: conic-gradient(from 200deg at 85% 0%, transparent 0deg, rgb(255 200 220 / 0.22) 12deg, transparent 22deg,
+      rgb(255 200 220 / 0.16) 34deg, transparent 46deg);
+}
+.slide[data-theme="malam-pujian"] .slide__decor::after {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 46cqh;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='420' viewBox='0 0 1600 420' preserveAspectRatio='none'%3E%3Cg fill='%23170722'%3E%3Ccircle cx='32' cy='330' r='24'/%3E%3Crect x='-19' y='349' width='102' height='420' rx='39'/%3E%3Ccircle cx='87' cy='327' r='18'/%3E%3Crect x='48' y='342' width='78' height='420' rx='30'/%3E%3Ccircle cx='145' cy='309' r='18'/%3E%3Crect x='108' y='323' width='75' height='420' rx='28'/%3E%3Cg transform='rotate(-21 122 333)'%3E%3Crect x='114' y='152' width='16' height='181' rx='8'/%3E%3Cellipse cx='122' cy='144' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='203' cy='326' r='20'/%3E%3Crect x='161' y='343' width='85' height='420' rx='32'/%3E%3Ccircle cx='265' cy='321' r='22'/%3E%3Crect x='219' y='339' width='92' height='420' rx='35'/%3E%3Ccircle cx='305' cy='377' r='24'/%3E%3Crect x='254' y='396' width='101' height='420' rx='38'/%3E%3Ccircle cx='368' cy='351' r='22'/%3E%3Crect x='322' y='368' width='91' height='420' rx='35'/%3E%3Cg transform='rotate(-23 340 381)'%3E%3Crect x='332' y='231' width='16' height='150' rx='8'/%3E%3Cellipse cx='340' cy='223' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='427' cy='339' r='19'/%3E%3Crect x='387' y='354' width='81' height='420' rx='31'/%3E%3Ccircle cx='497' cy='304' r='23'/%3E%3Crect x='449' y='323' width='95' height='420' rx='36'/%3E%3Cg transform='rotate(-20 467 336)'%3E%3Crect x='459' y='224' width='16' height='112' rx='8'/%3E%3Cellipse cx='467' cy='216' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='553' cy='370' r='18'/%3E%3Crect x='515' y='385' width='75' height='420' rx='29'/%3E%3Cg transform='rotate(-31 530 395)'%3E%3Crect x='522' y='218' width='16' height='178' rx='8'/%3E%3Cellipse cx='530' cy='210' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='591' cy='361' r='24'/%3E%3Crect x='540' y='381' width='102' height='420' rx='39'/%3E%3Ccircle cx='660' cy='344' r='18'/%3E%3Crect x='623' y='358' width='74' height='420' rx='28'/%3E%3Ccircle cx='723' cy='356' r='18'/%3E%3Crect x='686' y='370' width='74' height='420' rx='28'/%3E%3Cg transform='rotate(26 746 380)'%3E%3Crect x='738' y='261' width='16' height='119' rx='8'/%3E%3Cellipse cx='746' cy='253' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='769' cy='371' r='17'/%3E%3Crect x='732' y='385' width='73' height='420' rx='28'/%3E%3Ccircle cx='813' cy='330' r='21'/%3E%3Crect x='769' y='346' width='86' height='420' rx='33'/%3E%3Cg transform='rotate(-18 786 358)'%3E%3Crect x='778' y='218' width='16' height='141' rx='8'/%3E%3Cellipse cx='786' cy='210' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='863' cy='291' r='17'/%3E%3Crect x='828' y='304' width='71' height='420' rx='27'/%3E%3Ccircle cx='933' cy='327' r='25'/%3E%3Crect x='880' y='347' width='105' height='420' rx='40'/%3E%3Cg transform='rotate(-17 900 362)'%3E%3Crect x='892' y='183' width='16' height='178' rx='8'/%3E%3Cellipse cx='900' cy='175' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='991' cy='371' r='25'/%3E%3Crect x='939' y='391' width='105' height='420' rx='40'/%3E%3Cg transform='rotate(8 1023 406)'%3E%3Crect x='1015' y='247' width='16' height='159' rx='8'/%3E%3Cellipse cx='1023' cy='239' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='1056' cy='345' r='18'/%3E%3Crect x='1019' y='359' width='74' height='420' rx='28'/%3E%3Cg transform='rotate(-8 1033 370)'%3E%3Crect x='1025' y='230' width='16' height='139' rx='8'/%3E%3Cellipse cx='1033' cy='222' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='1114' cy='369' r='22'/%3E%3Crect x='1068' y='386' width='91' height='420' rx='35'/%3E%3Ccircle cx='1156' cy='345' r='22'/%3E%3Crect x='1110' y='363' width='92' height='420' rx='35'/%3E%3Cg transform='rotate(-28 1127 376)'%3E%3Crect x='1119' y='246' width='16' height='130' rx='8'/%3E%3Cellipse cx='1127' cy='238' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='1200' cy='313' r='25'/%3E%3Crect x='1148' y='333' width='103' height='420' rx='39'/%3E%3Cg transform='rotate(29 1232 348)'%3E%3Crect x='1224' y='190' width='16' height='158' rx='8'/%3E%3Cellipse cx='1232' cy='182' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='1251' cy='371' r='17'/%3E%3Crect x='1215' y='385' width='73' height='420' rx='28'/%3E%3Ccircle cx='1297' cy='317' r='19'/%3E%3Crect x='1257' y='332' width='80' height='420' rx='30'/%3E%3Ccircle cx='1354' cy='354' r='18'/%3E%3Crect x='1316' y='368' width='77' height='420' rx='29'/%3E%3Ccircle cx='1394' cy='359' r='21'/%3E%3Crect x='1349' y='377' width='90' height='420' rx='34'/%3E%3Ccircle cx='1452' cy='355' r='24'/%3E%3Crect x='1401' y='374' width='102' height='420' rx='39'/%3E%3Cg transform='rotate(-10 1420 389)'%3E%3Crect x='1412' y='246' width='16' height='143' rx='8'/%3E%3Cellipse cx='1420' cy='238' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='1498' cy='376' r='19'/%3E%3Crect x='1458' y='391' width='81' height='420' rx='31'/%3E%3Ccircle cx='1567' cy='372' r='18'/%3E%3Crect x='1529' y='386' width='76' height='420' rx='29'/%3E%3Ccircle cx='1616' cy='314' r='21'/%3E%3Crect x='1571' y='331' width='89' height='420' rx='34'/%3E%3Ccircle cx='1673' cy='297' r='21'/%3E%3Crect x='1629' y='314' width='87' height='420' rx='33'/%3E%3Cg transform='rotate(31 1700 326)'%3E%3Crect x='1692' y='214' width='16' height='112' rx='8'/%3E%3Cellipse cx='1700' cy='206' rx='11' ry='15'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") center bottom / 100% 100% no-repeat;
+  opacity: 0.9;
+}
+.slide[data-theme="malam-pujian"][data-layout="content"] .slide__decor::before {
+  top: 5cqh;
+  bottom: 5cqh;
+  left: 4cqw;
+  right: 4cqw;
+  opacity: 0.55;
+}
+.slide[data-theme="malam-pujian"][data-layout="content"] .slide__decor i:nth-child(1) {
+  left: 6cqw;
+  top: 10cqh;
+  opacity: 0.55;
+}
+.slide[data-theme="malam-pujian"][data-layout="content"] .slide__decor i:nth-child(2) {
+  right: 6cqw;
+  bottom: 10cqh;
+  opacity: 0.55;
+}
+.slide[data-theme="malam-pujian"][data-layout="content"] .slide__decor::after {
+  height: 30cqh;
+  opacity: 0.6;
+}
+.slide[data-theme="malam-pujian"][data-layout="content"] .slide__decor {
+  opacity: 1;
+}
+
+/* ===================================================================== */
+/* 2. Cahaya Lembut: navy gelap, lengkung ungu bercahaya, label pil       */
+/* ===================================================================== */
+
+.slide[data-theme="cahaya-lembut"] {
+  --t-bg: linear-gradient(180deg, #121637 0%, #1a1d48 55%, #26226b 100%);
+  --slide-text: #ffffff;
+  --slide-heading: #c4bcff;
+  --slide-people: #ffe08a;
+  --slide-caption: #cfd3f5;
+  --slide-accent: #b3a8ff;
+}
+.slide[data-theme="cahaya-lembut"] .slide__decor i:nth-child(1) {
+  left: -22cqw;
+  bottom: -70cqh;
+  width: 70cqw;
+  height: 120cqh;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #6f5cff 0%, #5242d8 55%, rgb(82 66 216 / 0) 100%);
+  filter: blur(1.5cqh);
+}
+.slide[data-theme="cahaya-lembut"] .slide__decor i:nth-child(2) {
+  right: -22cqw;
+  bottom: -64cqh;
+  width: 66cqw;
+  height: 112cqh;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #7b61ff 0%, #4b3bc9 55%, rgb(75 59 201 / 0) 100%);
+  filter: blur(1.5cqh);
+}
+.slide[data-theme="cahaya-lembut"] .slide__decor::after {
+  left: 10%;
+  right: 10%;
+  bottom: -30cqh;
+  height: 55cqh;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(150 140 255 / 0.55), transparent);
+  filter: blur(3cqh);
+}
+.slide[data-theme="cahaya-lembut"] .slide__decor::before {
+  inset: 0;
+  background: radial-gradient(ellipse 60% 40% at 50% 0%, rgb(255 255 255 / 0.06), transparent 70%);
+}
+.slide[data-theme="cahaya-lembut"][data-layout="content"] .slide__decor {
+  opacity: 0.75;
+}
+
+/* ===================================================================== */
+/* 3. Bingkai Emas: arang gelap dengan bingkai emas ganda yang bergeser   */
+/* ===================================================================== */
+
+.slide[data-theme="bingkai-emas"] {
+  --t-bg: radial-gradient(ellipse 80% 70% at 50% 40%, #24211c 0%, #121110 70%, #0a0a0a 100%);
+  --slide-text: #fbf6ea;
+  --slide-heading: #e4c47a;
+  --slide-people: #f3d488;
+  --slide-caption: #d8ccb2;
+  --slide-accent: #d9b768;
+  --slide-title-color: #f3e2b4;
+  --t-title-font: "DM Serif Display", Georgia, serif;
+  --t-title-weight: 400;
+  --gold: rgb(217 183 104 / 0.9);
+}
+.slide[data-theme="bingkai-emas"] .slide__decor::before {
+  inset: 7cqh 6cqw;
+  border: 0.3cqh solid var(--gold);
+}
+.slide[data-theme="bingkai-emas"] .slide__decor::after {
+  inset: 10cqh 4cqw 4cqh 8cqw;
+  border: 0.3cqh solid rgb(217 183 104 / 0.45);
+}
+.slide[data-theme="bingkai-emas"] .slide__decor i:nth-child(1) {
+  left: 50%;
+  top: 2.5cqh;
+  width: 7cqh;
+  height: 7cqh;
+  transform: translateX(-50%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100' %3E%3Cpath d='M50 6V94M22 34H78' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0.85;
+  filter: sepia(1) saturate(3) hue-rotate(5deg) brightness(0.95);
+}
+.slide[data-theme="bingkai-emas"] .slide__decor i:nth-child(2) {
+  inset: 0;
+  background: radial-gradient(ellipse 40% 30% at 50% 45%, rgb(217 183 104 / 0.1), transparent 70%);
+}
+.slide[data-theme="bingkai-emas"] .slide__kicker {
+  letter-spacing: 0.4em;
+}
+.slide[data-theme="bingkai-emas"][data-layout="content"] .slide__decor::before {
+  inset: 4cqh 3cqw;
+}
+.slide[data-theme="bingkai-emas"][data-layout="content"] .slide__decor::after {
+  inset: 6cqh 2cqw 2.5cqh 5cqw;
+}
+.slide[data-theme="bingkai-emas"][data-layout="content"] .slide__decor i:nth-child(1) {
+  display: none;
+}
+.slide[data-theme="bingkai-emas"][data-layout="content"] .slide__decor {
+  opacity: 0.8;
+}
+
+/* ===================================================================== */
+/* 4. Kaca Warna: gumpalan warna melayang di balik kartu kaca buram       */
+/* ===================================================================== */
+
+.slide[data-theme="kaca-warna"] {
+  --t-bg: linear-gradient(150deg, #0a0f24 0%, #121a3a 100%);
+  --slide-text: #ffffff;
+  --slide-heading: #9fd0ff;
+  --slide-people: #ffe08a;
+  --slide-caption: #d4dcf5;
+  --slide-accent: #9fd0ff;
+  --t-title-font: "Outfit", "Poppins", sans-serif;
+}
+.slide[data-theme="kaca-warna"] .slide__decor i:nth-child(1),
+.slide[data-theme="kaca-warna"] .slide__decor i:nth-child(2),
+.slide[data-theme="kaca-warna"] .slide__decor::after {
+  border-radius: 50%;
+  filter: blur(4cqh);
+}
+.slide[data-theme="kaca-warna"] .slide__decor i:nth-child(1) {
+  left: 4cqw;
+  top: 6cqh;
+  width: 46cqh;
+  height: 46cqh;
+  background: radial-gradient(closest-side, #3b82f6, rgb(59 130 246 / 0));
+}
+.slide[data-theme="kaca-warna"] .slide__decor i:nth-child(2) {
+  right: 6cqw;
+  bottom: 4cqh;
+  width: 54cqh;
+  height: 54cqh;
+  background: radial-gradient(closest-side, #ec4899, rgb(236 72 153 / 0));
+}
+.slide[data-theme="kaca-warna"] .slide__decor::after {
+  left: 42%;
+  top: -8cqh;
+  width: 40cqh;
+  height: 40cqh;
+  background: radial-gradient(closest-side, #8b5cf6, rgb(139 92 246 / 0));
+}
+.slide[data-theme="kaca-warna"] .slide__decor i:nth-child(3) {
+  inset: 12cqh 12cqw;
+  border-radius: 3cqh;
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.05));
+  border: 0.25cqh solid rgb(255 255 255 / 0.2);
+  box-shadow: 0 2cqh 6cqh rgb(0 0 0 / 0.25);
+  backdrop-filter: blur(3cqh);
+}
+.slide[data-theme="kaca-warna"][data-layout="content"] .slide__decor i:nth-child(3) {
+  inset: 5cqh 4cqw;
+}
+.slide[data-theme="kaca-warna"][data-layout="content"] .slide__decor {
+  opacity: 0.9;
+}
+.slide[data-motion][data-theme="kaca-warna"] .slide__decor i:nth-child(1) {
+  animation: mdn-drift-a 40s ease-in-out var(--md) infinite alternate;
+}
+.slide[data-motion][data-theme="kaca-warna"] .slide__decor i:nth-child(2) {
+  animation: mdn-drift-b 30s ease-in-out var(--md) infinite alternate;
+}
+.slide[data-motion][data-theme="kaca-warna"] .slide__decor::after {
+  animation: mdn-drift-c 24s ease-in-out var(--md) infinite alternate;
+}
+@keyframes mdn-drift-a {
+  to { transform: translate3d(18cqw, 14cqh, 0) scale(1.15); }
+}
+@keyframes mdn-drift-b {
+  to { transform: translate3d(-20cqw, -10cqh, 0) scale(0.9); }
+}
+@keyframes mdn-drift-c {
+  to { transform: translate3d(-14cqw, 30cqh, 0) scale(1.2); }
+}
+
+/* ===================================================================== */
+/* 5. Gradien Mesh: perpaduan warna lembut kekinian                       */
+/* ===================================================================== */
+
+.slide[data-theme="gradien-mesh"] {
+  --t-bg: radial-gradient(circle at 12% 18%, #ff6a88 0%, transparent 42%),
+    radial-gradient(circle at 88% 22%, #7b61ff 0%, transparent 45%),
+    radial-gradient(circle at 70% 95%, #00b4ff 0%, transparent 45%),
+    radial-gradient(circle at 18% 90%, #a12cff 0%, transparent 40%),
+    linear-gradient(135deg, #2a0f52 0%, #1b0d3d 100%);
+  --slide-text: #ffffff;
+  --slide-heading: #ffe3f0;
+  --slide-people: #fff09a;
+  --slide-caption: #f2e8ff;
+  --slide-accent: #ffffff;
+  --t-title-font: "Outfit", "Poppins", sans-serif;
+  --slide-shadow: 0 0.04em 0.18em rgb(20 0 50 / 0.55);
+}
+.slide[data-theme="gradien-mesh"] .slide__decor::before {
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' %3E%3Ccircle cx='6' cy='6' r='2.2' fill='%23ffffff'/%3E%3C/svg%3E") 0 0 / 1.6cqh 1.6cqh;
+  opacity: 0.07;
+}
+.slide[data-theme="gradien-mesh"] .slide__decor::after {
+  inset: 0;
+  background: linear-gradient(180deg, rgb(10 0 30 / 0) 40%, rgb(10 0 30 / 0.35) 100%);
+}
+.slide[data-theme="gradien-mesh"][data-layout="content"] {
+  --slide-bg: linear-gradient(rgb(15 5 40 / 0.35), rgb(15 5 40 / 0.35)), var(--t-bg);
+}
+
+/* ===================================================================== */
+/* 6. Lampu Panggung: sorot lampu bergerak di atas panggung gelap         */
+/* ===================================================================== */
+
+.slide[data-theme="panggung"] {
+  --t-bg: radial-gradient(ellipse 90% 60% at 50% 110%, rgb(120 60 255 / 0.45), transparent 70%),
+    linear-gradient(180deg, #05040c 0%, #0d0a22 60%, #160f36 100%);
+  --slide-text: #ffffff;
+  --slide-heading: #b9a6ff;
+  --slide-people: #ffe08a;
+  --slide-caption: #cfc8f0;
+  --slide-accent: #8fd6ff;
+  --t-title-font: "Bebas Neue", "Oswald", sans-serif;
+  --t-title-weight: 400;
+  --slide-title-spacing: 0.04em;
+}
+.slide[data-theme="panggung"] .slide__decor i:nth-child(1),
+.slide[data-theme="panggung"] .slide__decor i:nth-child(2),
+.slide[data-theme="panggung"] .slide__decor i:nth-child(3) {
+  top: -10cqh;
+  width: 36cqw;
+  height: 130cqh;
+  transform-origin: 50% 0;
+  filter: blur(1cqh);
+}
+.slide[data-theme="panggung"] .slide__decor i:nth-child(1) {
+  left: 2cqw;
+  background: linear-gradient(180deg, rgb(160 120 255 / 0.55), transparent 85%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  transform: rotate(18deg);
+}
+.slide[data-theme="panggung"] .slide__decor i:nth-child(2) {
+  left: 32cqw;
+  background: linear-gradient(180deg, rgb(110 200 255 / 0.45), transparent 85%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+}
+.slide[data-theme="panggung"] .slide__decor i:nth-child(3) {
+  right: 2cqw;
+  background: linear-gradient(180deg, rgb(255 120 200 / 0.45), transparent 85%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  transform: rotate(-18deg);
+}
+.slide[data-theme="panggung"] .slide__decor::after {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 32cqh;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='420' viewBox='0 0 1600 420' preserveAspectRatio='none'%3E%3Cg fill='%2305040c'%3E%3Ccircle cx='38' cy='313' r='23'/%3E%3Crect x='-11' y='332' width='98' height='420' rx='37'/%3E%3Ccircle cx='100' cy='297' r='17'/%3E%3Crect x='63' y='311' width='72' height='420' rx='28'/%3E%3Ccircle cx='168' cy='322' r='24'/%3E%3Crect x='117' y='341' width='102' height='420' rx='39'/%3E%3Cg transform='rotate(29 199 355)'%3E%3Crect x='191' y='215' width='16' height='140' rx='8'/%3E%3Cellipse cx='199' cy='207' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='209' cy='358' r='23'/%3E%3Crect x='161' y='376' width='96' height='420' rx='37'/%3E%3Cg transform='rotate(-30 179 390)'%3E%3Crect x='171' y='218' width='16' height='171' rx='8'/%3E%3Cellipse cx='179' cy='210' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='252' cy='308' r='18'/%3E%3Crect x='214' y='323' width='76' height='420' rx='29'/%3E%3Ccircle cx='294' cy='380' r='24'/%3E%3Crect x='244' y='399' width='101' height='420' rx='38'/%3E%3Cg transform='rotate(-31 263 413)'%3E%3Crect x='255' y='290' width='16' height='123' rx='8'/%3E%3Cellipse cx='263' cy='282' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='338' cy='352' r='19'/%3E%3Crect x='299' y='367' width='78' height='420' rx='30'/%3E%3Ccircle cx='396' cy='364' r='25'/%3E%3Crect x='344' y='383' width='104' height='420' rx='40'/%3E%3Cg transform='rotate(15 428 398)'%3E%3Crect x='420' y='259' width='16' height='139' rx='8'/%3E%3Cellipse cx='428' cy='251' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='439' cy='367' r='18'/%3E%3Crect x='402' y='381' width='74' height='420' rx='28'/%3E%3Cg transform='rotate(-22 416 391)'%3E%3Crect x='408' y='225' width='16' height='167' rx='8'/%3E%3Cellipse cx='416' cy='217' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='479' cy='348' r='19'/%3E%3Crect x='438' y='364' width='82' height='420' rx='31'/%3E%3Ccircle cx='523' cy='337' r='18'/%3E%3Crect x='484' y='352' width='77' height='420' rx='29'/%3E%3Cg transform='rotate(-31 499 363)'%3E%3Crect x='491' y='225' width='16' height='139' rx='8'/%3E%3Cellipse cx='499' cy='217' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='574' cy='331' r='20'/%3E%3Crect x='531' y='347' width='85' height='420' rx='33'/%3E%3Cg transform='rotate(-19 547 359)'%3E%3Crect x='539' y='192' width='16' height='167' rx='8'/%3E%3Cellipse cx='547' cy='184' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='632' cy='294' r='18'/%3E%3Crect x='594' y='308' width='75' height='420' rx='29'/%3E%3Cg transform='rotate(16 655 319)'%3E%3Crect x='647' y='181' width='16' height='138' rx='8'/%3E%3Cellipse cx='655' cy='173' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='687' cy='310' r='18'/%3E%3Crect x='649' y='324' width='75' height='420' rx='29'/%3E%3Ccircle cx='750' cy='303' r='17'/%3E%3Crect x='714' y='316' width='73' height='420' rx='28'/%3E%3Ccircle cx='791' cy='349' r='22'/%3E%3Crect x='745' y='367' width='92' height='420' rx='35'/%3E%3Ccircle cx='840' cy='297' r='21'/%3E%3Crect x='795' y='314' width='90' height='420' rx='34'/%3E%3Cg transform='rotate(15 868 327)'%3E%3Crect x='860' y='153' width='16' height='174' rx='8'/%3E%3Cellipse cx='868' cy='145' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='898' cy='315' r='19'/%3E%3Crect x='857' y='331' width='82' height='420' rx='31'/%3E%3Ccircle cx='959' cy='373' r='22'/%3E%3Crect x='913' y='390' width='92' height='420' rx='35'/%3E%3Ccircle cx='998' cy='313' r='20'/%3E%3Crect x='957' y='329' width='83' height='420' rx='32'/%3E%3Cg transform='rotate(11 1024 341)'%3E%3Crect x='1016' y='153' width='16' height='188' rx='8'/%3E%3Cellipse cx='1024' cy='145' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='1056' cy='308' r='20'/%3E%3Crect x='1015' y='324' width='83' height='420' rx='31'/%3E%3Cg transform='rotate(-23 1031 335)'%3E%3Crect x='1023' y='162' width='16' height='173' rx='8'/%3E%3Cellipse cx='1031' cy='154' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='1098' cy='341' r='18'/%3E%3Crect x='1060' y='355' width='76' height='420' rx='29'/%3E%3Ccircle cx='1145' cy='339' r='25'/%3E%3Crect x='1093' y='359' width='105' height='420' rx='40'/%3E%3Ccircle cx='1215' cy='339' r='21'/%3E%3Crect x='1171' y='356' width='88' height='420' rx='33'/%3E%3Ccircle cx='1268' cy='354' r='20'/%3E%3Crect x='1225' y='370' width='85' height='420' rx='32'/%3E%3Cg transform='rotate(28 1294 382)'%3E%3Crect x='1286' y='230' width='16' height='153' rx='8'/%3E%3Cellipse cx='1294' cy='222' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='1312' cy='296' r='24'/%3E%3Crect x='1261' y='315' width='101' height='420' rx='38'/%3E%3Cg transform='rotate(15 1343 329)'%3E%3Crect x='1335' y='157' width='16' height='173' rx='8'/%3E%3Cellipse cx='1343' cy='149' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='1377' cy='347' r='23'/%3E%3Crect x='1328' y='366' width='98' height='420' rx='37'/%3E%3Ccircle cx='1438' cy='320' r='23'/%3E%3Crect x='1389' y='339' width='97' height='420' rx='37'/%3E%3Cg transform='rotate(28 1468 353)'%3E%3Crect x='1460' y='221' width='16' height='131' rx='8'/%3E%3Cellipse cx='1468' cy='213' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='1507' cy='316' r='25'/%3E%3Crect x='1455' y='335' width='104' height='420' rx='39'/%3E%3Cg transform='rotate(-22 1475 350)'%3E%3Crect x='1467' y='239' width='16' height='111' rx='8'/%3E%3Cellipse cx='1475' cy='231' rx='11' ry='15'/%3E%3C/g%3E%3Ccircle cx='1562' cy='357' r='22'/%3E%3Crect x='1515' y='375' width='94' height='420' rx='36'/%3E%3Ccircle cx='1627' cy='322' r='23'/%3E%3Crect x='1578' y='340' width='98' height='420' rx='37'/%3E%3Cg transform='rotate(26 1657 354)'%3E%3Crect x='1649' y='178' width='16' height='176' rx='8'/%3E%3Cellipse cx='1657' cy='170' rx='11' ry='15'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") center bottom / 100% 100% no-repeat;
+}
+.slide[data-theme="panggung"] .slide__decor::before {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 40cqh;
+  background: linear-gradient(0deg, rgb(140 110 255 / 0.25), transparent);
+}
+.slide[data-theme="panggung"][data-layout="content"] .slide__decor::after {
+  height: 20cqh;
+}
+.slide[data-theme="panggung"] .slide__title {
+  font-size: 1.35em;
+}
+.slide[data-motion][data-theme="panggung"] .slide__decor i:nth-child(1) {
+  animation: mdn-sweep-l 12s ease-in-out var(--md) infinite alternate;
+}
+.slide[data-motion][data-theme="panggung"] .slide__decor i:nth-child(2) {
+  animation: mdn-sweep-c 15s ease-in-out var(--md) infinite alternate;
+}
+.slide[data-motion][data-theme="panggung"] .slide__decor i:nth-child(3) {
+  animation: mdn-sweep-r 10s ease-in-out var(--md) infinite alternate;
+}
+@keyframes mdn-sweep-l {
+  from { transform: rotate(28deg); }
+  to { transform: rotate(4deg); }
+}
+@keyframes mdn-sweep-c {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(14deg); }
+}
+@keyframes mdn-sweep-r {
+  from { transform: rotate(-30deg); }
+  to { transform: rotate(-6deg); }
+}
+
+/* ===================================================================== */
+/* 7. Editorial: putih gading, garis tipis, aksen merah bata (terang)     */
+/* ===================================================================== */
+
+.slide[data-theme="editorial"] {
+  --t-bg: linear-gradient(180deg, #f7f5f0 0%, #efebe2 100%);
+  --slide-text: #16171b;
+  --slide-heading: #c2412d;
+  --slide-people: #a3321f;
+  --slide-caption: #55565c;
+  --slide-accent: #c2412d;
+  --t-title-font: "Playfair Display", Georgia, serif;
+  --role-leader-bg: #1f3a8a;
+}
+.slide[data-theme="editorial"] .slide__decor::before {
+  left: 6cqw;
+  right: 6cqw;
+  top: 8cqh;
+  height: 0;
+  border-top: 0.3cqh solid #16171b;
+}
+.slide[data-theme="editorial"] .slide__decor::after {
+  left: 6cqw;
+  right: 6cqw;
+  bottom: 8cqh;
+  height: 0;
+  border-top: 0.3cqh solid #16171b;
+}
+.slide[data-theme="editorial"] .slide__decor i:nth-child(1) {
+  left: 6cqw;
+  top: 10cqh;
+  width: 14cqh;
+  height: 1.2cqh;
+  background: #c2412d;
+}
+.slide[data-theme="editorial"] .slide__decor i:nth-child(2) {
+  right: 6cqw;
+  bottom: 10cqh;
+  width: 14cqh;
+  height: 14cqh;
+  border-radius: 50%;
+  border: 0.3cqh solid rgb(22 23 27 / 0.25);
+}
+.slide[data-theme="editorial"] .slide__decor i:nth-child(3) {
+  right: calc(6cqw + 4cqh);
+  bottom: calc(10cqh + 4cqh);
+  width: 6cqh;
+  height: 6cqh;
+  border-radius: 50%;
+  background: #c2412d;
+}
+.slide[data-theme="editorial"] .slide__kicker {
+  color: #c2412d;
+}
+.slide[data-theme="editorial"][data-layout="content"] .slide__decor i:nth-child(2),
+.slide[data-theme="editorial"][data-layout="content"] .slide__decor i:nth-child(3) {
+  display: none;
+}
+.slide[data-theme="editorial"][data-layout="content"] .slide__decor {
+  opacity: 0.8;
+}
+
+/* ===================================================================== */
+/* 8. Lingkar Biru: biru elektrik dengan lingkaran konsentris             */
+/* ===================================================================== */
+
+.slide[data-theme="lingkar"] {
+  --t-bg: radial-gradient(ellipse 70% 80% at 80% 50%, #2b62ff 0%, transparent 70%),
+    linear-gradient(135deg, #081650 0%, #0f2d9e 55%, #1c48d6 100%);
+  --slide-text: #ffffff;
+  --slide-heading: #9cc2ff;
+  --slide-people: #ffe08a;
+  --slide-caption: #d4e2ff;
+  --slide-accent: #9cc2ff;
+  --t-title-font: "Space Grotesk", "Poppins", sans-serif;
+}
+.slide[data-theme="lingkar"] .slide__decor::before {
+  right: -28cqh;
+  top: 50%;
+  width: 120cqh;
+  height: 120cqh;
+  transform: translateY(-50%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600' %3E%3Ccircle cx='300' cy='300' r='60' fill='none' stroke='%239cc2ff' stroke-opacity='0.5' stroke-width='2'/%3E%3Ccircle cx='300' cy='300' r='110' fill='none' stroke='%239cc2ff' stroke-opacity='0.4' stroke-width='1.5'/%3E%3Ccircle cx='300' cy='300' r='165' fill='none' stroke='%239cc2ff' stroke-opacity='0.32' stroke-width='1.5'/%3E%3Ccircle cx='300' cy='300' r='225' fill='none' stroke='%239cc2ff' stroke-opacity='0.24' stroke-width='1.2'/%3E%3Ccircle cx='300' cy='300' r='290' fill='none' stroke='%239cc2ff' stroke-opacity='0.16' stroke-width='1'/%3E%3Ccircle cx='300' cy='300' r='8' fill='%23ffffff'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0.9;
+}
+.slide[data-theme="lingkar"] .slide__decor::after {
+  left: 4cqw;
+  bottom: 6cqh;
+  width: 18cqh;
+  height: 12cqh;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' %3E%3Ccircle cx='6' cy='6' r='2.2' fill='%23ffffff'/%3E%3C/svg%3E") 0 0 / 2cqh 2cqh;
+  opacity: 0.45;
+}
+.slide[data-theme="lingkar"] .slide__decor i:nth-child(1) {
+  left: -12cqh;
+  top: -12cqh;
+  width: 36cqh;
+  height: 36cqh;
+  border-radius: 50%;
+  border: 0.35cqh solid rgb(156 194 255 / 0.35);
+}
+.slide[data-theme="lingkar"][data-layout="content"] .slide__decor {
+  opacity: 0.45;
+}
+
+/* ===================================================================== */
+/* 9. Senja Krem: krem hangat dengan bentuk organik (terang)              */
+/* ===================================================================== */
+
+.slide[data-theme="senja-krem"] {
+  --t-bg: linear-gradient(160deg, #f7efe4 0%, #f1e4d3 100%);
+  --slide-text: #2b2420;
+  --slide-heading: #b4532c;
+  --slide-people: #9a3f1d;
+  --slide-caption: #6b5d52;
+  --slide-accent: #c45e35;
+  --t-title-font: "DM Serif Display", Georgia, serif;
+  --t-title-weight: 400;
+}
+.slide[data-theme="senja-krem"] .slide__decor::before {
+  left: -10cqh;
+  top: -12cqh;
+  width: 62cqh;
+  height: 56cqh;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='260' viewBox='0 0 280 260' %3E%3Cpath d='M60 10C150-20 260 40 250 130S150 270 70 240-30 100 60 10Z' fill='%23d9774b'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0.85;
+}
+.slide[data-theme="senja-krem"] .slide__decor::after {
+  right: -12cqh;
+  bottom: -14cqh;
+  width: 66cqh;
+  height: 60cqh;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='260' viewBox='0 0 280 260' %3E%3Cpath d='M120 20C210 30 270 120 230 200S80 280 40 200 30 10 120 20Z' fill='%239bb59a'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0.85;
+}
+.slide[data-theme="senja-krem"] .slide__decor i:nth-child(1) {
+  right: 12cqw;
+  top: 12cqh;
+  width: 5cqh;
+  height: 5cqh;
+  border-radius: 50%;
+  background: #e2a25a;
+}
+.slide[data-theme="senja-krem"] .slide__decor i:nth-child(2) {
+  left: 14cqw;
+  bottom: 14cqh;
+  width: 16cqh;
+  height: 0;
+  border-top: 0.35cqh solid #2b2420;
+  opacity: 0.5;
+}
+.slide[data-theme="senja-krem"][data-layout="content"] .slide__decor::before {
+  left: -22cqh;
+  top: -24cqh;
+}
+.slide[data-theme="senja-krem"][data-layout="content"] .slide__decor::after {
+  right: -26cqh;
+  bottom: -28cqh;
+}
+.slide[data-theme="senja-krem"][data-layout="content"] .slide__decor i {
+  display: none;
+}
+.slide[data-theme="senja-krem"][data-layout="content"] .slide__decor {
+  opacity: 0.7;
+}
+
+/* ===================================================================== */
+/* 10. Duotone: magenta-jingga tegas dengan lingkaran besar               */
+/* ===================================================================== */
+
+.slide[data-theme="duotone"] {
+  --t-bg: linear-gradient(125deg, #b0124f 0%, #e0325f 45%, #ff8a3d 100%);
+  --slide-text: #ffffff;
+  --slide-heading: #fff0c2;
+  --slide-people: #fff3a8;
+  --slide-caption: #ffe6dc;
+  --slide-accent: #ffffff;
+  --t-title-font: "Montserrat", "Poppins", sans-serif;
+  --t-title-weight: 800;
+  --slide-title-spacing: -0.02em;
+  --slide-shadow: 0 0.04em 0.16em rgb(80 0 30 / 0.5);
+}
+.slide[data-theme="duotone"] .slide__title {
+  text-transform: uppercase;
+}
+.slide[data-theme="duotone"] .slide__decor::before {
+  right: -18cqh;
+  top: -22cqh;
+  width: 90cqh;
+  height: 90cqh;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.1);
+}
+.slide[data-theme="duotone"] .slide__decor::after {
+  left: -14cqh;
+  bottom: -30cqh;
+  width: 70cqh;
+  height: 70cqh;
+  border-radius: 50%;
+  border: 0.5cqh solid rgb(255 255 255 / 0.28);
+}
+.slide[data-theme="duotone"] .slide__decor i:nth-child(1) {
+  left: 0;
+  top: 0;
+  width: 46cqw;
+  height: 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' %3E%3Ccircle cx='6' cy='6' r='2.2' fill='%23ffffff'/%3E%3C/svg%3E") 0 0 / 1.8cqh 1.8cqh;
+  opacity: 0.14;
+  -webkit-mask-image: linear-gradient(90deg, #000, transparent);
+  mask-image: linear-gradient(90deg, #000, transparent);
+}
+.slide[data-theme="duotone"] .slide__decor i:nth-child(2) {
+  inset: 0;
+  background: linear-gradient(0deg, rgb(60 0 30 / 0.3), transparent 50%);
+}
+.slide[data-theme="duotone"][data-layout="content"] {
+  --slide-bg: linear-gradient(rgb(60 0 30 / 0.22), rgb(60 0 30 / 0.22)), var(--t-bg);
+}

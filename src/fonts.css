@@ -158,3 +158,10 @@
   font-weight: 700;
   src: url("../node_modules/@fontsource/outfit/files/outfit-latin-700-normal.woff2") format("woff2");
 }
+@font-face {
+  font-family: "Kaushan Script";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("../node_modules/@fontsource/kaushan-script/files/kaushan-script-latin-400-normal.woff2") format("woff2");
+}
