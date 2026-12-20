@@ -468,6 +468,19 @@ export const EN: Record<string, string> = {
   "Pilih file lain": "Choose another file",
   "Impor sebagai ibadah": "Import as service",
 
+  // Lembar kerja (tab)
+  "Lembar kerja": "Worksheets",
+  "Sedang tampil di proyektor": "Showing on the projector",
+  "Tutup tab {name}": "Close tab {name}",
+  "Tutup tab (Ctrl+W)": "Close tab (Ctrl+W)",
+  "Tab baru": "New tab",
+  "Ibadah baru…": "New service…",
+  "Impor tata ibadah (Word)…": "Import order of service (Word)…",
+  "Buka PowerPoint (.pptx)…": "Open PowerPoint (.pptx)…",
+  "Buka ibadah tersimpan": "Open a saved service",
+  "Tutup tab ibadah": "Close service tab",
+  "Pindah tab ibadah": "Switch service tab",
+
   // Jendela operator
   "Latar ibadah kembali ke latar tema.": "The service background is back to the theme background.",
   "Latar ibadah diganti: {name}.": "Service background changed: {name}.",

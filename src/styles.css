@@ -2415,3 +2415,157 @@ body.splash-on .operator > :not(.splash) {
   color: #0b3b2e;
   background: #7ef0c8;
 }
+
+/* Lembar kerja (tab ibadah) */
+.worktabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 8px 14px 0;
+  border-bottom: 1px solid var(--border-soft);
+  min-height: 42px;
+}
+.worktabs__list {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.worktab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 1 auto;
+  width: 220px;
+  min-width: 110px;
+  height: 34px;
+  padding: 0 6px 0 12px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 9px 9px 0 0;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+.worktab:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.worktab.is-active {
+  position: relative;
+  top: 1px;
+  background: var(--bg);
+  border-color: var(--border-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+.worktab.is-active::before {
+  content: "";
+  position: absolute;
+  inset: -1px -1px auto;
+  height: 2px;
+  border-radius: 9px 9px 0 0;
+  background: var(--accent);
+}
+.worktab__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.worktab__date {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.worktab__live {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--live);
+  box-shadow: 0 0 0 3px rgb(229 72 77 / 0.2);
+}
+.worktab__close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  opacity: 0.55;
+}
+.worktab__close:hover {
+  opacity: 1;
+  background: var(--panel-3, var(--border));
+}
+.worktabs__add {
+  position: relative;
+  align-self: center;
+  margin-bottom: 4px;
+}
+.worktabs__plus {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1;
+}
+.worktabs__menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 260px;
+  max-width: 360px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.35);
+}
+.worktabs__menu button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border: none;
+  background: transparent;
+  text-align: left;
+}
+.worktabs__menu button:hover {
+  background: var(--panel-2);
+}
+.worktabs__menu button span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.worktabs__sep {
+  margin: 6px 4px 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.worktabs__saved {
+  display: flex;
+  flex-direction: column;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.worktabs + .workspace {
+  padding-top: 10px;
+}

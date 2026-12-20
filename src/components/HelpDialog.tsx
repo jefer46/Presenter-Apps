@@ -17,6 +17,8 @@ const SHORTCUTS: [string, string][] = [
   ["Esc (di proyektor)", "Kembali ke layar operator (mode satu layar)"],
   ["Klik ganda (di proyektor)", "Layar penuh / jendela"],
   ["Ctrl+N", "Ibadah baru"],
+  ["Ctrl+Tab  Ctrl+PageDown", "Pindah tab ibadah"],
+  ["Ctrl+W", "Tutup tab ibadah"],
   ["Ctrl+O", "Impor tata ibadah Word"],
   ["Ctrl+I", "Impor foto/video"],
   ["Ctrl+T", "Tema, latar, sampul & penutup"],

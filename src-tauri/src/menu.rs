@@ -41,6 +41,9 @@ fn english(text: &str) -> &str {
         "Media (Foto/Video)" => "Media (Photos/Videos)",
         "Tema, Latar, Sampul, dan Penutup…" => "Theme, Background, Cover and Closing…",
         "Transisi…" => "Transitions…",
+        "Tutup Tab" => "Close Tab",
+        "Tab Berikutnya" => "Next Tab",
+        "Tab Sebelumnya" => "Previous Tab",
         "Alat" => "Tools",
         "Pengaturan…" => "Settings…",
         "Bantuan" => "Help",
@@ -76,6 +79,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>>
     let file = SubmenuBuilder::new(app, tr("Berkas"))
         .item(&item("service.new", "Ibadah Baru…", Some("CmdOrCtrl+N"))?)
         .item(&item("service.duplicate", "Salin Ibadah untuk Minggu Berikutnya…", None)?)
+        .item(&item("tab.close", "Tutup Tab", Some("CmdOrCtrl+W"))?)
         .separator()
         .item(&item("import.word", "Impor Tata Ibadah (Word)…", Some("CmdOrCtrl+O"))?)
         .item(&item("import.songbook", "Impor Buku Lagu (PDF)…", None)?)
@@ -119,6 +123,9 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>>
         .item(&item("view.songs", "Pustaka Lagu", Some("CmdOrCtrl+2"))?)
         .item(&item("view.bible", "Alkitab", Some("CmdOrCtrl+3"))?)
         .item(&item("view.media", "Media (Foto/Video)", Some("CmdOrCtrl+4"))?)
+        .separator()
+        .item(&item("tab.next", "Tab Berikutnya", Some("CmdOrCtrl+PageDown"))?)
+        .item(&item("tab.prev", "Tab Sebelumnya", Some("CmdOrCtrl+PageUp"))?)
         .separator()
         .item(&item("view.theme", "Tema, Latar, Sampul, dan Penutup…", Some("CmdOrCtrl+T"))?)
         .item(&item("view.transition", "Transisi…", Some("CmdOrCtrl+Shift+T"))?)

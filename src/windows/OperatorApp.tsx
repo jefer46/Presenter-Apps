@@ -56,6 +56,7 @@ import { SongEditor } from "../components/SongEditor";
 import { SongLibrary } from "../components/SongLibrary";
 import { ThemePicker, type ThemeChoice } from "../components/ThemePicker";
 import { WordImportDialog } from "../components/WordImportDialog";
+import { WorkTabs } from "../components/WorkTabs";
 import { useLogo } from "./OutputApp";
 import { setLanguage, t } from "../lib/i18n";
 
@@ -69,6 +70,16 @@ const TAB_OF_MENU: Record<string, Tab> = {
 };
 
 const SERVICE_KEY = "presenter.serviceId";
+const OPEN_KEY = "presenter.openServices";
+
+function storedOpenIds(): number[] {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(OPEN_KEY) ?? "[]");
+    return Array.isArray(ids) ? ids.filter((id): id is number => Number.isInteger(id) && id > 0) : [];
+  } catch {
+    return [];
+  }
+}
 
 /** Deck yang sedang tampil di proyektor, untuk navigasi maju/mundur. */
 interface LiveDeck {
@@ -76,6 +87,11 @@ interface LiveDeck {
   index: number;
   /** Berasal dari susunan ibadah: di akhir butir, lanjut ke butir berikutnya. */
   fromService: boolean;
+  /** Ibadah asal slide live; tetap berlaku walau operator pindah ke tab lain. */
+  serviceId: number | null;
+  /** Semua deck ibadah asal, untuk lanjut ke butir berikutnya. */
+  decks: Deck[];
+  theme: string;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -213,6 +229,13 @@ export function OperatorApp() {
   const [services, setServices] = useState<ServiceSummary[]>([]);
   const [serviceId, setServiceId] = useState<number | null>(() => Number(localStorage.getItem(SERVICE_KEY)) || null);
   const [service, setService] = useState<Service | null>(null);
+  /** Lembar kerja: ibadah yang terbuka sebagai tab. */
+  const [openIds, setOpenIds] = useState<number[]>(() => {
+    const ids = storedOpenIds();
+    return serviceId != null && !ids.includes(serviceId) ? [...ids, serviceId] : ids;
+  });
+  /** Butir terpilih terakhir per tab, agar pilihan kembali saat pindah tab. */
+  const tabSelection = useRef(new Map<number, string | null>());
   const [bibleItems, setBibleItems] = useState<Map<number, Deck>>(new Map());
   /** Butir terpilih: "item:12", atau kunci sampul/penutup. */
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -254,7 +277,28 @@ export function OperatorApp() {
     };
   }, [selectedId, songsVersion, report]);
 
-  const refreshServices = useCallback(() => api.listServices().then(setServices).catch(report), [report]);
+  const refreshServices = useCallback(
+    () =>
+      api
+        .listServices()
+        .then((list) => {
+          setServices(list);
+          setOpenIds((ids) => {
+            const kept = ids.filter((id) => list.some((s) => s.id === id));
+            return kept.length === ids.length ? ids : kept;
+          });
+        })
+        .catch(report),
+    [report],
+  );
+
+  // Ibadah yang dibuka selalu punya tab; daftar tab diingat antar sesi.
+  useEffect(() => {
+    if (serviceId != null) setOpenIds((ids) => (ids.includes(serviceId) ? ids : [...ids, serviceId]));
+  }, [serviceId]);
+  useEffect(() => {
+    localStorage.setItem(OPEN_KEY, JSON.stringify(openIds));
+  }, [openIds]);
   useEffect(() => {
     void refreshServices();
   }, [refreshServices]);
@@ -324,24 +368,41 @@ export function OperatorApp() {
   useEffect(() => {
     setLiveDeck((current) => {
       if (!current) return current;
+      if (current.fromService && current.serviceId !== service?.id) return current;
+      const decks = current.fromService ? serviceDecks : current.decks;
       const fresh = current.fromService
         ? serviceDecks.find((d) => d.key === current.deck.key)
         : selected && songDeck(selected).key === current.deck.key
           ? songDeck(selected)
           : undefined;
-      if (!fresh || sameSlides(fresh, current.deck)) return current;
-      return { ...current, deck: fresh, index: Math.min(current.index, Math.max(fresh.slides.length - 1, 0)) };
+      if (!fresh || sameSlides(fresh, current.deck)) return decks === current.decks ? current : { ...current, decks };
+      return { ...current, decks, deck: fresh, index: Math.min(current.index, Math.max(fresh.slides.length - 1, 0)) };
     });
+    // service?.id cukup lewat serviceDecks: deck dibangun ulang saat ibadah berganti.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serviceDecks, selected]);
 
-  const showSlide = useCallback(
-    (deck: Deck, index: number, fromService: boolean, theme = fromService ? serviceTheme : defaultTheme) => {
-      const slide = liveSlideOf(deck, index, theme);
+  const present = useCallback(
+    (next: LiveDeck) => {
+      const slide = liveSlideOf(next.deck, next.index, next.theme);
       if (!slide) return;
-      setLiveDeck({ deck, index, fromService });
+      setLiveDeck(next);
       api.setLiveSlide(slide).catch(report);
     },
-    [report, serviceTheme, defaultTheme],
+    [report],
+  );
+
+  const showSlide = useCallback(
+    (deck: Deck, index: number, fromService: boolean, theme = fromService ? serviceTheme : defaultTheme) =>
+      present({
+        deck,
+        index,
+        fromService,
+        serviceId: fromService ? (service?.id ?? null) : null,
+        decks: fromService ? serviceDecks : [],
+        theme,
+      }),
+    [present, service?.id, serviceDecks, serviceTheme, defaultTheme],
   );
 
   const showFromPreview = useCallback(
@@ -357,23 +418,24 @@ export function OperatorApp() {
       }
       const next = liveDeck.index + delta;
       if (next >= 0 && next < liveDeck.deck.slides.length) {
-        showSlide(liveDeck.deck, next, liveDeck.fromService);
+        present({ ...liveDeck, index: next });
         return;
       }
       if (!liveDeck.fromService) return;
-      // Lanjut ke butir ibadah berikutnya/sebelumnya yang punya slide.
-      let position = serviceDecks.findIndex((d) => d.key === liveDeck.deck.key);
+      // Lanjut ke butir berikutnya/sebelumnya yang punya slide, di ibadah asal slide live.
+      const decks = liveDeck.decks;
+      let position = decks.findIndex((d) => d.key === liveDeck.deck.key);
       if (position < 0) return;
-      for (position += delta; position >= 0 && position < serviceDecks.length; position += delta) {
-        const deck = serviceDecks[position];
+      for (position += delta; position >= 0 && position < decks.length; position += delta) {
+        const deck = decks[position];
         if (deck.slides.length === 0) continue;
-        showSlide(deck, delta > 0 ? 0 : deck.slides.length - 1, true);
+        present({ ...liveDeck, deck, index: delta > 0 ? 0 : deck.slides.length - 1 });
         // Pratinjau ikut pindah bila operator sedang melihat butir yang live.
         if (previewKind === "service" && selectedKey === liveDeck.deck.key) setSelectedKey(deck.key);
         return;
       }
     },
-    [liveDeck, preview, previewKind, selectedKey, serviceDecks, showFromPreview, showSlide],
+    [liveDeck, preview, previewKind, selectedKey, showFromPreview, present],
   );
 
   const toggleMode = useCallback(
@@ -452,6 +514,11 @@ export function OperatorApp() {
         setHelp("shortcuts");
         return;
       }
+      if (e.ctrlKey && e.key === "Tab" && !modalOpen) {
+        e.preventDefault();
+        menuRef.current(e.shiftKey ? "tab.prev" : "tab.next");
+        return;
+      }
       if (modalOpen || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       // preventDefault: huruf pintasan jangan ikut terketik di kotak isian dialog yang langsung fokus.
       if (e.key === "t" || e.key === "T") {
@@ -506,8 +573,49 @@ export function OperatorApp() {
     setSongsVersion((v) => v + 1);
   };
 
+  // ---- Lembar kerja (tab)
+  const switchTab = (id: number | null) => {
+    if (serviceId != null) tabSelection.current.set(serviceId, selectedKey);
+    setTab("service");
+    setPreviewKind("service");
+    if (id === serviceId) return;
+    if (id == null) {
+      localStorage.removeItem(SERVICE_KEY);
+      setServiceId(null);
+      setSelectedKey(null);
+      return;
+    }
+    setServiceId(id);
+    setSelectedKey(tabSelection.current.get(id) ?? null);
+  };
+
+  /** Tab tetangga yang aktif setelah tab `id` ditutup. */
+  const neighbourOf = (id: number) => {
+    const index = openIds.indexOf(id);
+    const rest = openIds.filter((x) => x !== id);
+    return rest[Math.min(Math.max(index, 0), rest.length - 1)] ?? null;
+  };
+
+  const closeTab = (id: number) => {
+    tabSelection.current.delete(id);
+    if (id === serviceId) switchTab(neighbourOf(id));
+    setOpenIds((ids) => ids.filter((x) => x !== id));
+  };
+
+  const cycleTab = (delta: number) => {
+    if (openIds.length < 2 || serviceId == null) return;
+    const index = openIds.indexOf(serviceId);
+    switchTab(openIds[(index + delta + openIds.length) % openIds.length]);
+  };
+
+  const newServiceTab = () => {
+    setTab("service");
+    setFormRequest((r) => ({ mode: "new", n: r.n + 1 }));
+  };
+
   // ---- Aksi ibadah
   const openService = (s: Service) => {
+    if (serviceId != null) tabSelection.current.set(serviceId, selectedKey);
     setService(s);
     setServiceId(s.id);
     setTab("service");
@@ -547,11 +655,12 @@ export function OperatorApp() {
 
   const deleteService = async () => {
     if (!service) return;
-    await api.deleteService(service.id).catch(report);
-    localStorage.removeItem(SERVICE_KEY);
-    setServiceId(null);
-    setSelectedKey(null);
-    setLiveDeck((current) => (current?.fromService ? null : current));
+    const id = service.id;
+    await api.deleteService(id).catch(report);
+    switchTab(neighbourOf(id));
+    setOpenIds((ids) => ids.filter((x) => x !== id));
+    tabSelection.current.delete(id);
+    setLiveDeck((current) => (current?.fromService && current.serviceId === id ? null : current));
     void refreshServices();
   };
 
@@ -614,10 +723,10 @@ export function OperatorApp() {
     if (!liveDeck) return undefined;
     const inDeck = liveDeck.deck.slides[liveDeck.index + 1];
     if (inDeck || !liveDeck.fromService) return inDeck ? { slide: inDeck, deck: liveDeck.deck } : undefined;
-    const position = serviceDecks.findIndex((d) => d.key === liveDeck.deck.key);
-    const deck = serviceDecks.slice(position + 1).find((d) => d.slides.length > 0);
+    const position = liveDeck.decks.findIndex((d) => d.key === liveDeck.deck.key);
+    const deck = liveDeck.decks.slice(position + 1).find((d) => d.slides.length > 0);
     return deck ? { slide: deck.slides[0], deck } : undefined;
-  }, [liveDeck, serviceDecks]);
+  }, [liveDeck]);
 
   const slideCounts = useMemo(
     () =>
@@ -642,8 +751,16 @@ export function OperatorApp() {
   /** Kirim ulang slide yang sedang tampil dengan tema/latar terbaru. */
   const refreshLive = (decks: Deck[], theme?: string) => {
     if (!liveDeck || live.mode !== "normal") return;
+    if (liveDeck.fromService && liveDeck.serviceId !== service?.id) return;
     const deck = liveDeck.fromService ? decks.find((d) => d.key === liveDeck.deck.key) : liveDeck.deck;
-    if (deck) showSlide(deck, Math.min(liveDeck.index, deck.slides.length - 1), liveDeck.fromService, theme);
+    if (!deck) return;
+    present({
+      ...liveDeck,
+      deck,
+      decks: liveDeck.fromService ? decks : [],
+      index: Math.min(liveDeck.index, deck.slides.length - 1),
+      theme: theme ?? (liveDeck.fromService ? liveDeck.theme : defaultTheme),
+    });
   };
 
   const applyTheme = async (choice: ThemeChoice) => {
@@ -833,6 +950,15 @@ export function OperatorApp() {
       case "help.about":
         setHelp("about");
         break;
+      case "tab.close":
+        if (serviceId != null) closeTab(serviceId);
+        break;
+      case "tab.next":
+        cycleTab(1);
+        break;
+      case "tab.prev":
+        cycleTab(-1);
+        break;
     }
   };
   const menuRef = useRef(onMenu);
@@ -845,7 +971,7 @@ export function OperatorApp() {
   }, []);
 
   // Slide berikutnya dikirim ke layar panggung.
-  const nextTheme = liveDeck?.fromService ? serviceTheme : defaultTheme;
+  const nextTheme = liveDeck?.theme ?? defaultTheme;
   const nextLive = useMemo(
     () => (nextSlide ? liveSlideOf(nextSlide.deck, nextSlide.slide.index, nextTheme) : null),
     [nextSlide, nextTheme],
@@ -943,6 +1069,17 @@ export function OperatorApp() {
         </div>
       )}
 
+      <WorkTabs
+        tabs={openIds.flatMap((id) => services.find((s) => s.id === id) ?? [])}
+        activeId={serviceId}
+        liveId={liveDeck?.fromService ? liveDeck.serviceId : null}
+        closed={services.filter((s) => !openIds.includes(s.id))}
+        onSelect={switchTab}
+        onClose={closeTab}
+        onNew={newServiceTab}
+        onImportWord={() => setImportingWord(true)}
+      />
+
       <main className="workspace">
         <section className="panel sidebar">
           <div className="tabs" role="tablist">
@@ -965,12 +1102,9 @@ export function OperatorApp() {
               services={services}
               service={service}
               selectedKey={previewKind === "service" ? selectedKey : null}
-              liveKey={liveDeck?.fromService ? liveDeck.deck.key : null}
+              liveKey={liveDeck?.fromService && liveDeck.serviceId === service?.id ? liveDeck.deck.key : null}
               slideCounts={slideCounts}
-              onOpen={(id) => {
-                setServiceId(id);
-                setSelectedKey(null);
-              }}
+              onOpen={switchTab}
               onCreate={createService}
               onDuplicate={duplicateService}
               onDelete={deleteService}
