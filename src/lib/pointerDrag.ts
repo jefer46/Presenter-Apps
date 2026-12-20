@@ -7,7 +7,9 @@ import { useSyncExternalStore } from "react";
 
 export type DragPayload =
   | { kind: "item"; index: number; title: string }
-  | { kind: "song"; id: number; title: string; code: string | null };
+  | { kind: "song"; id: number; title: string; code: string | null }
+  /** Bagian lagu di editor urutan; `from` = posisi di urutan, null = dari daftar bagian. */
+  | { kind: "section"; key: string; from: number | null; title: string };
 
 export interface DragState {
   payload: DragPayload;
@@ -81,7 +83,7 @@ export function beginDrag(e: React.PointerEvent, payload: DragPayload) {
       if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < THRESHOLD) return;
       active = true;
       ghost = document.createElement("div");
-      ghost.className = "drag-ghost";
+      ghost.className = payload.kind === "section" ? "drag-ghost drag-ghost--section" : "drag-ghost";
       ghost.textContent = payload.kind === "song" && payload.code ? `${payload.code} · ${payload.title}` : payload.title;
       document.body.appendChild(ghost);
       document.body.classList.add("is-dragging");

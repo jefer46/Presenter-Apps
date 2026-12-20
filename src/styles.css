@@ -3051,3 +3051,132 @@ body.is-dragging * {
 .file-drop__card strong {
   font-size: 22px;
 }
+
+/* Warna grup lagu: Bait, Reff, Pre-Reff, Bridge, lainnya (slide dan editor urutan). */
+:root {
+  --grp-verse: #3b82f6;
+  --grp-chorus: #e5484d;
+  --grp-prechorus: #a855f7;
+  --grp-bridge: #1fa971;
+  --grp-other: #8b93a7;
+}
+.arrangement {
+  display: grid;
+  gap: 8px;
+}
+.arrangement__palette,
+.arrangement__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+}
+.arrangement__palette {
+  background: var(--panel-2);
+}
+.arrangement__palette.is-removing {
+  outline: 2px dashed var(--grp-chorus);
+}
+.arrangement__hint {
+  font-size: 12px;
+  opacity: 0.7;
+  margin-right: 2px;
+}
+.arrangement__row {
+  min-height: 46px;
+  border: 1.5px dashed var(--border);
+}
+.arrangement__row.is-default .arr-chip {
+  opacity: 0.45;
+}
+.arrangement__row.is-drop-ready {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.arrangement__row.is-drop-target {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.arrangement__end {
+  width: 3px;
+  align-self: stretch;
+  background: var(--accent);
+  border-radius: 2px;
+}
+.arrangement__footer {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.arr-chip {
+  --grp: var(--grp-other);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--grp);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: grab;
+  user-select: none;
+}
+.arr-chip--verse { --grp: var(--grp-verse); }
+.arr-chip--chorus { --grp: var(--grp-chorus); }
+.arr-chip--prechorus { --grp: var(--grp-prechorus); }
+.arr-chip--bridge { --grp: var(--grp-bridge); }
+.arr-chip.is-unknown {
+  background: transparent;
+  color: var(--grp-chorus);
+  outline: 2px dashed var(--grp-chorus);
+}
+.arr-chip.is-drag-source {
+  opacity: 0.35;
+}
+.arr-chip.is-drop-before {
+  box-shadow: -5px 0 0 -1px var(--accent);
+}
+.arr-chip__x {
+  padding: 0 0 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1;
+  opacity: 0.8;
+  cursor: pointer;
+}
+.arr-chip__x:hover {
+  opacity: 1;
+}
+.drag-ghost--section {
+  border-radius: 999px;
+}
+
+/* Slide lagu ditandai warna grupnya. */
+.slide-card[data-group] {
+  box-shadow: inset 4px 0 0 var(--grp);
+}
+.slide-card[data-group="verse"] { --grp: var(--grp-verse); }
+.slide-card[data-group="chorus"] { --grp: var(--grp-chorus); }
+.slide-card[data-group="prechorus"] { --grp: var(--grp-prechorus); }
+.slide-card[data-group="bridge"] { --grp: var(--grp-bridge); }
+.slide-card[data-group="other"] { --grp: var(--grp-other); }
+.slide-card[data-group] .slide-card__label::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--grp);
+  vertical-align: 0;
+}
+.slide-card.is-live[data-group] {
+  box-shadow: inset 4px 0 0 var(--grp), 0 0 0 2px var(--live), 0 8px 22px rgb(255 77 90 / 0.18);
+}

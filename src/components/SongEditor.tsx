@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { buildSlides, unknownSequenceKeys } from "../lib/lyrics";
 import type { Song, SongInput } from "../lib/types";
+import { ArrangementEditor } from "./ArrangementEditor";
 import { t } from "../lib/i18n";
 
 interface Props {
@@ -94,13 +95,18 @@ export function SongEditor({ song, maxLines, onSave, onDelete, onClose }: Props)
             {t("Pencipta / sumber")}
             <input value={form.author ?? ""} onChange={set("author")} />
           </label>
-          <label className="field field--full">
+          <div className="field field--full">
             {t("Urutan tampil (opsional)")}
+            <ArrangementEditor
+              lyrics={form.lyrics}
+              sequence={form.sequence ?? ""}
+              onChange={(sequence) => setForm((f) => ({ ...f, sequence }))}
+            />
             <input value={form.sequence ?? ""} onChange={set("sequence")} placeholder="V1 C V2 C B C" />
             {unknown.length > 0 && (
               <small className="warn">{t("Tidak ada di lirik: {keys}", { keys: unknown.join(", ") })}</small>
             )}
-          </label>
+          </div>
           <label className="field field--full">
             {t("Lirik")}
             <textarea value={form.lyrics} onChange={set("lyrics")} rows={16} spellCheck={false} />

@@ -1,5 +1,6 @@
 import type { Slide } from "../lib/lyrics";
 import { SlideRenderer } from "./SlideRenderer";
+import { sectionGroup } from "../lib/lyrics";
 import { t } from "../lib/i18n";
 
 interface Props {
@@ -27,6 +28,7 @@ export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada 
           <button
             type="button"
             className={slide.index === liveIndex ? "slide-card is-live" : "slide-card"}
+            data-group={sectionGroup(slide.sectionKey) ?? undefined}
             onClick={() => onShow(slide.index)}
             title={t("Klik untuk tampilkan di proyektor")}
           >

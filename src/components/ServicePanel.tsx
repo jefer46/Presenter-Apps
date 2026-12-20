@@ -61,7 +61,7 @@ export function ServicePanel(props: Props) {
       onDrop: (p, _x, y) => {
         const at = insertionIndex(el, y);
         if (p.kind === "item") propsRef.current.onMoveItemTo(p.index, at);
-        else propsRef.current.onDropSong(p, at);
+        else if (p.kind === "song") propsRef.current.onDropSong(p, at);
       },
     });
   }, [hasService]);

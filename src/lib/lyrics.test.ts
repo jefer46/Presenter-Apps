@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSlides, parseSections, sectionLabel, slidesToBody, unknownSequenceKeys } from "./lyrics";
+import { buildSlides, parseSections, sectionGroup, sectionKeys, sectionLabel, slidesToBody, unknownSequenceKeys } from "./lyrics";
 
 const SONG = `[V1]
 satu a
@@ -99,5 +99,27 @@ describe("slidesToBody", () => {
       "P: Mari berdoa",
       "J: Amin",
     ]);
+  });
+});
+
+describe("sectionGroup and sectionKeys", () => {
+  it("groups section markers by type", () => {
+    expect(["V1", "C", "R2", "PC", "B", "E", "cover", "3:16", ""].map(sectionGroup)).toEqual([
+      "verse",
+      "chorus",
+      "chorus",
+      "prechorus",
+      "bridge",
+      "other",
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("lists each section once in lyric order", () => {
+    const keys = sectionKeys("[V1]\na\nb\n\n[C]\nc\n\n[V2]\nd\n\n[c]\ne");
+    expect(keys.map((k) => k.key)).toEqual(["V1", "C", "V2"]);
+    expect(keys[0].lines).toBe(2);
   });
 });

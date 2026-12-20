@@ -49,6 +49,39 @@ const SECTION_NAMES: Record<string, string> = {
   T: "Tag",
 };
 
+/** Kelompok warna bagian lagu: Bait, Reff, Pre-Reff, Bridge, atau lainnya (Intro/Ending/Tag). */
+export type SectionGroup = "verse" | "chorus" | "prechorus" | "bridge" | "other";
+
+const GROUP_OF: Record<string, SectionGroup> = {
+  V: "verse",
+  C: "chorus",
+  R: "chorus",
+  P: "prechorus",
+  PC: "prechorus",
+  B: "bridge",
+  I: "other",
+  E: "other",
+  T: "other",
+};
+
+/** null bila penanda bukan bagian lagu yang dikenal (mis. "cover", "3:16"). */
+export function sectionGroup(key: string | null | undefined): SectionGroup | null {
+  const match = /^([A-Za-z]+)\s*\d*$/.exec((key ?? "").trim());
+  return match ? (GROUP_OF[match[1].toUpperCase()] ?? null) : null;
+}
+
+/** Penanda bagian yang ada di lirik, sesuai urutan pertama kali muncul (untuk editor urutan). */
+export function sectionKeys(lyrics: string): { key: string; label: string; lines: number }[] {
+  const seen = new Map<string, { key: string; label: string; lines: number }>();
+  for (const section of parseSections(lyrics)) {
+    const id = normalizeKey(section.key);
+    if (!section.key || seen.has(id)) continue;
+    const lines = section.slides.join("\n").split("\n").length;
+    seen.set(id, { key: section.key, label: section.label, lines });
+  }
+  return [...seen.values()];
+}
+
 export function sectionLabel(key: string): string {
   const match = /^([A-Za-z]+)\s*(\d*)$/.exec(key.trim());
   if (!match) return key;

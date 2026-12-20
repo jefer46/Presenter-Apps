@@ -5,6 +5,7 @@ import { parseReferenceInput } from "../lib/reference";
 import type { Media, ServiceItem, ServiceItemInput, ServiceItemKind } from "../lib/types";
 import { BackgroundPicker } from "./BackgroundPicker";
 import { SlideStyleFields } from "./SlideStyleFields";
+import { ArrangementEditor } from "./ArrangementEditor";
 import { t } from "../lib/i18n";
 
 interface Props {
@@ -94,11 +95,16 @@ export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
           ) : (
             <>
               {form.kind === "song" && (
-                <label className="field field--full">
+                <div className="field field--full">
                   {t("Urutan tampil (opsional)")}
+                  <ArrangementEditor
+                    lyrics={form.body.trim() ? form.body : (linkedSong?.lyrics ?? "")}
+                    sequence={form.sequence ?? ""}
+                    onChange={(sequence) => setForm((f) => ({ ...f, sequence }))}
+                  />
                   <input value={form.sequence ?? ""} onChange={set("sequence")} placeholder="V1 C V2 C" />
                   {unknown.length > 0 && <small className="warn">{t("Tidak ada di lirik: {keys}", { keys: unknown.join(", ") })}</small>}
-                </label>
+                </div>
               )}
               <label className="field field--full">
                 {form.kind === "song" ? t("Lirik untuk ibadah ini") : t("Isi slide")}

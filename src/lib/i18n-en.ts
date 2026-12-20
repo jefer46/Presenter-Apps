@@ -704,4 +704,12 @@ export const EN: Record<string, string> = {
   "Buka atau buat ibadah dulu.": "Open or create a service first.",
   "Lepaskan untuk impor": "Drop to import",
   "Lepaskan untuk menambah di akhir ibadah": "Drop to add at the end of the service",
+  "Tulis penanda bagian seperti [V1], [C], [B] di lirik untuk menyusun urutan tampil.": "Add section markers like [V1], [C], [B] to the lyrics to arrange the order.",
+  "Lepaskan untuk membuang": "Drop to remove",
+  "Bagian:": "Sections:",
+  "Klik untuk menambah di akhir, atau seret ke posisi": "Click to add at the end, or drag into place",
+  "Buang": "Remove",
+  "Seret untuk menyusun ulang; seret ke daftar bagian atau klik × untuk membuang.": "Drag to reorder; drag back to the sections or click × to remove.",
+  "Mengikuti urutan lirik. Klik atau seret bagian untuk membuat urutan sendiri.": "Follows the lyric order. Click or drag sections to build your own order.",
+  "Ikuti urutan lirik": "Follow lyric order",
 };
