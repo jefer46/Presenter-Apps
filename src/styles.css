@@ -3404,3 +3404,26 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
 .service-library__main:hover .service-library__title {
   color: var(--accent);
 }
+
+/* Ukuran huruf seragam di pengaturan. */
+.settings__uniform {
+  display: grid;
+  grid-template-columns: auto minmax(220px, 300px);
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.settings__uniform.is-on {
+  border-color: var(--accent);
+}
+.settings__uniform .checkbox {
+  margin: 0;
+  font-weight: 600;
+}
+.settings__uniform small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}

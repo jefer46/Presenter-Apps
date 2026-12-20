@@ -17,6 +17,9 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 - Slide panjang otomatis dipecah agar huruf tetap besar; judul lagu tampil di slide lirik.
   Di **Pengaturan → Ukuran huruf minimum** (Kecil, Sedang, Besar, atau Mati), slide yang akan tampil lebih kecil dari batas itu
   dipecah ke slide berikutnya dengan isi yang seimbang. Cara ini menangani baris panjang, ayat panjang, dan liturgi sekaligus.
+- **Ukuran huruf seragam** (opsional, Pengaturan → Teks dan slide): semua slide isi memakai satu ukuran yang sama
+  (Kecil sampai Maksimal). Teks yang tidak muat dipindah ke slide berikutnya; judul lagu dan tanda P, J, P+J tetap tampil
+  di setiap slide lanjutan.
 - **Cari lirik di internet** (Berkas → Cari Lirik di Internet…, `Ctrl+Shift+F`, atau tautan di pustaka lagu): ketik judul atau sepenggal lirik, hasil
   (judul, penyanyi, cuplikan) langsung tampil. Klik **Pilih** untuk memuatnya ke slide; lagu baru otomatis disimpan ke
   pustaka, dan lagu yang sudah ada tidak digandakan. Sumber: [LRCLIB](https://lrclib.net) (basis data lirik terbuka).

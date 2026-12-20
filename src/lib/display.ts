@@ -39,6 +39,8 @@ const current = {
   ratio: 16 / 9,
   slideFont: "",
   minFont: MIN_FONT_CQH.medium,
+  /** Ukuran huruf seragam (cqh); 0 = mode otomatis. */
+  uniformFont: 0,
   messageSpeed: 1,
   clock24: true,
   logoCorner: "top-right" as Corner,
@@ -72,6 +74,11 @@ export function minFontCqh(): number {
   return current.minFont;
 }
 
+/** Ukuran huruf seragam untuk semua slide isi (cqh); 0 = mode otomatis. */
+export function uniformFontCqh(): number {
+  return current.uniformFont;
+}
+
 /** Durasi gulir pesan sebanding dengan panjangnya, agar kecepatan baca tetap. */
 export function messageDuration(message: string): string {
   return `${Math.max(6, Math.round(message.length * 0.28 * current.messageSpeed))}s`;
@@ -89,6 +96,7 @@ export function applyDisplay(settings: Settings): void {
   current.ratio = aspectValue(settings.aspectRatio);
   current.slideFont = fontByName(settings.slideFont) ? settings.slideFont : "";
   current.minFont = MIN_FONT_CQH[settings.minFontSize];
+  current.uniformFont = settings.fontMode === "uniform" ? settings.uniformFontSize : 0;
   current.messageSpeed = SPEED[settings.messageSpeed];
   current.clock24 = settings.clockFormat === "24";
   current.logoCorner = settings.propLogoCorner;

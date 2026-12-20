@@ -32,6 +32,8 @@ pub const KEYS: &[&str] = &[
     "aspect_ratio",   // rasio slide: "16:9" (bawaan), "16:10", "4:3"
     "slide_font",     // huruf slide bawaan; kosong = huruf tema
     "min_font",       // ukuran huruf minimum sebelum teks dipecah: off, small, medium (bawaan), large
+    "font_mode",      // auto (bawaan) atau uniform: satu ukuran huruf untuk semua slide
+    "uniform_font",   // ukuran huruf mode seragam, persen tinggi slide: 3.5–11
     "message_size",   // pesan di layar: small, medium (bawaan), large
     "message_speed",  // kecepatan pesan berjalan: slow, normal (bawaan), fast
     "message_position", // posisi pesan: bottom (bawaan) atau top

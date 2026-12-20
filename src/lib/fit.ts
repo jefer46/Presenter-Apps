@@ -2,7 +2,7 @@
 // Dipakai bersama oleh SlideRenderer (menghitung ukuran) dan pembentuk deck
 // (memecah slide yang akan tampil terlalu kecil), agar keduanya selalu sepakat.
 
-import { defaultSlideFont, fontByName, minFontCqh, slideWidth } from "./display";
+import { defaultSlideFont, fontByName, minFontCqh, slideWidth, uniformFontCqh } from "./display";
 import type { Deck } from "./deck";
 import type { Slide } from "./lyrics";
 import { splitRole, type RoleKind } from "./roles";
@@ -55,20 +55,30 @@ export function contentHeight(caption: boolean, song: boolean): number {
 /** Ukuran maksimum teks isi sebelum diperkecil (cqh). */
 export const CONTENT_MAX_SIZE = 9;
 
+/**
+ * Ukuran terbesar teks isi (cqh). Mode ukuran seragam: satu ukuran untuk semua
+ * slide (teks pendek tidak diperbesar); selain itu batas atas yang diperkecil
+ * bila teks panjang. `itemFactor` = ukuran khusus butir (60–160%).
+ */
+export function contentMaxSize(textScale: number, itemFactor: number): number {
+  const uniform = uniformFontCqh();
+  return uniform ? uniform * itemFactor : CONTENT_MAX_SIZE * textScale * itemFactor;
+}
+
 export interface FitOptions {
   charWidth: number;
-  /** Pengali ukuran maksimum (pengaturan × gaya butir). */
-  scale: number;
+  /** Ukuran terbesar teks isi (cqh), lihat `contentMaxSize`. */
+  maxSize: number;
   availableHeight: number;
   /** Ukuran minimum (cqh); 0 = tidak pernah dipecah. */
   minSize: number;
 }
 
-const MAX_PARTS = 8;
+const MAX_PARTS = 12;
 
 function fits(text: string, opts: FitOptions): boolean {
   const lines = text.split("\n").map(parseLine);
-  return fitSize(lines, opts.availableHeight, opts.charWidth, CONTENT_MAX_SIZE * opts.scale) >= opts.minSize;
+  return fitSize(lines, opts.availableHeight, opts.charWidth, opts.maxSize) >= opts.minSize;
 }
 
 /** Membagi baris menjadi `n` kelompok berurutan dengan tinggi serata mungkin. */
@@ -138,16 +148,40 @@ export function splitToFit(text: string, opts: FitOptions): string[] {
 }
 
 /**
- * Menerapkan ukuran huruf minimum ke deck: slide isi yang akan tampil lebih
- * kecil dari batas pengaturan dipecah ke slide berikutnya.
+ * Penanda P:/J:/P+J: berlaku untuk baris-baris berikutnya sampai penanda lain
+ * atau judul bagian. Bila slide pecahan diawali baris lanjutan tanpa penanda,
+ * penandanya ditulis ulang agar jemaat tetap tahu gilirannya.
+ */
+export function carryRoles(parts: string[]): string[] {
+  let role: string | null = null;
+  return parts.map((part, index) => {
+    const lines = part.split("\n");
+    const first = parseLine(lines[0]);
+    if (index > 0 && role && !first.role && !first.heading && lines[0].trim()) lines[0] = `${role}: ${lines[0]}`;
+    for (const raw of lines) {
+      const line = parseLine(raw);
+      if (line.heading) role = null;
+      else if (line.role) role = line.role;
+    }
+    return lines.join("\n");
+  });
+}
+
+/**
+ * Menerapkan ukuran huruf ke deck: slide isi yang akan tampil lebih kecil dari
+ * batas minimum (atau, di mode ukuran seragam, tidak muat pada ukuran itu)
+ * dipecah ke slide berikutnya. Judul lagu dan penanda P/J ikut di tiap pecahan.
  */
 export function fitDeck(deck: Deck, themeId: string | null | undefined, textScale: number): Deck {
-  const minSize = minFontCqh();
-  if (!minSize) return deck;
+  const uniform = uniformFontCqh();
+  if (!uniform && !minFontCqh()) return deck;
   const theme = themeById(themeId);
   const font = fontByName(deck.style?.font) ?? fontByName(defaultSlideFont());
   const charWidth = font?.charWidth ?? theme.charWidth;
-  const scale = textScale * Math.min(1.6, Math.max(0.6, deck.style?.size ?? 1));
+  const itemFactor = Math.min(1.6, Math.max(0.6, deck.style?.size ?? 1));
+  const maxSize = contentMaxSize(textScale, itemFactor);
+  // Mode seragam: setiap slide harus muat pada ukuran itu juga, tanpa diperkecil.
+  const minSize = uniform ? maxSize : minFontCqh();
   let changed = false;
   const slides: Slide[] = [];
   for (const slide of deck.slides) {
@@ -155,12 +189,13 @@ export function fitDeck(deck: Deck, themeId: string | null | undefined, textScal
       slides.push({ ...slide, index: slides.length });
       continue;
     }
-    const parts = splitToFit(slide.text, {
+    const split = splitToFit(slide.text, {
       charWidth,
-      scale,
+      maxSize,
       availableHeight: contentHeight(!!slide.caption, !!slide.songTitle),
       minSize,
     });
+    const parts = split.length > 1 ? carryRoles(split) : split;
     if (parts.length > 1) changed = true;
     parts.forEach((text, i) => {
       const label = parts.length > 1 ? `${slide.label} · ${i + 1}/${parts.length}` : slide.label;

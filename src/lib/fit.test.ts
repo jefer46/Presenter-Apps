@@ -1,8 +1,19 @@
-import { describe, expect, it } from "vitest";
-import { CONTENT_MAX_SIZE, contentHeight, fitDeck, fitSize, parseLine, splitToFit } from "./fit";
+import { afterEach, describe, expect, it } from "vitest";
+import { applyDisplay } from "./display";
+import { DEFAULT_SETTINGS } from "./settings";
+import {
+  CONTENT_MAX_SIZE,
+  carryRoles,
+  contentHeight,
+  contentMaxSize,
+  fitDeck,
+  fitSize,
+  parseLine,
+  splitToFit,
+} from "./fit";
 import type { Deck } from "./deck";
 
-const opts = { charWidth: 0.58, scale: 1, availableHeight: contentHeight(false, false), minSize: 5.2 };
+const opts = { charWidth: 0.58, maxSize: CONTENT_MAX_SIZE, availableHeight: contentHeight(false, false), minSize: 5.2 };
 const sizeOf = (text: string) =>
   fitSize(text.split("\n").map(parseLine), opts.availableHeight, opts.charWidth, CONTENT_MAX_SIZE);
 
@@ -60,5 +71,62 @@ describe("balanced splitting", () => {
     const parts = splitToFit(`J: ${Array(7).fill(sentence).join(" ")}`, opts);
     const lengths = parts.map((p) => p.length);
     expect(Math.max(...lengths) - Math.min(...lengths)).toBeLessThan(sentence.length * 1.5);
+  });
+});
+
+describe("uniform font size", () => {
+  afterEach(() => applyDisplay(DEFAULT_SETTINGS));
+  const uniform = 6;
+  const sizeAt = (text: string, song: boolean) =>
+    fitSize(text.split("\n").map(parseLine), contentHeight(false, song), 0.6, uniform);
+
+  it("uses one size for every slide and splits what does not fit, keeping the song title", () => {
+    applyDisplay({ ...DEFAULT_SETTINGS, fontMode: "uniform", uniformFontSize: uniform });
+    expect(contentMaxSize(1.3, 1)).toBe(uniform);
+    const long = Array.from({ length: 6 }, (_, i) => `Baris lirik ke-${i + 1} yang lumayan panjang untuk lagu ini`).join("\n");
+    const deck: Deck = {
+      key: "x",
+      title: "Lagu",
+      slides: [
+        { index: 0, sectionKey: "V1", label: "Bait 1", text: "Pendek", songTitle: "Lagu Uji" },
+        { index: 1, sectionKey: "V2", label: "Bait 2", text: long, songTitle: "Lagu Uji" },
+      ],
+    };
+    const fitted = fitDeck(deck, null, 1);
+    expect(fitted.slides.length).toBeGreaterThan(2);
+    for (const slide of fitted.slides) {
+      expect(slide.songTitle).toBe("Lagu Uji");
+      // Setiap slide tampil tepat pada ukuran seragam (tidak diperkecil).
+      expect(sizeAt(slide.text, true)).toBe(uniform);
+    }
+    expect(fitted.slides.slice(1).map((s) => s.text).join("\n")).toBe(long);
+  });
+
+  it("is off by default, so short text still grows", () => {
+    expect(contentMaxSize(1, 1)).toBe(CONTENT_MAX_SIZE);
+  });
+
+  it("repeats the speaker on a continuation slide that starts mid-turn", () => {
+    expect(carryRoles(["P: Baris satu\nlanjutan satu", "lanjutan dua\nJ: Baris dua", "lanjutan tiga"])).toEqual([
+      "P: Baris satu\nlanjutan satu",
+      "P: lanjutan dua\nJ: Baris dua",
+      "J: lanjutan tiga",
+    ]);
+    // Judul bagian mengakhiri giliran; P+J tetap utuh.
+    expect(carryRoles(["P+J: Amin\n# DOA", "teks doa"])).toEqual(["P+J: Amin\n# DOA", "teks doa"]);
+    expect(carryRoles(["P+J: Kami percaya", "kepada Allah"])).toEqual(["P+J: Kami percaya", "P+J: kepada Allah"]);
+  });
+
+  it("keeps P/J markers on every split slide of a responsive reading", () => {
+    applyDisplay({ ...DEFAULT_SETTINGS, fontMode: "uniform", uniformFontSize: 8 });
+    const sentence = "Kasih karunia dan damai sejahtera menyertai kita semua yang berkumpul di tempat ini.";
+    const deck: Deck = {
+      key: "y",
+      title: "Liturgi",
+      slides: [{ index: 0, sectionKey: "L", label: "Votum", text: `P: ${sentence}\nJ: ${sentence} ${sentence}\nP+J: ${sentence}` }],
+    };
+    const fitted = fitDeck(deck, null, 1);
+    expect(fitted.slides.length).toBeGreaterThan(1);
+    for (const slide of fitted.slides) expect(parseLine(slide.text.split("\n")[0]).role).toBeTruthy();
   });
 });

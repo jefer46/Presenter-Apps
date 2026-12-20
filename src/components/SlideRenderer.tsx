@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { LiveMedia, LiveMode, SlideLayout, SlideStyle } from "../lib/types";
 import { defaultSlideFont, fontByName, slideWidth } from "../lib/display";
 import { parseCoverText, themeById } from "../lib/themes";
-import { CONTENT_MAX_SIZE, contentHeight, fitSize, parseLine } from "../lib/fit";
+import { contentHeight, contentMaxSize, fitSize, parseLine } from "../lib/fit";
 
 interface Props {
   text?: string;
@@ -63,13 +63,14 @@ function ContentText({
   text,
   caption,
   charWidth,
-  scale,
+  maxSize,
   animate,
   song,
-}: TextProps & { caption?: string | null; song?: boolean }) {
+}: Omit<TextProps, "scale"> & { maxSize: number; caption?: string | null; song?: boolean }) {
   const lines = text.split("\n").map(parseLine);
-  // Judul lagu di atas memakai ±14cqh tinggi slide.
-  const size = fitSize(lines, contentHeight(!!caption, !!song), charWidth, CONTENT_MAX_SIZE * scale);
+  // Judul lagu di atas memakai ±14cqh tinggi slide. Di mode ukuran seragam
+  // teks memakai ukuran itu; hanya diperkecil bila (luar biasa) tetap tidak muat.
+  const size = fitSize(lines, contentHeight(!!caption, !!song), charWidth, maxSize);
   return (
     <div className={animate ? "slide__text slide__fade" : "slide__text"} style={{ fontSize: `${size.toFixed(2)}cqh` }}>
       {lines.map((line, i) => (
@@ -190,7 +191,7 @@ export function SlideRenderer({
             text={text}
             caption={caption}
             charWidth={font?.charWidth ?? t.charWidth}
-            scale={scale * sizeFactor}
+            maxSize={contentMaxSize(scale, sizeFactor)}
             animate={animate}
             song={!!songTitle}
           />

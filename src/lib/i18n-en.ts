@@ -764,4 +764,12 @@ export const EN: Record<string, string> = {
   "Hapus {n} ibadah": "Delete {n} services",
   "{n} tata ibadah dihapus.": "{n} orders of service deleted.",
   "Urungkan": "Undo",
+  "Tidak dipakai: ukuran huruf seragam aktif.": "Not used: uniform font size is on.",
+  "Ukuran huruf seragam di semua slide": "Same font size on every slide",
+  "Ukuran huruf seragam": "Uniform font size",
+  "{name} · ±{px} px di layar 1080p": "{name} · ±{px} px on a 1080p screen",
+  "Semua slide isi memakai ukuran yang sama, termasuk slide yang teksnya pendek. Teks yang tidak muat dipindah ke slide berikutnya; judul lagu dan tanda P, J, P+J tetap tampil di slide lanjutan.": "Every content slide uses the same size, including slides with short text. Text that does not fit moves to the next slide; the song title and the P, J, P+J markers stay on the continuation slides.",
+  "Agak kecil": "Fairly small",
+  "Sangat besar": "Very large",
+  "Maksimal": "Maximum",
 };

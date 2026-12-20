@@ -41,10 +41,21 @@ function monitorLabel(m: MonitorInfo, i: number): string {
   return `${t(m.primary ? "Monitor {n} (utama)" : "Monitor {n}", { n: i + 1 })} — ${m.width}×${m.height}`;
 }
 
+/** Pilihan ukuran huruf seragam (cqh = persen tinggi slide). */
+const UNIFORM_SIZES: { value: number; name: string }[] = [
+  { value: 4.5, name: "Kecil" },
+  { value: 5.25, name: "Agak kecil" },
+  { value: 6, name: "Sedang" },
+  { value: 7, name: "Besar" },
+  { value: 8, name: "Sangat besar" },
+  { value: 9, name: "Maksimal" },
+];
+
 export function SettingsDialog({ settings, media, onError, onClose, onTransitions }: Props) {
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const [status, setStatus] = useState<DisplayStatus | null>(null);
   const [churchName, setChurchName] = useState(settings.churchName);
+  const uniform = settings.fontMode === "uniform";
 
   useEffect(() => {
     const load = () => {
@@ -193,7 +204,11 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
         <div className="settings__grid settings__grid--3">
           <label className="field">
             {t("Ukuran teks maksimum")}
-            <select value={settings.textScale} onChange={(e) => void save("textScale", Number(e.target.value))}>
+            <select
+              value={settings.textScale}
+              disabled={uniform}
+              onChange={(e) => void save("textScale", Number(e.target.value))}
+            >
               <option value={0.8}>{t("Kecil (80%)")}</option>
               <option value={0.9}>{t("Agak kecil (90%)")}</option>
               <option value={1}>{t("Normal")}</option>
@@ -201,7 +216,7 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
               <option value={1.3}>{t("Sangat besar (130%)")}</option>
               <option value={1.4}>{t("Maksimal (140%)")}</option>
             </select>
-            <small>{t("Teks panjang tetap diperkecil otomatis agar muat.")}</small>
+            <small>{uniform ? t("Tidak dipakai: ukuran huruf seragam aktif.") : t("Teks panjang tetap diperkecil otomatis agar muat.")}</small>
           </label>
           <label className="field">
             {t("Baris lirik per slide")}
@@ -264,6 +279,7 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
             {t("Ukuran huruf minimum")}
             <select
               value={settings.minFontSize}
+              disabled={uniform}
               onChange={(e) => void save("minFontSize", e.target.value as Settings["minFontSize"])}
             >
               <option value="off">{t("Mati (perkecil saja)")}</option>
@@ -271,8 +287,39 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
               <option value="medium">{t("Sedang")}</option>
               <option value="large">{t("Besar")}</option>
             </select>
-            <small>{t("Teks yang akan tampil lebih kecil dari ini dipecah ke slide berikutnya.")}</small>
+            <small>
+              {uniform
+                ? t("Tidak dipakai: ukuran huruf seragam aktif.")
+                : t("Teks yang akan tampil lebih kecil dari ini dipecah ke slide berikutnya.")}
+            </small>
           </label>
+        </div>
+        <div className={uniform ? "settings__uniform is-on" : "settings__uniform"}>
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={uniform}
+              onChange={(e) => void save("fontMode", e.target.checked ? "uniform" : "auto")}
+            />
+            {t("Ukuran huruf seragam di semua slide")}
+          </label>
+          <select
+            value={settings.uniformFontSize}
+            disabled={!uniform}
+            aria-label={t("Ukuran huruf seragam")}
+            onChange={(e) => void save("uniformFontSize", Number(e.target.value))}
+          >
+            {UNIFORM_SIZES.map((s) => (
+              <option key={s.value} value={s.value}>
+                {t("{name} · ±{px} px di layar 1080p", { name: t(s.name), px: Math.round(s.value * 10.8) })}
+              </option>
+            ))}
+          </select>
+          <small>
+            {t(
+              "Semua slide isi memakai ukuran yang sama, termasuk slide yang teksnya pendek. Teks yang tidak muat dipindah ke slide berikutnya; judul lagu dan tanda P, J, P+J tetap tampil di slide lanjutan.",
+            )}
+          </small>
         </div>
       </section>
 

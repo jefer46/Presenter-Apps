@@ -493,6 +493,8 @@ export function OperatorApp() {
       settings.songTitle,
       settings.uiLanguage,
       settings.minFontSize,
+      settings.fontMode,
+      settings.uniformFontSize,
       settings.aspectRatio,
       settings.slideFont,
     ],
@@ -515,6 +517,8 @@ export function OperatorApp() {
     settings.textScale,
     settings.uiLanguage,
     settings.minFontSize,
+    settings.fontMode,
+    settings.uniformFontSize,
     settings.aspectRatio,
     settings.slideFont,
   ]);

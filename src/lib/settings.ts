@@ -41,6 +41,10 @@ export interface Settings {
   slideFont: string;
   /** Ukuran huruf minimum: teks yang lebih kecil dipecah ke slide berikutnya. */
   minFontSize: MinFontSize;
+  /** "uniform": satu ukuran huruf untuk semua slide isi; teks yang tidak muat dipecah. */
+  fontMode: "auto" | "uniform";
+  /** Ukuran huruf mode seragam, cqh (persen tinggi slide). */
+  uniformFontSize: number;
   messageSize: "small" | "medium" | "large";
   messageSpeed: "slow" | "normal" | "fast";
   messagePosition: "bottom" | "top";
@@ -89,6 +93,8 @@ export const DEFAULT_SETTINGS: Settings = {
   aspectRatio: "16:9",
   slideFont: "",
   minFontSize: "medium",
+  fontMode: "auto",
+  uniformFontSize: 6,
   messageSize: "medium",
   messageSpeed: "normal",
   messagePosition: "bottom",
@@ -134,6 +140,8 @@ export function parseSettings(raw: Record<string, string>): Settings {
     aspectRatio: oneOf(raw.aspect_ratio, ASPECT_RATIOS, d.aspectRatio),
     slideFont: (raw.slide_font ?? "").slice(0, 80),
     minFontSize: oneOf(raw.min_font, ["off", "small", "medium", "large"] as const, d.minFontSize),
+    fontMode: raw.font_mode === "uniform" ? "uniform" : "auto",
+    uniformFontSize: clamp(Number(raw.uniform_font ?? d.uniformFontSize), 3.5, 11, d.uniformFontSize),
     messageSize: oneOf(raw.message_size, ["small", "medium", "large"] as const, d.messageSize),
     messageSpeed: oneOf(raw.message_speed, ["slow", "normal", "fast"] as const, d.messageSpeed),
     messagePosition: oneOf(raw.message_position, ["bottom", "top"] as const, d.messagePosition),
@@ -168,6 +176,8 @@ const KEY_OF: Record<keyof Settings, string> = {
   aspectRatio: "aspect_ratio",
   slideFont: "slide_font",
   minFontSize: "min_font",
+  fontMode: "font_mode",
+  uniformFontSize: "uniform_font",
   messageSize: "message_size",
   messageSpeed: "message_speed",
   messagePosition: "message_position",
