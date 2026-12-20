@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0d1220" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.png" />
+    <title>RISEN Remote</title>
+    <style>
+      :root {
+        --bg: #0d1220;
+        --panel: #161d30;
+        --panel-2: #1f2840;
+        --border: #2a3552;
+        --text: #eef1f8;
+        --muted: #8e98b3;
+        --accent: #f5c451;
+        --live: #e5484d;
+        --ok: #3ecf8e;
+        color-scheme: dark;
+        font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
+      body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+      button { font: inherit; color: inherit; border: 1px solid var(--border); background: var(--panel-2); border-radius: 14px; padding: 12px; touch-action: manipulation; }
+      button:active { transform: scale(0.97); }
+      [hidden] { display: none !important; }
+      header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: rgb(13 18 32 / 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+      header img { width: 30px; height: 30px; border-radius: 8px; }
+      header .names { flex: 1; min-width: 0; }
+      header strong { display: block; font-size: 15px; letter-spacing: 0.04em; }
+      header small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+      .dot.ok { background: var(--ok); box-shadow: 0 0 0 4px rgb(62 207 142 / 0.18); }
+      .dot.bad { background: var(--live); }
+      main { padding: 14px 16px 120px; display: flex; flex-direction: column; gap: 14px; max-width: 720px; margin: 0 auto; }
+      .card { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 14px; }
+      .card h3 { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+      .card h3 .badge { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: var(--live); color: #fff; font-size: 11px; letter-spacing: 0.05em; }
+      .live { border-color: rgb(229 72 77 / 0.6); }
+      .slide-text { white-space: pre-wrap; font-size: 17px; line-height: 1.35; min-height: 3.2em; }
+      .slide-text.small { font-size: 14px; color: var(--muted); min-height: 0; }
+      .slide-label { margin-top: 6px; color: var(--muted); font-size: 12px; }
+      .nav { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
+      .nav button { padding: 22px 10px; font-size: 20px; font-weight: 700; border-radius: 18px; }
+      .nav .next { background: linear-gradient(180deg, #f8d06c, #e9b12f); color: #1a1406; border-color: #e9b12f; }
+      .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      .modes button { font-weight: 600; }
+      .modes button.on { border-color: var(--live); background: rgb(229 72 77 / 0.2); color: #ffd4d6; }
+      .items { display: flex; flex-direction: column; gap: 8px; }
+      .item > button { width: 100%; display: flex; gap: 10px; align-items: center; text-align: left; padding: 12px 14px; background: var(--panel); }
+      .item.has-live > button { border-color: rgb(229 72 77 / 0.6); }
+      .item .kind { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); min-width: 54px; }
+      .item .t { flex: 1; min-width: 0; }
+      .item .t small { display: block; color: var(--muted); font-size: 12px; }
+      .slides { display: grid; gap: 6px; padding: 8px 0 4px 12px; }
+      .slides button { text-align: left; font-size: 14px; white-space: pre-wrap; background: var(--panel-2); padding: 10px 12px; }
+      .slides button.is-live { border-color: var(--live); background: rgb(229 72 77 / 0.16); }
+      .slides button b { display: block; font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+      .login { min-height: 80vh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; padding: 24px; text-align: center; }
+      .login img { width: 84px; height: 84px; border-radius: 20px; }
+      .login input { width: 220px; font: 700 32px/1 ui-monospace, monospace; letter-spacing: 0.3em; text-align: center; padding: 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--panel); color: var(--text); }
+      .login button { width: 220px; background: var(--accent); color: #1a1406; font-weight: 700; border: none; }
+      .muted { color: var(--muted); }
+      .error { color: #ff9ea2; min-height: 1.3em; }
+      .footer-actions { display: flex; justify-content: center; gap: 10px; }
+      .footer-actions button { background: transparent; color: var(--muted); font-size: 13px; padding: 8px 12px; }
+    </style>
+  </head>
+  <body>
+    <section id="login" class="login" hidden>
+      <img src="/icon.png" alt="" />
+      <h2 data-t="RISEN Remote">RISEN Remote</h2>
+      <p class="muted" data-t="pinHelp">Masukkan PIN yang tampil di aplikasi komputer: Alat → Pengaturan → Remote HP.</p>
+      <form id="login-form">
+        <input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="••••••" />
+      </form>
+      <button id="login-btn" type="button" data-t="Hubungkan">Hubungkan</button>
+      <p id="login-error" class="error"></p>
+      <div class="footer-actions"><button id="forget-1" type="button" hidden data-t="Ganti komputer">Ganti komputer</button></div>
+    </section>
+
+    <section id="app" hidden>
+      <header>
+        <img src="/icon.png" alt="" />
+        <div class="names">
+          <strong>RISEN</strong>
+          <small id="service-title">—</small>
+        </div>
+        <span id="conn" class="dot" title=""></span>
+      </header>
+      <main>
+        <div class="card live" id="live-card">
+          <h3><span data-t="Tampil sekarang">Tampil sekarang</span><span id="mode-badge" class="badge" hidden></span></h3>
+          <div id="live-text" class="slide-text">—</div>
+          <div id="live-label" class="slide-label"></div>
+        </div>
+        <div class="nav">
+          <button id="prev" type="button" aria-label="Sebelumnya">◀</button>
+          <button id="next" type="button" class="next"><span data-t="Berikutnya">Berikutnya</span> ▶</button>
+        </div>
+        <div class="modes">
+          <button id="black" type="button" data-t="Hitam">Hitam</button>
+          <button id="clear" type="button" data-t="Kosongkan">Kosongkan</button>
+          <button id="logo" type="button" data-t="Logo">Logo</button>
+        </div>
+        <div class="card">
+          <h3 data-t="Berikutnya">Berikutnya</h3>
+          <div id="next-text" class="slide-text small">—</div>
+        </div>
+        <div class="card">
+          <h3 data-t="Susunan ibadah">Susunan ibadah</h3>
+          <div id="items" class="items"><p class="muted" data-t="noService">Belum ada ibadah dibuka di komputer.</p></div>
+        </div>
+        <div class="footer-actions">
+          <button id="logout" type="button" data-t="Keluar">Keluar</button>
+          <button id="forget-2" type="button" hidden data-t="Ganti komputer">Ganti komputer</button>
+        </div>
+      </main>
+    </section>
+    <script src="/remote.js"></script>
+  </body>
+</html>

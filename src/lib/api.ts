@@ -86,6 +86,9 @@ export const api = {
   outputReposition: () => invoke<void>("output_reposition"),
   displayStatus: () => invoke<DisplayStatus>("display_status"),
   remoteKey: (key: string) => invoke<void>("remote_key", { key }),
+  remoteStatus: () => invoke<RemoteStatus>("remote_status"),
+  remotePublish: (snapshot: string) => invoke<void>("remote_publish", { snapshot }),
+  remoteNewPin: () => invoke<RemoteStatus>("remote_new_pin"),
 
   listMedia: () => invoke<Media[]>("media_list"),
   importMedia: (path: string) => invoke<Media>("media_import", { path }),
@@ -120,6 +123,19 @@ export function onLiveChange(handler: (state: LiveState) => void): Promise<Unlis
 
 export function onDisplayChange(handler: (status: DisplayStatus) => void): Promise<UnlistenFn> {
   return listen<DisplayStatus>(DISPLAY_EVENT, (event) => handler(event.payload));
+}
+
+export interface RemoteStatus {
+  running: boolean;
+  port: number;
+  pin: string;
+  addresses: string[];
+  error: string | null;
+}
+
+/** Ponsel meminta slide tertentu ditayangkan. */
+export function onRemoteShow(handler: (target: { key: string; index: number }) => void): Promise<UnlistenFn> {
+  return listen<{ key: string; index: number }>("remote://show", (event) => handler(event.payload));
 }
 
 export function onRemoteKey(handler: (key: string) => void): Promise<UnlistenFn> {

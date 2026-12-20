@@ -12,6 +12,7 @@ use crate::live::{Countdown, Live, LiveMode, LiveSlide, LiveState, LIVE_EVENT};
 use crate::media::{self, Media, MediaDir};
 use crate::menu;
 use crate::pptx;
+use crate::remote::{self, Remote};
 use crate::settings::{self, SETTINGS_EVENT};
 
 use crate::display::{self, OUTPUT_WINDOW};
@@ -64,6 +65,59 @@ pub async fn document_read(path: String) -> Result<tauri::ipc::Response> {
         return Err(crate::error::Error::Invalid("File terlalu besar".into()));
     }
     Ok(tauri::ipc::Response::new(std::fs::read(&path)?))
+}
+
+/// Menyalakan/mematikan server remote HP sesuai pengaturan. PIN dibuat
+/// sekali saat pertama dinyalakan.
+pub fn remote_apply<R: tauri::Runtime>(app: &AppHandle<R>) -> Result<()> {
+    let remote = app.state::<Remote>();
+    let db = app.state::<Db>();
+    let (enabled, port, pin) = {
+        let conn = conn(&db);
+        let enabled = settings::get(&conn, "remote_enabled")?.as_deref() == Some("on");
+        let port = settings::get(&conn, "remote_port")?
+            .and_then(|p| p.parse::<u16>().ok())
+            .filter(|p| *p >= 1024)
+            .unwrap_or(remote::DEFAULT_PORT);
+        let pin = match settings::get(&conn, "remote_pin")?.filter(|p| p.len() == 6) {
+            Some(pin) => pin,
+            None => {
+                let pin = remote::new_pin();
+                settings::set(&conn, "remote_pin", Some(&pin))?;
+                pin
+            }
+        };
+        (enabled, port, pin)
+    };
+    remote.set_pin(&pin);
+    if enabled {
+        remote.start(app, port);
+    } else {
+        remote.stop();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn remote_status(remote: State<'_, Remote>) -> remote::RemoteStatus {
+    remote.status()
+}
+
+/// Susunan ibadah yang sedang dibuka, untuk daftar butir di ponsel.
+#[tauri::command]
+pub fn remote_publish(remote: State<'_, Remote>, snapshot: String) -> Result<()> {
+    remote.publish(remote::parse_snapshot(&snapshot)?);
+    Ok(())
+}
+
+/// PIN baru: semua ponsel yang terhubung harus memasukkan PIN lagi.
+#[tauri::command]
+pub fn remote_new_pin(app: AppHandle, db: State<'_, Db>, remote: State<'_, Remote>) -> Result<remote::RemoteStatus> {
+    let pin = remote::new_pin();
+    settings::set(&conn(&db), "remote_pin", Some(&pin))?;
+    remote.set_pin(&pin);
+    app.emit(SETTINGS_EVENT, ())?;
+    Ok(remote.status())
 }
 
 /// Slide PowerPoint beserta id media gambar latarnya (sudah disalin ke pustaka media).
@@ -434,6 +488,9 @@ pub fn settings_set(app: AppHandle, db: State<'_, Db>, key: String, value: Optio
     settings::set(&conn(&db), &key, value.as_deref())?;
     if key == "ui_language" {
         menu::install(&app, value.as_deref().unwrap_or("id"))?;
+    }
+    if key == "remote_enabled" || key == "remote_port" {
+        remote_apply(&app)?;
     }
     app.emit(SETTINGS_EVENT, ())?;
     Ok(())

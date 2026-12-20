@@ -32,6 +32,9 @@ export interface Settings {
   uiLanguage: "id" | "en";
   /** Judul lagu tampil di atas lirik. */
   songTitle: boolean;
+  /** Remote HP lewat Wi-Fi (server di komputer ini). */
+  remoteEnabled: boolean;
+  remotePort: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -51,6 +54,8 @@ export const DEFAULT_SETTINGS: Settings = {
   uiTheme: "dark",
   uiLanguage: "id",
   songTitle: true,
+  remoteEnabled: false,
+  remotePort: 8765,
 };
 
 function clamp(value: number, min: number, max: number, fallback: number): number {
@@ -82,6 +87,8 @@ export function parseSettings(raw: Record<string, string>): Settings {
     uiTheme: raw.ui_theme === "light" || raw.ui_theme === "system" ? raw.ui_theme : "dark",
     uiLanguage: raw.ui_language === "en" ? "en" : "id",
     songTitle: raw.song_title !== "off",
+    remoteEnabled: raw.remote_enabled === "on",
+    remotePort: Math.round(clamp(Number(raw.remote_port ?? d.remotePort), 1024, 65535, d.remotePort)),
   };
 }
 
@@ -102,6 +109,8 @@ const KEY_OF: Record<keyof Settings, string> = {
   uiTheme: "ui_theme",
   uiLanguage: "ui_language",
   songTitle: "song_title",
+  remoteEnabled: "remote_enabled",
+  remotePort: "remote_port",
 };
 
 export function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void> {

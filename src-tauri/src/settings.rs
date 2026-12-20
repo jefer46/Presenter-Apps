@@ -26,6 +26,9 @@ pub const KEYS: &[&str] = &[
     "ui_theme",       // tampilan aplikasi operator: "dark" (bawaan), "light", atau "system"
     "ui_language",    // bahasa antarmuka: "id" (bawaan) atau "en"
     "song_title",     // judul lagu di slide lirik: "on" (bawaan) atau "off"
+    "remote_enabled", // remote HP lewat Wi-Fi: "on" atau "off" (bawaan)
+    "remote_port",    // port server remote (bawaan 8765)
+    "remote_pin",     // PIN 6 angka untuk ponsel
 ];
 
 pub fn all(conn: &Connection) -> Result<HashMap<String, String>> {

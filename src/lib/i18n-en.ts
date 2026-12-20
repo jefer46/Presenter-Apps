@@ -519,6 +519,19 @@ export const EN: Record<string, string> = {
   "“{title}” sudah ada di pustaka; lagu yang tersimpan dimuat ke slide.": "“{title}” is already in the library; the saved song is loaded into slides.",
   "Cari lirik di internet (Ctrl+Shift+F)": "Search lyrics online (Ctrl+Shift+F)",
 
+  // Remote HP
+  "Remote HP (Android)": "Phone remote (Android)",
+  "Izinkan ponsel di Wi-Fi yang sama mengendalikan presentasi": "Let phones on the same Wi-Fi control the presentation",
+  "PIN": "PIN",
+  "PIN baru": "New PIN",
+  "Ponsel yang sudah terhubung harus memasukkan PIN baru": "Phones already connected must enter the new PIN",
+  "Alamat": "Address",
+  "Komputer belum terhubung ke jaringan Wi-Fi/LAN.": "This computer is not connected to a Wi-Fi/LAN network.",
+  "Server remote belum berjalan.": "The remote server is not running.",
+  "Pasang aplikasi RISEN Remote (APK) di ponsel Android, sambungkan ke Wi-Fi yang sama, lalu pilih komputer ini dan masukkan PIN. Tanpa aplikasi: buka alamat di atas di Chrome. Saat pertama kali, izinkan RISEN di Windows Firewall (jaringan Private).":
+    "Install the RISEN Remote app (APK) on an Android phone, join the same Wi-Fi, then choose this computer and enter the PIN. Without the app: open the address above in Chrome. The first time, allow RISEN in Windows Firewall (Private network).",
+  "Port": "Port",
+
   // Jendela operator
   "Latar ibadah kembali ke latar tema.": "The service background is back to the theme background.",
   "Latar ibadah diganti: {name}.": "Service background changed: {name}.",

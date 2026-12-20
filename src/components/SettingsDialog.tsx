@@ -3,6 +3,7 @@ import { api, onDisplayChange, type DisplayStatus } from "../lib/api";
 import { saveSetting, type Settings } from "../lib/settings";
 import type { Media, MonitorInfo } from "../lib/types";
 import { Modal } from "./Modal";
+import { RemoteSettings } from "./RemoteSettings";
 import { t } from "../lib/i18n";
 
 interface Props {
@@ -206,6 +207,8 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
           {t("Tampilkan judul lagu (dengan nomor, mis. KJ 54) di atas setiap slide lirik")}
         </label>
       </section>
+
+      <RemoteSettings settings={settings} onError={onError} />
 
       <section className="settings__section">
         <h3>{t("Gereja dan logo")}</h3>

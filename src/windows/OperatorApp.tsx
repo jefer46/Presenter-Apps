@@ -9,6 +9,7 @@ import {
   onLiveChange,
   onMenuAction,
   onRemoteKey,
+  onRemoteShow,
   type DisplayStatus,
 } from "../lib/api";
 import { getLyricLines, setLyricLines, setSongTitles, songDeck, type Deck } from "../lib/deck";
@@ -16,6 +17,7 @@ import { makeThumbnail, toLiveMedia } from "../lib/media";
 import { pptxToItems, titleFromFile } from "../lib/pptx";
 import { saveSetting, useSettings } from "../lib/settings";
 import {
+  CLOSING_KEY,
   COVER_KEY,
   closingDeck,
   coverDeck,
@@ -543,14 +545,55 @@ export function OperatorApp() {
   }, [modalOpen, handleKey, report]);
 
   // Tombol dari jendela proyektor/panggung (mode satu layar, clicker).
+  // Pendaftaran sekali saja (lewat ref): tombol yang datang saat listener
+  // didaftar ulang tidak boleh hilang.
+  const remoteKeyRef = useRef<(key: string) => void>(() => undefined);
+  remoteKeyRef.current = (key) => {
+    if (!modalOpen) handleKey(key);
+  };
   useEffect(() => {
-    const unlisten = onRemoteKey((key) => {
-      if (!modalOpen) handleKey(key);
-    });
+    const unlisten = onRemoteKey((key) => remoteKeyRef.current(key));
     return () => {
       void unlisten.then((fn) => fn());
     };
-  }, [modalOpen, handleKey]);
+  }, []);
+
+  // ---- Remote HP: susunan ibadah dikirim ke ponsel; ponsel bisa memilih slide.
+  useEffect(() => {
+    if (!settings.remoteEnabled) return;
+    const timer = setTimeout(() => {
+      const kindOf = (key: string) =>
+        key === COVER_KEY ? "cover" : key === CLOSING_KEY ? "closing" : (service?.items.find((i) => itemKey(i) === key)?.kind ?? "text");
+      const liveHere = liveDeck && (!liveDeck.fromService || liveDeck.serviceId === service?.id);
+      const snapshot = {
+        lang: settings.uiLanguage,
+        title: service?.title ?? null,
+        liveKey: liveHere ? liveDeck.deck.key : null,
+        liveIndex: liveHere ? liveDeck.index : null,
+        items: serviceDecks.map((d) => ({
+          key: d.key,
+          title: d.title,
+          subtitle: d.subtitle ?? null,
+          kind: kindOf(d.key),
+          slides: d.slides.map((s) => ({ label: t(s.label), text: s.text.slice(0, 400) })),
+        })),
+      };
+      api.remotePublish(JSON.stringify(snapshot)).catch(() => undefined);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [settings.remoteEnabled, settings.uiLanguage, service, serviceDecks, liveDeck]);
+
+  const remoteShowRef = useRef<(target: { key: string; index: number }) => void>(() => undefined);
+  remoteShowRef.current = ({ key, index }) => {
+    const deck = serviceDecks.find((d) => d.key === key);
+    if (deck && index < deck.slides.length) showSlide(deck, index, true);
+  };
+  useEffect(() => {
+    const unlisten = onRemoteShow((target) => remoteShowRef.current(target));
+    return () => {
+      void unlisten.then((fn) => fn());
+    };
+  }, []);
 
   // ---- Aksi lagu
   const selectSong = (id: number) => {

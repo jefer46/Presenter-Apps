@@ -1,0 +1,45 @@
+plugins {
+    id "com.android.application"
+}
+
+// Kunci tanda tangan opsional dari variabel lingkungan (rahasia GitHub Actions).
+// Tanpa itu APK ditandatangani dengan kunci debug: tetap bisa dipasang, tetapi
+// pembaruan dari build lain mungkin perlu menghapus aplikasi lama dulu.
+def keystoreFile = System.getenv("RISEN_KEYSTORE_FILE")
+def hasReleaseKey = keystoreFile != null && new File(keystoreFile).exists()
+
+android {
+    namespace "app.risen.remote"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "app.risen.remote"
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile file(keystoreFile)
+                storePassword System.getenv("RISEN_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("RISEN_KEY_ALIAS")
+                keyPassword System.getenv("RISEN_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
