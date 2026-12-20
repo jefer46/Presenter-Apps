@@ -1,5 +1,6 @@
 import type { SongSource, SongSummary } from "../lib/types";
 import { t } from "../lib/i18n";
+import { beginDrag } from "../lib/pointerDrag";
 
 interface Props {
   query: string;
@@ -80,6 +81,9 @@ export function SongLibrary(props: Props) {
               type="button"
               className={song.id === selectedId ? "song-item is-selected" : "song-item"}
               onClick={() => onSelect(song.id)}
+              onPointerDown={(e) =>
+                beginDrag(e, { kind: "song", id: song.id, title: song.title, code: songCode(song) || null })
+              }
             >
               {songCode(song) && <span className="song-item__code">{songCode(song)}</span>}
               <span className="song-item__title">{song.title}</span>

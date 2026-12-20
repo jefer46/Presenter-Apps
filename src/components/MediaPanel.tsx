@@ -14,10 +14,12 @@ interface Props {
   onError: (e: unknown) => void;
   /** Bertambah = buka dialog impor (dari menu). */
   importRequest: number;
+  /** File foto/video yang dijatuhkan ke jendela (n bertambah tiap kali). */
+  droppedFiles?: { paths: string[]; n: number } | null;
 }
 
 /** Pustaka foto/video di sidebar. Detail dan tindakan ada di MediaPreview. */
-export function MediaPanel({ media, selectedId, onSelect, onChanged, onError, importRequest }: Props) {
+export function MediaPanel({ media, selectedId, onSelect, onChanged, onError, importRequest, droppedFiles }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
 
   const importFiles = async () => {
@@ -30,7 +32,10 @@ export function MediaPanel({ media, selectedId, onSelect, onChanged, onError, im
         { name: "Video", extensions: VIDEO_EXTENSIONS },
       ],
     });
-    const paths = Array.isArray(picked) ? picked : picked ? [picked] : [];
+    await importPaths(Array.isArray(picked) ? picked : picked ? [picked] : []);
+  };
+
+  const importPaths = async (paths: string[]) => {
     for (const [i, path] of paths.entries()) {
       const name = path.split(/[\\/]/).pop() ?? path;
       setBusy(t("Menyalin {i}/{n}: {name}", { i: i + 1, n: paths.length, name }));
@@ -54,6 +59,11 @@ export function MediaPanel({ media, selectedId, onSelect, onChanged, onError, im
     if (importRequest > 0) void importFiles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [importRequest]);
+
+  useEffect(() => {
+    if (droppedFiles?.paths.length) void importPaths(droppedFiles.paths);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [droppedFiles]);
 
   return (
     <div className="media-panel">

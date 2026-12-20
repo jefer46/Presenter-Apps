@@ -68,6 +68,9 @@ import { CoverEditor, type CoverEdit } from "../components/CoverEditor";
 import { SlideTextEditor } from "../components/SlideTextEditor";
 import { slidesToBody, type Slide } from "../lib/lyrics";
 import { fitDeck } from "../lib/fit";
+import { isOver, registerDropTarget, useDragState } from "../lib/pointerDrag";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from "../lib/media";
 import { WordImportDialog } from "../components/WordImportDialog";
 import { WorkTabs } from "../components/WorkTabs";
 import { LyricsSearchDialog } from "../components/LyricsSearchDialog";
@@ -182,6 +185,27 @@ function useUiTheme(choice: "dark" | "light" | "system"): "dark" | "light" {
     document.documentElement.dataset.ui = resolved;
   }, [resolved]);
   return resolved;
+}
+
+type DroppedKind = "media" | "pptx" | "docx" | "pdf" | "ewb";
+
+function fileKind(path: string): DroppedKind | null {
+  const ext = path.split(".").pop()?.toLowerCase() ?? "";
+  if (IMAGE_EXTENSIONS.includes(ext) || VIDEO_EXTENSIONS.includes(ext)) return "media";
+  return (["pptx", "docx", "pdf", "ewb"] as const).find((k) => k === ext) ?? null;
+}
+
+/** Keterangan di lapisan "Lepaskan untuk impor" sesuai jenis file yang diseret. */
+function dropDescription(paths: string[], tab: Tab): string {
+  const kinds = new Set(paths.map(fileKind));
+  if (kinds.size === 1 && kinds.has(null)) return t("Jenis file ini tidak didukung.");
+  const parts: string[] = [];
+  if (kinds.has("docx")) parts.push(tab === "songs" ? t("Word → lagu ke pustaka") : t("Word → tata ibadah"));
+  if (kinds.has("pptx")) parts.push(t("PowerPoint → ibadah baru"));
+  if (kinds.has("pdf")) parts.push(t("PDF → buku lagu"));
+  if (kinds.has("ewb")) parts.push(t("Alkitab EasyWorship"));
+  if (kinds.has("media")) parts.push(t("foto/video → Media"));
+  return parts.join(" · ");
 }
 
 function liveSlideOf(deck: Deck, index: number, theme: string): LiveSlide | null {
@@ -300,6 +324,39 @@ export function OperatorApp() {
   const defaultTheme = settings.defaultTheme;
   const [pickingTheme, setPickingTheme] = useState(false);
   const [editingCover, setEditingCover] = useState<"cover" | "closing" | null>(null);
+  // Lagu yang diseret dari pustaka: tahan di atas tab Ibadah untuk membukanya,
+  // atau lepaskan di tab itu untuk menambah lagu di akhir susunan.
+  const serviceTabRef = useRef<HTMLButtonElement>(null);
+  const drag = useDragState();
+  const dropSongAtEndRef = useRef<(id: number, title: string, code: string | null) => void>(() => {});
+  useEffect(() => {
+    const el = serviceTabRef.current;
+    if (!el) return;
+    return registerDropTarget(el, {
+      accepts: (p) => p.kind === "song",
+      onHover: () => setTab("service"),
+      onDrop: (p) => p.kind === "song" && dropSongAtEndRef.current(p.id, p.title, p.code),
+    });
+  }, []);
+  // File yang diseret dari Explorer ke jendela (Tauri file drop).
+  const [fileDrag, setFileDrag] = useState<string[] | null>(null);
+  const [droppedMedia, setDroppedMedia] = useState<{ paths: string[]; n: number } | null>(null);
+  const [droppedBible, setDroppedBible] = useState<{ path: string; n: number } | null>(null);
+  const dropFilesRef = useRef<(paths: string[]) => void>(() => {});
+  useEffect(() => {
+    const unlisten = getCurrentWebview().onDragDropEvent((e) => {
+      const p = e.payload;
+      if (p.type === "enter") setFileDrag(p.paths);
+      else if (p.type === "leave") setFileDrag(null);
+      else if (p.type === "drop") {
+        setFileDrag(null);
+        dropFilesRef.current(p.paths);
+      }
+    });
+    return () => {
+      void unlisten.then((fn) => fn());
+    };
+  }, []);
   /** Slide yang diubah lewat tombol ✎ di pojok slide (indeks di pratinjau butir terpilih). */
   const [editingSlide, setEditingSlide] = useState<number | null>(null);
   const serviceTheme = themeById(service?.theme ?? defaultTheme).id;
@@ -817,7 +874,10 @@ export function OperatorApp() {
         { name: t("Dokumen Word"), extensions: ["docx"] },
       ],
     }).catch(report);
-    if (typeof path !== "string") return;
+    if (typeof path === "string") await importSongsPath(path);
+  };
+
+  const importSongsPath = async (path: string) => {
     if (/\.pdf$/i.test(path)) {
       setImportingBook(path);
       return;
@@ -1104,6 +1164,17 @@ export function OperatorApp() {
     void saveItems(items, t("Pindahkan butir “{title}”", { title: items[target].title }));
   };
 
+  /** Seret butir: `to` adalah posisi sisip di daftar lama (0..n). */
+  const moveItemTo = (from: number, to: number) => {
+    if (!service) return;
+    const items = service.items.map(toItemInput);
+    const dest = to > from ? to - 1 : to;
+    if (dest === from || from < 0 || from >= items.length) return;
+    const [moved] = items.splice(from, 1);
+    items.splice(dest, 0, moved);
+    void saveItems(items, t("Pindahkan butir “{title}”", { title: moved.title }));
+  };
+
   const removeItem = (index: number) => {
     if (!service) return;
     const items = service.items.map(toItemInput);
@@ -1154,11 +1225,18 @@ export function OperatorApp() {
     }
   };
 
-  const insertItem = async (input: ServiceItemInput) => {
+  const insertItem = async (input: ServiceItemInput, at?: number) => {
     if (!service) return;
     const items = service.items.map(toItemInput);
     const selectedAt = service.items.findIndex((i) => i.id === selectedItemId);
-    const position = selectedKey === COVER_KEY ? 0 : selectedAt >= 0 ? selectedAt + 1 : items.length;
+    const position =
+      at !== undefined
+        ? Math.max(0, Math.min(at, items.length))
+        : selectedKey === COVER_KEY
+          ? 0
+          : selectedAt >= 0
+            ? selectedAt + 1
+            : items.length;
     items.splice(position, 0, input);
     const saved = await saveItems(items, t("Tambah butir “{title}”", { title: input.title }));
     const added = saved?.items[position];
@@ -1176,6 +1254,51 @@ export function OperatorApp() {
     } else {
       void insertItem(input);
     }
+  };
+
+  dropFilesRef.current = (paths) => {
+    if (modalOpen) {
+      setNotice(t("Tutup dialog yang terbuka dulu, lalu jatuhkan file lagi."));
+      return;
+    }
+    const media = paths.filter((p) => fileKind(p) === "media");
+    if (media.length) {
+      setTab("media");
+      setDroppedMedia((d) => ({ paths: media, n: (d?.n ?? 0) + 1 }));
+    }
+    const others = paths.filter((p) => fileKind(p) !== "media");
+    const unknown = others.filter((p) => fileKind(p) === null);
+    if (unknown.length) {
+      report(t("Jenis file tidak didukung: {files}", { files: unknown.map((p) => p.split(/[\\/]/).pop()).join(", ") }));
+    }
+    // Dokumen dan buku lagu dibuka satu per satu lewat dialognya: hanya yang pertama.
+    const doc = others.find((p) => fileKind(p) !== null);
+    if (!doc) return;
+    switch (fileKind(doc)) {
+      case "pptx":
+        void openPptx(doc);
+        break;
+      case "docx":
+        if (tab === "songs") void importSongsPath(doc);
+        else setImportingWord(doc);
+        break;
+      case "pdf":
+        setTab("songs");
+        setImportingBook(doc);
+        break;
+      case "ewb":
+        setTab("bible");
+        setDroppedBible((d) => ({ path: doc, n: (d?.n ?? 0) + 1 }));
+        break;
+    }
+  };
+
+  dropSongAtEndRef.current = (id, title, code) => {
+    if (!service) {
+      setNotice(t("Buka atau buat ibadah dulu."));
+      return;
+    }
+    void insertItem({ kind: "song", title, subtitle: code, body: "", songId: id }, service.items.length);
   };
 
   const addPreviewToService = () => {
@@ -1619,6 +1742,14 @@ export function OperatorApp() {
           setFormRequest((r) => ({ mode: "rename", n: r.n + 1 }));
         }}
       />
+      {fileDrag && (
+        <div className="file-drop" aria-live="polite">
+          <div className="file-drop__card">
+            <strong>{t("Lepaskan untuk impor")}</strong>
+            <span>{dropDescription(fileDrag, tab)}</span>
+          </div>
+        </div>
+      )}
       {openingPptx && <div className="busy-bar">{t("Membuka PowerPoint…")}</div>}
 
       <main className="workspace">
@@ -1632,7 +1763,18 @@ export function OperatorApp() {
                 ["media", "Media"],
               ] as const
             ).map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => setTab(id)}
+                ref={id === "service" ? serviceTabRef : undefined}
+                className={
+                  id === "service" && drag?.payload.kind === "song" ? (isOver(serviceTabRef.current, drag) ? "is-drop-hover" : "is-drop-ready") : undefined
+                }
+                title={id === "service" && drag?.payload.kind === "song" ? t("Lepaskan untuk menambah di akhir ibadah") : undefined}
+              >
                 <Icon name={id} /> {t(label)}
               </button>
             ))}
@@ -1658,6 +1800,10 @@ export function OperatorApp() {
               themeName={themeById(serviceTheme).name}
               onOpenTheme={() => setPickingTheme(true)}
               onMoveItem={moveItem}
+              onMoveItemTo={moveItemTo}
+              onDropSong={(song, at) =>
+                void insertItem({ kind: "song", title: song.title, subtitle: song.code, body: "", songId: song.id }, at)
+              }
               onEditItem={setEditingItem}
               onEditSpecial={(key) => setEditingCover(key === COVER_KEY ? "cover" : "closing")}
               onRemoveItem={removeItem}
@@ -1686,6 +1832,7 @@ export function OperatorApp() {
               onError={report}
               onBiblesChanged={() => setBiblesVersion((v) => v + 1)}
               importRequest={bibleImportRequest}
+              droppedFile={droppedBible}
             />
           </div>
           <div className="sidebar__body" hidden={tab !== "media"}>
@@ -1699,6 +1846,7 @@ export function OperatorApp() {
               onChanged={() => void refreshMedia()}
               onError={report}
               importRequest={mediaImportRequest}
+              droppedFiles={droppedMedia}
             />
           </div>
         </section>

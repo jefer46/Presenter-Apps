@@ -16,9 +16,11 @@ interface Props {
   onBiblesChanged?: () => void;
   /** Bertambah = buka dialog impor (dari menu). */
   importRequest?: number;
+  /** File .ewb yang dijatuhkan ke jendela. */
+  droppedFile?: { path: string; n: number } | null;
 }
 
-export function BiblePanel({ onPreview, onError, onBiblesChanged, importRequest = 0 }: Props) {
+export function BiblePanel({ onPreview, onError, onBiblesChanged, importRequest = 0, droppedFile }: Props) {
   const [bibles, setBibles] = useState<BibleInfo[]>([]);
   const [bibleId, setBibleId] = useState<number | null>(() => Number(localStorage.getItem(STORAGE_KEY)) || null);
   const [books, setBooks] = useState<BookInfo[]>([]);
@@ -122,6 +124,12 @@ export function BiblePanel({ onPreview, onError, onBiblesChanged, importRequest 
     if (importRequest > 0) void chooseFile();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [importRequest]);
+
+  useEffect(() => {
+    if (!droppedFile) return;
+    const stem = droppedFile.path.split(/[\\/]/).pop()?.replace(/\.ewb$/i, "") ?? "";
+    setPendingImport({ path: droppedFile.path, name: stem.slice(0, 20) });
+  }, [droppedFile]);
 
   const runImport = async () => {
     if (!pendingImport) return;

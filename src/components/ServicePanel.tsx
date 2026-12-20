@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { beginDrag, isOver, registerDropTarget, useDragState, type DragPayload } from "../lib/pointerDrag";
 import { CLOSING_KEY, COVER_KEY, closingText, coverText, formatDate, itemKey, nextSunday } from "../lib/service";
 import type { Service, ServiceItem, ServiceSummary } from "../lib/types";
 import { locale, t } from "../lib/i18n";
@@ -24,6 +25,10 @@ interface Props {
   themeName: string;
   onOpenTheme: () => void;
   onMoveItem: (index: number, delta: number) => void;
+  /** Butir diseret ke posisi sisip `to` (0 = paling atas, n = paling bawah). */
+  onMoveItemTo: (from: number, to: number) => void;
+  /** Lagu dari pustaka dijatuhkan di posisi sisip `at`. */
+  onDropSong: (song: Extract<DragPayload, { kind: "song" }>, at: number) => void;
   onEditItem: (item: ServiceItem) => void;
   /** Membuka editor sampul atau penutup. */
   onEditSpecial: (key: string) => void;
@@ -41,6 +46,31 @@ export function ServicePanel(props: Props) {
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  // Seret butir untuk mengubah urutan, atau jatuhkan lagu dari pustaka.
+  const listRef = useRef<HTMLOListElement>(null);
+  const propsRef = useRef(props);
+  propsRef.current = props;
+  const drag = useDragState();
+  const hasService = !!service;
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    return registerDropTarget(el, {
+      accepts: (p) => p.kind === "item" || p.kind === "song",
+      onDrop: (p, _x, y) => {
+        const at = insertionIndex(el, y);
+        if (p.kind === "item") propsRef.current.onMoveItemTo(p.index, at);
+        else propsRef.current.onDropSong(p, at);
+      },
+    });
+  }, [hasService]);
+  let dropAt = drag && isOver(listRef.current, drag) ? insertionIndex(listRef.current!, drag.y) : null;
+  // Menjatuhkan butir di tempatnya sendiri tidak mengubah apa-apa: tanpa penanda.
+  if (drag?.payload.kind === "item" && dropAt !== null && (dropAt === drag.payload.index || dropAt === drag.payload.index + 1)) {
+    dropAt = null;
+  }
+  const draggingIndex = drag?.payload.kind === "item" ? drag.payload.index : null;
 
   const openForm = (mode: FormMode) => {
     setForm(mode);
@@ -136,7 +166,7 @@ export function ServicePanel(props: Props) {
             {t("Tema:")} <strong>{props.themeName}</strong>
             <span className="muted"> {t("· ubah tema, sampul, penutup")}</span>
           </button>
-          <ol className="item-list">
+          <ol className={drag && isOver(listRef.current, drag) ? "item-list is-drop-target" : "item-list"} ref={listRef}>
             <SpecialRow
               label={t("Sampul")}
               title={firstLine(coverText(service)) || t("Judul ibadah")}
@@ -149,12 +179,23 @@ export function ServicePanel(props: Props) {
             {service.items.map((item, index) => {
               const key = itemKey(item);
               const empty = (slideCounts.get(item.id) ?? 0) === 0;
-              const classes = ["item-row", key === selectedKey && "is-selected", key === liveKey && "is-live"]
+              const classes = [
+                "item-row",
+                key === selectedKey && "is-selected",
+                key === liveKey && "is-live",
+                dropAt === index && "is-drop-before",
+                draggingIndex === index && "is-drag-source",
+              ]
                 .filter(Boolean)
                 .join(" ");
               return (
-                <li key={item.id} className={classes}>
-                  <button type="button" className="item-row__main" onClick={() => props.onSelect(key)}>
+                <li key={item.id} className={classes} data-item-index={index}>
+                  <button
+                    type="button"
+                    className="item-row__main"
+                    onClick={() => props.onSelect(key)}
+                    onPointerDown={(e) => beginDrag(e, { kind: "item", index, title: item.title || t("(tanpa judul)") })}
+                  >
                     <span className={`badge badge--${item.kind}`}>{t(KIND_LABEL[item.kind])}</span>
                     <span className="item-row__text">
                       <span className="item-row__title">{item.title || t("(tanpa judul)")}</span>
@@ -193,6 +234,7 @@ export function ServicePanel(props: Props) {
               label={t("Penutup")}
               title={firstLine(closingText(service)) || t("Salam penutup")}
               rowKey={CLOSING_KEY}
+              dropBefore={dropAt !== null && dropAt === service.items.length}
               selectedKey={selectedKey}
               liveKey={liveKey}
               onSelect={props.onSelect}
@@ -251,9 +293,11 @@ function SpecialRow(props: {
   liveKey: string | null;
   onSelect: (key: string) => void;
   onEdit: (key: string) => void;
+  dropBefore?: boolean;
 }) {
   const classes = [
     "item-row item-row--special",
+    props.dropBefore && "is-drop-before",
     props.rowKey === props.selectedKey && "is-selected",
     props.rowKey === props.liveKey && "is-live",
   ]
@@ -274,4 +318,14 @@ function SpecialRow(props: {
       </span>
     </li>
   );
+}
+
+/** Posisi sisip (0..n) menurut tinggi pointer terhadap titik tengah tiap baris butir. */
+function insertionIndex(list: HTMLElement, y: number): number {
+  const rows = list.querySelectorAll<HTMLElement>("[data-item-index]");
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i].getBoundingClientRect();
+    if (y < r.top + r.height / 2) return i;
+  }
+  return rows.length;
 }
