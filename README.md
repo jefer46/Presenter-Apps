@@ -83,7 +83,7 @@ otomatis lewat GitHub Actions (`.github/workflows/build.yml`):
    peringatan "Windows protected your PC". Klik **More info → Run anyway**.
 
 Installer bisa dipasang **tanpa internet**: ia membawa installer offline WebView2 (mesin tampilan aplikasi), sehingga
-ukurannya sekitar 130 MB lebih besar. WebView2 hanya dipasang bila komputer belum memilikinya (Windows 11 dan sebagian
+ukurannya sekitar 300 MB (versi online hanya ±3 MB). WebView2 hanya dipasang bila komputer belum memilikinya (Windows 11 dan sebagian
 besar Windows 10 sudah punya). Windows 7 dan 8 tidak didukung.
 
 ## Menjalankan
