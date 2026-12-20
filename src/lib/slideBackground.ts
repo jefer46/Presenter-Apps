@@ -87,16 +87,16 @@ export function applySlideBackground(
   };
 }
 
-/** Geser nomor latar per slide setelah slide `removed` dihapus. */
-export function shiftAfterDelete(map: SlideBackgrounds | null | undefined, removed: number): SlideBackgrounds | null {
+/** Geser nomor latar (atau lapisan) per slide setelah slide `removed` dihapus. */
+export function shiftAfterDelete<T>(map: Record<string, T> | null | undefined, removed: number): Record<string, T> | null {
   if (!map) return null;
-  const out: SlideBackgrounds = {};
+  const out: Record<string, T> = {};
   for (const [key, bg] of Object.entries(map)) {
     const i = Number(key);
     if (i < removed) out[key] = bg;
     else if (i > removed) out[String(i - 1)] = bg;
   }
-  return cleanMap(out);
+  return Object.keys(out).length ? out : null;
 }
 
 /** Latar khusus yang sedang terpasang pada slide sasaran (null = bawaan). */

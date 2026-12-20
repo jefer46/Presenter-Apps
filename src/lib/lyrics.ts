@@ -35,6 +35,8 @@ export interface Slide {
   songCode?: string;
   /** Latar khusus slide ini; tanpa nilai = latar deck. */
   look?: SlideLook;
+  /** Lapisan bebas (editor slide bebas), media sudah dibuka. */
+  layer?: import("./types").SlideLayer;
 }
 
 /** Latar khusus satu slide: foto/video, atau warna polos, atau (keduanya kosong) latar tema. */

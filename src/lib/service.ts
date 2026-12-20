@@ -130,6 +130,7 @@ export function toItemInput(item: ServiceItem): ServiceItemInput {
     backgroundId: item.backgroundId,
     style: item.style,
     slideBackgrounds: item.slideBackgrounds ?? null,
+    slideLayers: item.slideLayers ?? null,
   };
 }
 
@@ -146,6 +147,8 @@ export function toServiceInput(service: Service, items: ServiceItemInput[] = ser
     closingStyle: service.closingStyle,
     coverBackground: service.coverBackground ?? null,
     closingBackground: service.closingBackground ?? null,
+    coverLayer: service.coverLayer ?? null,
+    closingLayer: service.closingLayer ?? null,
     source: service.source ?? null,
     createdAt: service.createdAt ?? null,
     items,

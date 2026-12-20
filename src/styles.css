@@ -3638,3 +3638,315 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   margin-left: -4px;
   font-size: 14px;
 }
+
+/* ---------- Lapisan bebas slide (editor slide bebas) ---------- */
+
+.slide__elements {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.slide-el {
+  position: absolute;
+  box-sizing: border-box;
+}
+.slide-el > * {
+  width: 100%;
+  height: 100%;
+}
+.slide-el__text {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 0.12em 0.3em;
+  overflow: hidden;
+  font-family: var(--slide-font);
+  color: var(--slide-text);
+  line-height: 1.2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-shadow: var(--slide-shadow);
+}
+.slide-el__text > div {
+  width: 100%;
+}
+.slide-el img,
+.slide-el video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.slide-el__shape {
+  box-sizing: border-box;
+}
+.slide-el__line {
+  display: flex;
+  align-items: center;
+}
+.slide-el__line > div {
+  width: 100%;
+}
+
+/* Editor */
+.modal.free-editor {
+  width: min(1240px, 97vw);
+  max-height: 96vh;
+}
+.free-editor__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 14px;
+  align-items: start;
+}
+.free-editor__main {
+  min-width: 0;
+}
+.free-editor__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.free-editor__toolbar button {
+  padding: 5px 10px;
+}
+.free-editor__sep {
+  width: 1px;
+  align-self: stretch;
+  background: var(--border);
+  margin: 0 4px;
+}
+.free-editor__check,
+.free-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.free-editor__check input,
+.free-check input,
+.free-editor__scope input {
+  width: auto;
+}
+.free-editor__canvas .slide {
+  user-select: none;
+  border-radius: 6px;
+}
+.free-editor__stage {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  cursor: default;
+}
+.free-el {
+  cursor: move;
+  touch-action: none;
+}
+.free-el:hover {
+  outline: 1px dashed rgb(255 255 255 / 0.7);
+  outline-offset: 0;
+}
+.free-el.is-active {
+  outline: 2px solid #3b82f6;
+  outline-offset: 0;
+}
+.free-el__handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 1.5px solid #3b82f6;
+  border-radius: 2px;
+  background: #ffffff;
+}
+.free-el .free-el__handle {
+  width: 10px;
+  height: 10px;
+}
+.free-el__handle--nw { left: 0; top: 0; cursor: nwse-resize; }
+.free-el__handle--n { left: 50%; top: 0; cursor: ns-resize; }
+.free-el__handle--ne { left: 100%; top: 0; cursor: nesw-resize; }
+.free-el__handle--e { left: 100%; top: 50%; cursor: ew-resize; }
+.free-el__handle--se { left: 100%; top: 100%; cursor: nwse-resize; }
+.free-el__handle--s { left: 50%; top: 100%; cursor: ns-resize; }
+.free-el__handle--sw { left: 0; top: 100%; cursor: nesw-resize; }
+.free-el__handle--w { left: 0; top: 50%; cursor: ew-resize; }
+.free-el__input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0.12em 0.3em;
+  border: 0;
+  border-radius: 0;
+  background: rgb(0 0 0 / 0.25);
+  font-family: var(--slide-font);
+  color: var(--slide-text);
+  line-height: 1.2;
+  resize: none;
+  outline: none;
+  cursor: text;
+}
+.free-editor__guide {
+  position: absolute;
+  pointer-events: none;
+  background: #ec4899;
+}
+.free-editor__guide--v { top: 0; bottom: 0; width: 1px; }
+.free-editor__guide--h { left: 0; right: 0; height: 1px; }
+.free-editor__panel {
+  max-height: 72vh;
+  overflow: auto;
+  padding-right: 4px;
+}
+.free-editor__empty p {
+  margin-top: 0;
+  color: var(--text-muted, inherit);
+}
+.free-editor__list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.free-editor__list button {
+  width: 100%;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.free-editor__scope {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.free-editor__scope label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.free-panel {
+  display: grid;
+  gap: 10px;
+}
+.free-panel .field {
+  margin: 0;
+}
+.free-panel__actions,
+.free-panel__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.free-panel__actions button,
+.free-panel__row button {
+  padding: 4px 9px;
+}
+.free-panel__row button.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.free-panel__gap {
+  width: 6px;
+}
+.free-panel__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+}
+.free-num {
+  display: grid;
+  gap: 2px;
+  font-size: 0.85em;
+}
+.free-num input {
+  width: 100%;
+}
+.free-color > span {
+  display: block;
+  margin-bottom: 4px;
+}
+.free-color__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.free-color__none {
+  padding: 3px 8px;
+  font-size: 0.85em;
+}
+.free-color__none.is-active,
+.free-color__swatch.is-active {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.free-color__swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid rgb(127 127 127 / 0.5);
+}
+.free-color__row input[type="color"] {
+  width: 36px;
+  height: 24px;
+  padding: 0 2px;
+}
+@media (max-width: 900px) {
+  .free-editor__body {
+    grid-template-columns: 1fr;
+  }
+}
+.free-editor__panel {
+  overflow-x: hidden;
+}
+.free-range {
+  display: grid;
+  gap: 2px;
+}
+.free-range > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.free-range output {
+  color: var(--text-muted, inherit);
+  font-variant-numeric: tabular-nums;
+}
+.free-range input[type="range"] {
+  width: 100%;
+  margin: 0;
+}
+.free-panel__grid input {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.free-editor .free-el textarea.free-el__input {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0.12em 0.3em;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: rgb(0 0 0 / 0.3);
+  color: var(--slide-text);
+  font-family: var(--slide-font);
+  line-height: 1.2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.free-editor__panel {
+  padding-right: 10px;
+}
+.free-panel textarea {
+  font-family: inherit;
+}

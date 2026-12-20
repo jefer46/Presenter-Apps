@@ -134,6 +134,12 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE services ADD COLUMN cover_background TEXT;
     ALTER TABLE services ADD COLUMN closing_background TEXT;
     "#,
+    // v10: lapisan bebas per slide (editor WYSIWYG: kotak teks, gambar, bentuk).
+    r#"
+    ALTER TABLE service_items ADD COLUMN slide_layers TEXT;
+    ALTER TABLE services ADD COLUMN cover_layer TEXT;
+    ALTER TABLE services ADD COLUMN closing_layer TEXT;
+    "#,
 ];
 
 /// Lirik contoh buatan sendiri (bukan lagu berhak cipta) untuk

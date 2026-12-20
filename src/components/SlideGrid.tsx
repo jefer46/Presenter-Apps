@@ -16,9 +16,11 @@ interface Props {
   onEdit?: (index: number) => void;
   /** Tombol × di sudut kanan atas slide (tidak tampil bila tidak diisi). */
   onDelete?: (index: number) => void;
+  /** Tombol ⊞ editor slide bebas (tidak tampil bila tidak diisi). */
+  onFreeEdit?: (index: number) => void;
 }
 
-export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada slide."), theme, background, textStyle, onEdit, onDelete }: Props) {
+export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada slide."), theme, background, textStyle, onEdit, onDelete, onFreeEdit }: Props) {
   if (slides.length === 0) {
     return <p className="empty">{emptyText}</p>;
   }
@@ -35,6 +37,11 @@ export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada 
           >
             <span className="slide-card__label">
               {slide.index + 1}. {slide.label}
+              {slide.layer && (
+                <span className="slide-card__bg" title={t("Slide bebas: kotak teks/gambar/bentuk")} aria-label={t("Slide bebas: kotak teks/gambar/bentuk")}>
+                  ⊞
+                </span>
+              )}
               {slide.look && (
                 <span className="slide-card__bg" title={t("Latar khusus slide ini")} aria-label={t("Latar khusus slide ini")}>
                   ◐
@@ -50,10 +57,21 @@ export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada 
               songTitle={slide.songTitle}
               songCode={slide.songCode}
               textStyle={slideLook({ background, style: textStyle }, slide).style}
+              layer={slide.layer}
             />
           </button>
-          {(onEdit || onDelete) && (
+          {(onEdit || onDelete || onFreeEdit) && (
             <span className="slide-card__tools">
+              {onFreeEdit && (
+                <button
+                  type="button"
+                  onClick={() => onFreeEdit(slide.index)}
+                  title={t("Editor slide bebas: kotak teks, gambar/video, bentuk")}
+                  aria-label={t("Editor slide bebas: kotak teks, gambar/video, bentuk")}
+                >
+                  ⊞
+                </button>
+              )}
               {onEdit && (
                 <button type="button" onClick={() => onEdit(slide.index)} title={t("Ubah slide ini")} aria-label={t("Ubah slide ini")}>
                   ✎

@@ -28,10 +28,12 @@ interface Props {
   onError: (message: string) => void;
   onSave: (edit: CoverEdit) => void;
   onClose: () => void;
+  /** Buka editor slide bebas (kotak teks, gambar, bentuk) untuk slide ini. */
+  onOpenFree?: () => void;
 }
 
 /** Mengubah teks dan huruf halaman sampul atau penutup, dengan pratinjau langsung. */
-export function CoverEditor({ service, which, theme, background, scale, media, onMediaAdded, onError, onSave, onClose }: Props) {
+export function CoverEditor({ service, which, theme, background, scale, media, onMediaAdded, onError, onSave, onClose, onOpenFree }: Props) {
   const isCover = which === "cover";
   const automatic = isCover ? autoCoverText(service.title) : DEFAULT_CLOSING_TEXT;
   const [text, setText] = useState(isCover ? coverText(service) : closingText(service));
@@ -51,6 +53,11 @@ export function CoverEditor({ service, which, theme, background, scale, media, o
       className="cover-editor"
       footer={
         <>
+          {onOpenFree && (
+            <button type="button" onClick={onOpenFree} title={t("Letakkan kotak teks, gambar/video, dan bentuk di mana saja")}>
+              ⊞ {t("Editor bebas…")}
+            </button>
+          )}
           <span className="spacer" />
           <button type="button" onClick={onClose}>
             {t("Batal")}

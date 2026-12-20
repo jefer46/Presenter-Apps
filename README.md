@@ -42,6 +42,10 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 - **Urungkan dan ulangi** (`Ctrl+Z`, `Ctrl+Shift+Z` atau `Ctrl+Y`): perubahan susunan, butir, slide, lagu, dan ibadah yang dihapus.
 - Setiap slide punya tombol **✎** (ubah teks) dan **×** (hapus) di sudut kanan atas. Halaman **sampul** dan **penutup** bisa diubah
   teks dan hurufnya lewat ✎ di barisnya.
+- **Editor slide bebas** (tombol **⊞** di sudut slide, atau **Editor bebas…** di editor slide, sampul, dan penutup):
+  tambahkan kotak teks, gambar/GIF/video, kotak, lingkaran, dan garis, lalu seret, ubah ukuran, putar, dan atur
+  huruf, warna, tepi, sudut, serta keburaman. Teks tema bisa disembunyikan atau dijadikan kotak teks yang bisa digeser.
+  Ada garis bantu tengah/tepi, urungkan di dalam editor, dan pilihan terapkan ke slide ini saja atau semua slide butir itu.
 - **Huruf per butir**: di editor butir, pilih jenis huruf, ukuran, dan warna teks khusus untuk butir itu.
 - Satu tombol **Import** (`Ctrl+O`) menerima Word dan PowerPoint.
 - **Pustaka Tata Ibadah** (`Ctrl+L`, tombol rak buku di samping daftar ibadah, atau menu `▾` di tab): daftar tata ibadah

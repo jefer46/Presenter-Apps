@@ -34,6 +34,9 @@ pub struct LiveSlide {
     /// Huruf, ukuran, dan warna khusus slide ini; `None` = ikut tema/pengaturan.
     #[serde(default)]
     pub style: Option<SlideStyle>,
+    /// Lapisan bebas (kotak teks, gambar, bentuk) di atas latar slide.
+    #[serde(default)]
+    pub layer: Option<crate::layer::SlideLayer>,
 }
 
 /// Gaya teks khusus satu butir (atau sampul/penutup).
@@ -178,6 +181,10 @@ impl LiveState {
     /// operator, jadi mode Hitam/Kosongkan otomatis dilepas. Latar yang
     /// dibersihkan muncul lagi bila slide baru memakai latar yang berbeda.
     pub fn show(&mut self, slide: Option<LiveSlide>) {
+        let slide = slide.map(|mut s| {
+            s.layer = s.layer.take().and_then(|l| l.normalized(true));
+            s
+        });
         let old = self.slide.as_ref().and_then(|s| s.background.as_ref()).map(|b| b.src.clone());
         let new = slide.as_ref().and_then(|s| s.background.as_ref()).map(|b| b.src.clone());
         if old != new {

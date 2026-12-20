@@ -24,6 +24,8 @@ interface Props {
   onError: (message: string) => void;
   onSave: (edit: SlideEdit) => void;
   onClose: () => void;
+  /** Buka editor slide bebas (kotak teks, gambar, bentuk) untuk slide ini. */
+  onOpenFree?: () => void;
 }
 
 export interface BackgroundEdit {
@@ -65,6 +67,11 @@ export function SlideTextEditor(props: Props) {
       className="slide-editor"
       footer={
         <>
+          {props.onOpenFree && (
+            <button type="button" onClick={props.onOpenFree} title={t("Letakkan kotak teks, gambar/video, dan bentuk di mana saja")}>
+              ⊞ {t("Editor bebas…")}
+            </button>
+          )}
           <span className="spacer" />
           <button type="button" onClick={props.onClose}>
             {t("Batal")}

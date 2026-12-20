@@ -106,6 +106,7 @@ export function LiveView({ state, logo, logoBackground, cornerLogo, churchName, 
       layout={slide?.layout}
       background={slide?.background}
       textStyle={slide?.style}
+      layer={slide?.layer}
       bare={!!state.hideBackground}
       {...common}
     >

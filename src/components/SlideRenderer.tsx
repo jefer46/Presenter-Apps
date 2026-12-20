@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
-import type { LiveMedia, LiveMode, SlideLayout, SlideStyle } from "../lib/types";
+import type { LiveMedia, LiveMode, SlideLayer, SlideLayout, SlideStyle } from "../lib/types";
+import { SlideElements } from "./SlideElements";
 import { defaultSlideFont, fontByName, slideWidth } from "../lib/display";
 import { parseCoverText, themeById } from "../lib/themes";
 import { contentHeight, contentMaxSize, fitSize, parseLine } from "../lib/fit";
@@ -35,6 +36,8 @@ interface Props {
   textStyle?: SlideStyle | null;
   /** Lapisan latar dibersihkan: latar hitam polos tanpa foto/video atau hiasan tema. */
   bare?: boolean;
+  /** Lapisan bebas: kotak teks, gambar/video, bentuk (editor slide bebas). */
+  layer?: SlideLayer | null;
   /** Lapisan tambahan di atas slide, mis. pesan berjalan. */
   children?: ReactNode;
 }
@@ -140,6 +143,7 @@ export function SlideRenderer({
   songCode,
   textStyle,
   bare = false,
+  layer,
   children,
 }: Props) {
   const t = themeById(theme);
@@ -160,7 +164,9 @@ export function SlideRenderer({
   const visible = mode !== "black";
   // Mode logo dan hitung mundur juga menampilkan teks (nama gereja, sisa waktu).
   const textMode = mode === "normal" || mode === "logo" || mode === "countdown";
-  const showText = textMode && text.trim() !== "";
+  const themeText = !layer?.hideText;
+  const showText = textMode && themeText && text.trim() !== "";
+  const elements = mode === "normal" && layer?.elements.length ? layer.elements : null;
   const media = visible && !bare ? background : null;
   // Latar warna polos (gaya slide) bila tidak ada foto/video.
   const solid =
@@ -226,7 +232,8 @@ export function SlideRenderer({
           <span className="slide__song-name">{songTitle}</span>
         </div>
       )}
-      {textMode && caption && <div className="slide__caption">{caption}</div>}
+      {textMode && themeText && caption && <div className="slide__caption">{caption}</div>}
+      {elements && <SlideElements elements={elements} playback={playback && !still} sharp={playback || still} />}
       {children}
     </div>
   );

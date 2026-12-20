@@ -60,6 +60,8 @@ export interface LiveSlide {
   songCode?: string | null;
   /** Gaya teks khusus butir ini (huruf, ukuran, warna). */
   style?: SlideStyle | null;
+  /** Lapisan bebas: kotak teks, gambar/video, bentuk (media sudah dibuka). */
+  layer?: SlideLayer | null;
 }
 
 /** Gaya teks slide; kosong = ikut tema dan pengaturan. */
@@ -82,6 +84,49 @@ export type SlideBackground =
 
 /** Latar per slide: nomor slide (mulai 0, setelah dipecah) → latar. */
 export type SlideBackgrounds = Record<string, SlideBackground>;
+
+/**
+ * Satu benda di editor slide bebas (sama dengan struct Rust SlideElement).
+ * Posisi/ukuran dalam persen lebar/tinggi slide; huruf dalam persen tinggi slide.
+ */
+export interface SlideElement {
+  id: string;
+  kind: "text" | "media" | "shape";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rotate?: number;
+  opacity?: number | null;
+  text?: string | null;
+  font?: string | null;
+  size?: number | null;
+  color?: string | null;
+  bold?: boolean;
+  italic?: boolean;
+  align?: "left" | "center" | "right" | null;
+  valign?: "top" | "middle" | "bottom" | null;
+  shadow?: boolean;
+  mediaId?: number | null;
+  /** Media yang sudah dibuka, hanya untuk tampilan (tidak disimpan). */
+  media?: LiveMedia | null;
+  fit?: "cover" | "contain" | null;
+  shape?: "rect" | "ellipse" | "line" | null;
+  fill?: string | null;
+  stroke?: string | null;
+  strokeWidth?: number | null;
+  radius?: number | null;
+}
+
+/** Lapisan bebas satu slide. */
+export interface SlideLayer {
+  /** Teks tata letak tema disembunyikan; isi slide dari kotak teks sendiri. */
+  hideText: boolean;
+  elements: SlideElement[];
+}
+
+/** Lapisan per slide: nomor slide (mulai 0, setelah dipecah) → lapisan. */
+export type SlideLayers = Record<string, SlideLayer>;
 
 /** Foto/video yang tampil di layar (sama dengan struct Rust LiveMedia). */
 export interface LiveMedia {
@@ -190,6 +235,8 @@ export interface ServiceItem {
   style: SlideStyle | null;
   /** Latar khusus slide tertentu; null = semua slide ikut latar butir. */
   slideBackgrounds?: SlideBackgrounds | null;
+  /** Lapisan bebas per slide (editor slide bebas). */
+  slideLayers?: SlideLayers | null;
 }
 
 export interface Service {
@@ -209,6 +256,8 @@ export interface Service {
   /** Latar khusus sampul/penutup; null = ikut latar ibadah. */
   coverBackground?: SlideBackground | null;
   closingBackground?: SlideBackground | null;
+  coverLayer?: SlideLayer | null;
+  closingLayer?: SlideLayer | null;
   /** Nama file asal bila dibuat dari impor Word/PowerPoint. */
   source?: string | null;
   createdAt?: string;
@@ -237,6 +286,7 @@ export interface ServiceItemInput {
   backgroundId?: number | null;
   style?: SlideStyle | null;
   slideBackgrounds?: SlideBackgrounds | null;
+  slideLayers?: SlideLayers | null;
 }
 
 export interface ServiceInput {
@@ -251,6 +301,8 @@ export interface ServiceInput {
   closingStyle?: SlideStyle | null;
   coverBackground?: SlideBackground | null;
   closingBackground?: SlideBackground | null;
+  coverLayer?: SlideLayer | null;
+  closingLayer?: SlideLayer | null;
   /** Nama file asal; null/kosong saat menyimpan ulang mempertahankan nilai lama. */
   source?: string | null;
   /** Hanya untuk memulihkan ibadah yang dihapus. */

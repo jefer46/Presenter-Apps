@@ -48,6 +48,7 @@ import type {
   SongSource,
   SongSummary,
   SlideBackground,
+  SlideLayer,
 } from "../lib/types";
 import { BiblePanel } from "../components/BiblePanel";
 import { CountdownDialog } from "../components/CountdownDialog";
@@ -69,7 +70,9 @@ import { CoverEditor, type CoverEdit } from "../components/CoverEditor";
 import { SlideTextEditor, type SlideEdit } from "../components/SlideTextEditor";
 import { LogoScreenEditor } from "../components/LogoScreenEditor";
 import { slidesToBody, type Slide, type SlideLook } from "../lib/lyrics";
-import { applySlideBackground, currentBackground, shiftAfterDelete } from "../lib/slideBackground";
+import { applySlideBackground, currentBackground, shiftAfterDelete, type BackgroundTarget } from "../lib/slideBackground";
+import { applySlideLayer, currentLayer, resolveLayer, type LayerScope } from "../lib/slideLayer";
+import { FreeSlideEditor } from "../components/FreeSlideEditor";
 import { renameSongTitle } from "../lib/service";
 import { fitDeck } from "../lib/fit";
 import { isOver, registerDropTarget, useDragState } from "../lib/pointerDrag";
@@ -166,10 +169,19 @@ function buildServiceDecks(
   };
   const withLooks = (deck: Deck, looks: (SlideLook | undefined)[]): Deck =>
     looks.some(Boolean) ? { ...deck, slides: deck.slides.map((s, i) => (looks[i] ? { ...s, look: looks[i] } : s)) } : deck;
+  // Lapisan bebas (kotak teks, gambar, bentuk) per slide, dengan media yang sudah dibuka.
+  const withLayers = (deck: Deck, layers: (SlideLayer | null | undefined)[]): Deck => {
+    const resolved = layers.map((l) => resolveLayer(l, background));
+    return resolved.some(Boolean)
+      ? { ...deck, slides: deck.slides.map((s, i) => (resolved[i] ? { ...s, layer: resolved[i] } : s)) }
+      : deck;
+  };
   // Slide yang akan tampil di bawah ukuran huruf minimum dipecah (Pengaturan).
   const theme = service.theme ?? fallbackTheme;
   return [
-    withLooks({ ...coverDeck(service), background: serviceBackground }, [lookOf(service.coverBackground)]),
+    withLayers(withLooks({ ...coverDeck(service), background: serviceBackground }, [lookOf(service.coverBackground)]), [
+      service.coverLayer,
+    ]),
     ...service.items.map((item) => {
       const deck = fitDeck(
         {
@@ -181,9 +193,13 @@ function buildServiceDecks(
       );
       // Latar per slide memakai nomor slide yang tampil (setelah dipecah).
       const map = item.slideBackgrounds;
-      return map ? withLooks(deck, deck.slides.map((_, i) => lookOf(map[String(i)]))) : deck;
+      const looked = map ? withLooks(deck, deck.slides.map((_, i) => lookOf(map[String(i)]))) : deck;
+      const layers = item.slideLayers;
+      return layers ? withLayers(looked, looked.slides.map((_, i) => layers[String(i)])) : looked;
     }),
-    withLooks({ ...closingDeck(service), background: serviceBackground }, [lookOf(service.closingBackground)]),
+    withLayers(withLooks({ ...closingDeck(service), background: serviceBackground }, [lookOf(service.closingBackground)]), [
+      service.closingLayer,
+    ]),
   ];
 }
 
@@ -240,6 +256,7 @@ function liveSlideOf(deck: Deck, index: number, theme: string): LiveSlide | null
     songTitle: slide.songTitle ?? null,
     songCode: slide.songCode ?? null,
     style: look.style,
+    layer: slide.layer ?? null,
   };
 }
 
@@ -382,6 +399,8 @@ export function OperatorApp() {
   }, []);
   /** Slide yang diubah lewat tombol ✎ di pojok slide (indeks di pratinjau butir terpilih). */
   const [editingSlide, setEditingSlide] = useState<number | null>(null);
+  /** Slide yang sedang dibuka di editor slide bebas. */
+  const [freeEditing, setFreeEditing] = useState<BackgroundTarget | null>(null);
   const serviceTheme = themeById(service?.theme ?? defaultTheme).id;
 
   // ---- Live
@@ -637,6 +656,7 @@ export function OperatorApp() {
     pickingTheme ||
     editingCover !== null ||
     editingSlide !== null ||
+    freeEditing !== null ||
     settingsOpen ||
     transitionsOpen ||
     countdownOpen ||
@@ -1440,6 +1460,7 @@ export function OperatorApp() {
             sequence: null,
             // Latar per slide ikut bergeser bila sebuah slide dihapus.
             slideBackgrounds: removedIndex == null ? i.slideBackgrounds ?? null : shiftAfterDelete(i.slideBackgrounds, removedIndex),
+            slideLayers: removedIndex == null ? i.slideLayers ?? null : shiftAfterDelete(i.slideLayers, removedIndex),
           }
         : toItemInput(i),
     );
@@ -1483,6 +1504,26 @@ export function OperatorApp() {
       return;
     }
     saveItemSlides(item, preview.slides.map((s) => (s.index === index ? { ...s, text } : s)), label, patch);
+  };
+
+  const saveFreeLayer = (target: BackgroundTarget, layer: SlideLayer | null, scope: LayerScope, slideCount: number) => {
+    setFreeEditing(null);
+    if (!service) return;
+    const where =
+      target.kind === "cover"
+        ? t("halaman sampul")
+        : target.kind === "closing"
+          ? t("halaman penutup")
+          : t("slide {n} dari “{title}”", {
+              n: target.index + 1,
+              title: service.items.find((i) => i.id === target.itemId)?.title ?? "",
+            });
+    void commitService(
+      applySlideLayer(toServiceInput(service), target, layer, scope, slideCount),
+      t("Editor slide bebas: {where}", { where }),
+    ).then((saved) => {
+      if (saved && liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById, defaultTheme, settings.textScale));
+    });
   };
 
   const addMediaFromEditor = (added: Media) => {
@@ -2041,6 +2082,13 @@ export function OperatorApp() {
                       : undefined
                 }
                 onDelete={slideEditableItem ? deleteSlide : undefined}
+                onFreeEdit={
+                  slideEditableItem
+                    ? (index) => setFreeEditing({ kind: "item", itemId: slideEditableItem.id, index })
+                    : previewKind === "service" && (selectedKey === COVER_KEY || selectedKey === CLOSING_KEY)
+                      ? () => setFreeEditing({ kind: selectedKey === COVER_KEY ? "cover" : "closing" })
+                      : undefined
+                }
                 liveIndex={liveIndexInPreview}
                 onShow={showFromPreview}
                 emptyText={
@@ -2185,6 +2233,7 @@ export function OperatorApp() {
             layout={nextSlide?.slide.layout}
             background={nextSlide ? slideLook(nextSlide.deck, nextSlide.slide).background : null}
             textStyle={nextSlide ? slideLook(nextSlide.deck, nextSlide.slide).style : null}
+            layer={nextSlide?.slide.layer}
             scale={settings.textScale}
           />
           <p className="live__meta">
@@ -2233,6 +2282,33 @@ export function OperatorApp() {
           onError={setError}
           onSave={(edit) => saveSlideText(editingSlide, edit)}
           onClose={() => setEditingSlide(null)}
+          onOpenFree={() => {
+            setEditingSlide(null);
+            setFreeEditing({ kind: "item", itemId: slideEditableItem.id, index: editingSlide });
+          }}
+        />
+      )}
+      {freeEditing && service && preview && preview.slides[freeEditing.kind === "item" ? freeEditing.index : 0] && (
+        <FreeSlideEditor
+          title={
+            freeEditing.kind === "item"
+              ? t("slide {n} dari “{title}”", { n: freeEditing.index + 1, title: preview.title })
+              : t(freeEditing.kind === "cover" ? "halaman sampul" : "halaman penutup")
+          }
+          slide={preview.slides[freeEditing.kind === "item" ? freeEditing.index : 0]}
+          theme={serviceTheme}
+          background={slideLook(preview, preview.slides[freeEditing.kind === "item" ? freeEditing.index : 0]).background}
+          textStyle={slideLook(preview, preview.slides[freeEditing.kind === "item" ? freeEditing.index : 0]).style}
+          scale={settings.textScale}
+          media={media}
+          layer={currentLayer(service, freeEditing)}
+          slideCount={freeEditing.kind === "item" ? preview.slides.length : 1}
+          onMediaAdded={addMediaFromEditor}
+          onError={setError}
+          onSave={(layer, scope) =>
+            saveFreeLayer(freeEditing, layer, scope, freeEditing.kind === "item" ? preview.slides.length : 1)
+          }
+          onClose={() => setFreeEditing(null)}
         />
       )}
       {editingCover && service && (
@@ -2247,6 +2323,10 @@ export function OperatorApp() {
           onError={setError}
           onSave={(edit) => void saveCover(editingCover, edit)}
           onClose={() => setEditingCover(null)}
+          onOpenFree={() => {
+            setEditingCover(null);
+            setFreeEditing({ kind: editingCover });
+          }}
         />
       )}
       {pickingTheme && (

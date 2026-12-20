@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::db::{self, Song};
 use crate::error::{Error, Result};
+use crate::layer::{layers_from_json, layers_to_json, SlideLayer, SlideLayers};
 use crate::live::{hex_color, SlideStyle};
 
 /// Latar khusus satu slide (atau sampul/penutup): latar tema, warna polos, atau foto/video.
@@ -127,6 +128,8 @@ pub struct ServiceItem {
     pub style: Option<SlideStyle>,
     /// Latar khusus slide tertentu (nomor slide mulai 0).
     pub slide_backgrounds: Option<SlideBackgrounds>,
+    /// Lapisan bebas (kotak teks, gambar, bentuk) per slide.
+    pub slide_layers: Option<SlideLayers>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -148,6 +151,9 @@ pub struct Service {
     /// Latar khusus sampul dan penutup; `None` = ikut latar ibadah.
     pub cover_background: Option<SlideBackground>,
     pub closing_background: Option<SlideBackground>,
+    /// Lapisan bebas sampul dan penutup.
+    pub cover_layer: Option<SlideLayer>,
+    pub closing_layer: Option<SlideLayer>,
     /// Nama file asal bila ibadah dibuat dari impor Word/PowerPoint.
     pub source: Option<String>,
     /// Waktu dibuat (UTC), agar urungkan-hapus mengembalikan waktu aslinya.
@@ -173,6 +179,8 @@ pub struct ServiceItemInput {
     pub style: Option<SlideStyle>,
     #[serde(default)]
     pub slide_backgrounds: Option<SlideBackgrounds>,
+    #[serde(default)]
+    pub slide_layers: Option<SlideLayers>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -197,6 +205,10 @@ pub struct ServiceInput {
     pub cover_background: Option<SlideBackground>,
     #[serde(default)]
     pub closing_background: Option<SlideBackground>,
+    #[serde(default)]
+    pub cover_layer: Option<SlideLayer>,
+    #[serde(default)]
+    pub closing_layer: Option<SlideLayer>,
     /// Nama file asal; `None` saat menyimpan ulang mempertahankan nilai lama.
     #[serde(default)]
     pub source: Option<String>,
@@ -246,7 +258,7 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
     let head = conn
         .query_row(
             "SELECT id, title, date, theme, cover_text, closing_text, background_id, cover_style, closing_style, source, created_at,
-                    cover_background, closing_background
+                    cover_background, closing_background, cover_layer, closing_layer
              FROM services WHERE id = ?1",
             params![id],
             |r| {
@@ -264,6 +276,8 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
                     created_at: r.get(10)?,
                     cover_background: SlideBackground::from_json(r.get(11)?),
                     closing_background: SlideBackground::from_json(r.get(12)?),
+                    cover_layer: SlideLayer::from_json(r.get(13)?),
+                    closing_layer: SlideLayer::from_json(r.get(14)?),
                     items: Vec::new(),
                 })
             },
@@ -273,7 +287,7 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
     let id = service.id;
 
     let mut stmt = conn.prepare_cached(
-        "SELECT id, kind, title, subtitle, body, song_id, sequence, background_id, style, slide_backgrounds
+        "SELECT id, kind, title, subtitle, body, song_id, sequence, background_id, style, slide_backgrounds, slide_layers
          FROM service_items WHERE service_id = ?1 ORDER BY position, id",
     )?;
     let rows = stmt.query_map(params![id], |r| {
@@ -289,6 +303,7 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
             song: None,
             style: SlideStyle::from_json(r.get(8)?),
             slide_backgrounds: slide_backgrounds_from_json(r.get(9)?),
+            slide_layers: layers_from_json(r.get(10)?),
         })
     })?;
     let mut items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
@@ -325,6 +340,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
     let closing_style = SlideStyle::to_json(&input.closing_style.and_then(SlideStyle::normalized));
     let cover_background = SlideBackground::to_json(input.cover_background);
     let closing_background = SlideBackground::to_json(input.closing_background);
+    let cover_layer = SlideLayer::to_json(input.cover_layer);
+    let closing_layer = SlideLayer::to_json(input.closing_layer);
     let source = blank_to_none(input.source).map(|s| s.chars().take(200).collect::<String>());
 
     let tx = conn.transaction()?;
@@ -334,7 +351,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
                 "UPDATE services
                  SET title = ?1, date = ?2, theme = ?3, cover_text = ?4, closing_text = ?5, background_id = ?6,
                      cover_style = ?7, closing_style = ?8, source = COALESCE(?10, source),
-                     cover_background = ?11, closing_background = ?12, updated_at = datetime('now')
+                     cover_background = ?11, closing_background = ?12, cover_layer = ?13, closing_layer = ?14,
+                     updated_at = datetime('now')
                  WHERE id = ?9",
                 params![
                     title,
@@ -348,7 +366,9 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
                     id,
                     source,
                     cover_background,
-                    closing_background
+                    closing_background,
+                    cover_layer,
+                    closing_layer
                 ],
             )?;
             if changed == 0 {
@@ -359,8 +379,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         None => {
             tx.execute(
                 "INSERT INTO services (title, date, theme, cover_text, closing_text, background_id, cover_style, closing_style, source,
-                                       cover_background, closing_background)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                                       cover_background, closing_background, cover_layer, closing_layer)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
                 params![
                     title,
                     date,
@@ -372,7 +392,9 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
                     closing_style,
                     source,
                     cover_background,
-                    closing_background
+                    closing_background,
+                    cover_layer,
+                    closing_layer
                 ],
             )?;
             tx.last_insert_rowid()
@@ -387,11 +409,12 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         let body = item.body.replace("\r\n", "\n");
         let style = SlideStyle::to_json(&item.style.and_then(SlideStyle::normalized));
         let slide_backgrounds = slide_backgrounds_to_json(item.slide_backgrounds);
+        let slide_layers = layers_to_json(item.slide_layers);
         let updated = match item.id {
             Some(item_id) => tx.execute(
                 "UPDATE service_items
                  SET position = ?1, kind = ?2, title = ?3, subtitle = ?4, body = ?5, song_id = ?6, sequence = ?7,
-                     background_id = ?8, style = ?11, slide_backgrounds = ?12
+                     background_id = ?8, style = ?11, slide_backgrounds = ?12, slide_layers = ?13
                  WHERE id = ?9 AND service_id = ?10",
                 params![
                     position as i64,
@@ -405,7 +428,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
                     item_id,
                     id,
                     style,
-                    slide_backgrounds
+                    slide_backgrounds,
+                    slide_layers
                 ],
             )? == 1,
             None => false,
@@ -415,8 +439,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         } else {
             tx.execute(
                 "INSERT INTO service_items
-                    (service_id, position, kind, title, subtitle, body, song_id, sequence, background_id, style, slide_backgrounds)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                    (service_id, position, kind, title, subtitle, body, song_id, sequence, background_id, style, slide_backgrounds, slide_layers)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                 params![
                     id,
                     position as i64,
@@ -428,7 +452,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
                     sequence,
                     item.background_id,
                     style,
-                    slide_backgrounds
+                    slide_backgrounds,
+                    slide_layers
                 ],
             )?;
             tx.last_insert_rowid()
@@ -491,6 +516,7 @@ pub fn duplicate(conn: &mut Connection, id: i64, title: String, date: Option<Str
             background_id: i.background_id,
             style: i.style,
             slide_backgrounds: i.slide_backgrounds,
+            slide_layers: i.slide_layers,
         })
         .collect();
     save(
@@ -508,6 +534,8 @@ pub fn duplicate(conn: &mut Connection, id: i64, title: String, date: Option<Str
             closing_style: source.closing_style,
             cover_background: source.cover_background,
             closing_background: source.closing_background,
+            cover_layer: source.cover_layer,
+            closing_layer: source.closing_layer,
             // Salinan dibuat di aplikasi, bukan hasil impor.
             source: None,
             created_at: None,
@@ -533,6 +561,7 @@ mod tests {
             background_id: None,
             style: None,
             slide_backgrounds: None,
+            slide_layers: None,
         }
     }
 
@@ -549,6 +578,8 @@ mod tests {
             closing_style: None,
             cover_background: None,
             closing_background: None,
+            cover_layer: None,
+            closing_layer: None,
             source: None,
             created_at: None,
             items,
@@ -597,6 +628,29 @@ mod tests {
         let copy = duplicate(&mut conn, saved.id, "Salinan".into(), None).unwrap();
         assert_eq!(copy.items[0].style, Some(styled));
         assert_eq!(copy.cover_style, saved.cover_style);
+    }
+
+    #[test]
+    fn slide_layers_are_saved_and_duplicated() {
+        let mut conn = open_in_memory().unwrap();
+        let layer: SlideLayer = serde_json::from_str(
+            r#"{"hideText":true,"elements":[{"id":"t1","kind":"text","x":5,"y":5,"w":40,"h":20,"text":"Halo","size":9},
+                {"id":"m1","kind":"media","x":50,"y":50,"w":30,"h":30,"mediaId":4,"media":{"kind":"image","src":"x"}}]}"#,
+        )
+        .unwrap();
+        let mut text = item(ItemKind::Text, "Votum");
+        text.slide_layers = Some(SlideLayers::from([(1, layer.clone())]));
+        let saved = save(&mut conn, ServiceInput { cover_layer: Some(layer), ..input(vec![text]) }).unwrap();
+        let got = &saved.items[0].slide_layers.as_ref().unwrap()[&1];
+        assert!(got.hide_text);
+        assert_eq!(got.elements.len(), 2);
+        assert_eq!(got.elements[1].media_id, Some(4));
+        assert!(got.elements[1].media.is_none());
+        assert!(saved.cover_layer.is_some());
+        assert!(saved.closing_layer.is_none());
+        let copy = duplicate(&mut conn, saved.id, "Salinan".into(), None).unwrap();
+        assert_eq!(copy.items[0].slide_layers, saved.items[0].slide_layers);
+        assert_eq!(copy.cover_layer, saved.cover_layer);
     }
 
     #[test]

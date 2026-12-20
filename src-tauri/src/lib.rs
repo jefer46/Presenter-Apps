@@ -4,6 +4,7 @@ mod db;
 mod display;
 mod docx;
 mod error;
+mod layer;
 mod ewb;
 mod live;
 mod media;
