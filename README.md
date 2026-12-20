@@ -12,6 +12,8 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 
 - Pustaka lagu di SQLite: tambah, ubah, hapus, dan cari berdasarkan judul, lirik, atau buku+nomor (`KJ 25`, `kj25`)
 - Format lirik dengan penanda bagian (`[V1]`, `[C]`, `[B]`) dan **urutan tampil** (`V1 C V2 C B C`), sehingga reff cukup ditulis sekali
+- **Grup berwarna dan arrangement**: setiap bagian lagu punya warna (bait biru, reff merah, bridge ungu, dst.) di slide dan editor.
+  Susun urutan tampil dengan menarik kotak bagian dari palet; tarik kembali ke palet untuk membuangnya.
 - Slide panjang otomatis dipecah agar huruf tetap besar; judul lagu tampil di slide lirik.
   Di **Pengaturan → Ukuran huruf minimum** (Kecil, Sedang, Besar, atau Mati), slide yang akan tampil lebih kecil dari batas itu
   dipecah ke slide berikutnya dengan isi yang seimbang. Cara ini menangani baris panjang, ayat panjang, dan liturgi sekaligus.
@@ -27,6 +29,8 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 **Susunan ibadah**
 
 - Daftar urut liturgi, lagu, dan bacaan per ibadah. Buat baru, salin dari minggu lalu, ubah urutan.
+- **Tarik dan lepas**: geser butir ibadah dengan mouse, tarik lagu dari pustaka ke susunan ibadah (tahan di atas tab
+  Ibadah untuk berpindah), dan jatuhkan file Word, PowerPoint, PDF, gambar, atau video langsung ke jendela.
   Tombol panah berjalan terus melewati akhir butir ke butir berikutnya, dan panel **Berikutnya** menampilkan slide selanjutnya.
 - **Beberapa lembar kerja dalam tab**: tombol `+` (atau `Ctrl+T`) langsung membuka tab ibadah baru; `▾` membuka ibadah tersimpan.
   Klik dua kali nama tab untuk mengganti nama. `Ctrl+Tab` berpindah tab, `Ctrl+W` menutup.
@@ -50,6 +54,8 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 - **Pengaturan transisi** (Tampilan → Transisi…): efek dan durasi untuk teks, pergantian slide, dan latar.
 - **Rasio layar** 16:9, 16:10, atau 4:3, dan **jenis huruf bawaan** untuk semua slide (Pengaturan → Teks dan slide).
 - Latar gambar/video sendiri, logo, layar hitam/kosong, hitung mundur, dan stage display.
+- **Lapisan** di panel Live: sembunyikan teks, latar, atau pesan secara terpisah, atau **Bersihkan semua** sekaligus.
+  Tambahkan **logo** dan **jam** kecil di pojok layar; posisi, ukuran, dan format jam diatur di Pengaturan → Props di pojok layar.
 - **Pesan di layar** (pengumuman, tombol `M`): ukuran, kecepatan gulir, posisi atas/bawah, 6 gaya warna, cara tampil
   (otomatis, selalu bergulir, selalu diam), dan contoh pesan siap pakai.
 - **Jendela proyektor** terpisah: otomatis layar penuh di monitor kedua (Extend), atau Duplicate.
