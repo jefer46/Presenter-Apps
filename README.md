@@ -12,11 +12,14 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 
 - Pustaka lagu di SQLite: tambah, ubah, hapus, dan cari berdasarkan judul, lirik, atau buku+nomor (`KJ 25`, `kj25`)
 - Format lirik dengan penanda bagian (`[V1]`, `[C]`, `[B]`) dan **urutan tampil** (`V1 C V2 C B C`), sehingga reff cukup ditulis sekali
-- Slide panjang otomatis dipecah (maksimal 4 baris) agar huruf tetap besar; judul lagu tampil di slide lirik
+- Slide panjang otomatis dipecah agar huruf tetap besar; judul lagu tampil di slide lirik.
+  Di **Pengaturan → Ukuran huruf minimum** (Kecil, Sedang, Besar, atau Mati), slide yang akan tampil lebih kecil dari batas itu
+  dipecah ke slide berikutnya dengan isi yang seimbang. Cara ini menangani baris panjang, ayat panjang, dan liturgi sekaligus.
 - **Cari lirik di internet** (Berkas → Cari Lirik di Internet…, `Ctrl+Shift+F`, atau tautan di pustaka lagu): ketik judul atau sepenggal lirik, hasil
   (judul, penyanyi, cuplikan) langsung tampil. Klik **Pilih** untuk memuatnya ke slide; lagu baru otomatis disimpan ke
   pustaka, dan lagu yang sudah ada tidak digandakan. Sumber: [LRCLIB](https://lrclib.net) (basis data lirik terbuka).
-- Impor buku lagu dari PDF yang teksnya boleh disalin (mis. NNBT). PDF yang dikunci penerbitnya tidak dibaca.
+- Tombol **Import** di tab Lagu: impor buku lagu dari PDF yang teksnya boleh disalin (mis. NNBT), atau lagu dari Word.
+  PDF yang dikunci penerbitnya tidak dibaca. Lagu hasil impor dikelompokkan dalam tab per nama file, agar tidak tercampur.
 - **Alkitab**: impor file Alkitab EasyWorship (`.ewb`), lalu ketik referensi seperti `yoh 3:16-18`, `1kor 13`,
   `mat 5-7`, atau `kej 1:26-2:3`, atau cari kata (`kasih itu sabar`). Satu ayat per slide, ayat panjang dipecah
   otomatis, dan referensi tampil di bagian bawah slide.
@@ -25,13 +28,19 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 
 - Daftar urut liturgi, lagu, dan bacaan per ibadah. Buat baru, salin dari minggu lalu, ubah urutan.
   Tombol panah berjalan terus melewati akhir butir ke butir berikutnya, dan panel **Berikutnya** menampilkan slide selanjutnya.
-- **Beberapa lembar kerja dalam tab**: buka beberapa ibadah sekaligus (tombol `+`, `Ctrl+Tab`, `Ctrl+W` untuk menutup).
+- **Beberapa lembar kerja dalam tab**: tombol `+` (atau `Ctrl+T`) langsung membuka tab ibadah baru; `▾` membuka ibadah tersimpan.
+  Klik dua kali nama tab untuk mengganti nama. `Ctrl+Tab` berpindah tab, `Ctrl+W` menutup.
   Tab yang sedang tayang ditandai titik merah, dan berpindah tab tidak mengubah layar proyektor.
 - Liturgi berbalas: `P: …`, `J: …`, `P+J: …` tampil dengan kotak penanda berwarna, dan bagian jemaat ditebalkan.
+- **Urungkan dan ulangi** (`Ctrl+Z`, `Ctrl+Shift+Z` atau `Ctrl+Y`): perubahan susunan, butir, slide, lagu, dan ibadah yang dihapus.
+- Setiap slide punya tombol **✎** (ubah teks) dan **×** (hapus) di sudut kanan atas. Halaman **sampul** dan **penutup** bisa diubah
+  teks dan hurufnya lewat ✎ di barisnya.
+- **Huruf per butir**: di editor butir, pilih jenis huruf, ukuran, dan warna teks khusus untuk butir itu.
+- Satu tombol **Import** (`Ctrl+O`) menerima Word dan PowerPoint.
 - **Impor tata ibadah dari Word (.docx)**: judul bagian, petunjuk (`Jemaat berdiri`), liturgi P/J, lagu dengan
   buku+nomor dan baitnya (`KJ 450:1-5`, reff disisipkan otomatis), dan bacaan Alkitab (`Keluaran 20:1-17`) dikenali otomatis.
   Lagu baru dari dokumen langsung disimpan ke pustaka; lagu yang sudah ada (mis. KJ, NNBT, atau yang pernah disimpan) tidak ditambahkan lagi.
-- **Buka PowerPoint (.pptx)** (Berkas → Buka PowerPoint (.pptx)…, `Ctrl+Shift+O`): setiap slide menjadi butir ibadah yang bisa
+- **Impor PowerPoint (.pptx)**: setiap slide menjadi butir ibadah yang bisa
   diedit; judul, teks, catatan, dan gambar latar ikut terbawa. File aslinya tidak diubah.
 
 **Tampilan**
@@ -39,7 +48,10 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 - **42 tema**, masing-masing dengan tata letak **Sampul**, **Isi**, dan **Penutup**:
   10 klasik, 10 pola dan grafik, 10 latar bergerak (looping), 6 Natal (3 biasa, 3 bergerak), dan 6 Tahun Baru (3 biasa, 3 bergerak).
 - **Pengaturan transisi** (Tampilan → Transisi…): efek dan durasi untuk teks, pergantian slide, dan latar.
-- Latar gambar/video sendiri, logo, layar hitam/kosong, hitung mundur, teks berjalan (pengumuman), dan stage display.
+- **Rasio layar** 16:9, 16:10, atau 4:3, dan **jenis huruf bawaan** untuk semua slide (Pengaturan → Teks dan slide).
+- Latar gambar/video sendiri, logo, layar hitam/kosong, hitung mundur, dan stage display.
+- **Pesan di layar** (pengumuman, tombol `M`): ukuran, kecepatan gulir, posisi atas/bawah, 6 gaya warna, cara tampil
+  (otomatis, selalu bergulir, selalu diam), dan contoh pesan siap pakai.
 - **Jendela proyektor** terpisah: otomatis layar penuh di monitor kedua (Extend), atau Duplicate.
 - Tampilan aplikasi gelap, terang, atau mengikuti sistem.
 
@@ -58,9 +70,11 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 | `←` `↑` `PageUp` | Slide sebelumnya |
 | `B` atau `.` | Layar hitam (tekan lagi untuk kembali) |
 | `C` | Sembunyikan teks, latar tetap |
+| `Ctrl+T` | Tab ibadah baru |
 | `Ctrl+Tab` / `Ctrl+W` | Tab berikutnya / tutup tab |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | Urungkan / ulangi |
 | `Ctrl+Shift+F` | Cari lirik di internet |
-| `Ctrl+Shift+O` | Buka PowerPoint |
+| `Ctrl+O` | Import tata ibadah (Word / PowerPoint) |
 | `Ctrl+S` / `Esc` | Simpan / tutup editor lagu |
 
 ## Prasyarat
@@ -151,7 +165,7 @@ src-tauri/                  Backend Rust
   src/commands.rs           Perintah Tauri + membuka jendela proyektor
   tauri.conf.json           Konfigurasi aplikasi dan jendela
 android-remote/             Aplikasi Android RISEN Remote (Java, WebView + penemuan otomatis)
-app-icon.svg                Sumber ikon (`npx tauri icon app-icon.svg -o src-tauri/icons`)
+app-icon.png                Sumber ikon (`npx tauri icon app-icon.png -o src-tauri/icons`)
 ```
 
 ### Keputusan desain
