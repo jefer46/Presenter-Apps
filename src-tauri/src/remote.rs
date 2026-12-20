@@ -367,9 +367,65 @@ fn json_response(stream: &TcpStream, status: u16, value: &Value) -> std::io::Res
     respond(stream, status, "application/json; charset=utf-8", value.to_string().as_bytes(), &[])
 }
 
+/// Teks slide tanpa penanda format (`**tebal**`, `*miring*`, `{#rrggbb|warna}`, …;
+/// lihat src/lib/richText.ts): remote hanya menampilkan teks polos.
+fn strip_inline(text: &str) -> String {
+    text.split('\n').map(strip_line).collect::<Vec<_>>().join("\n")
+}
+
+fn strip_line(line: &str) -> String {
+    const TOGGLES: [&str; 5] = ["**", "__", "~~", "==", "*"];
+    let mut out = String::new();
+    let mut active = [false; 5];
+    let mut colors = 0usize;
+    let mut i = 0;
+    'outer: while i < line.len() {
+        let rest = &line[i..];
+        let ch = rest.chars().next().unwrap_or(' ');
+        if ch == '\\' {
+            if let Some(next) = rest[1..].chars().next() {
+                if "*_~={}|\\".contains(next) {
+                    out.push(next);
+                    i += 1 + next.len_utf8();
+                    continue;
+                }
+            }
+        }
+        for (k, marker) in TOGGLES.iter().enumerate() {
+            if !rest.starts_with(marker) {
+                continue;
+            }
+            let after = &rest[marker.len()..];
+            let mut tail = after.chars();
+            let opens = tail.next().is_some_and(|c| !c.is_whitespace()) && tail.as_str().contains(marker);
+            if active[k] || opens {
+                active[k] = !active[k];
+            } else {
+                out.push_str(marker);
+            }
+            i += marker.len();
+            continue 'outer;
+        }
+        let bytes = rest.as_bytes();
+        if ch == '{' && bytes.len() >= 9 && bytes[1] == b'#' && bytes[8] == b'|' && bytes[2..8].iter().all(u8::is_ascii_hexdigit) && rest[9..].contains('}') {
+            colors += 1;
+            i += 9;
+            continue;
+        }
+        if ch == '}' && colors > 0 {
+            colors -= 1;
+            i += 1;
+            continue;
+        }
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
 fn slide_json(slide: &Option<LiveSlide>) -> Value {
     match slide {
-        Some(s) => json!({ "title": s.title, "label": s.label, "text": s.text }),
+        Some(s) => json!({ "title": s.title, "label": s.label, "text": strip_inline(&s.text) }),
         None => Value::Null,
     }
 }
@@ -480,6 +536,13 @@ pub fn parse_snapshot(json: &str) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn remote_text_has_no_format_markers() {
+        assert_eq!(strip_inline("P: **Tuhan** *baik*\n{#e11d48|kasih} ==Nya== ~~x~~ __y__"), "P: Tuhan baik\nkasih Nya x y");
+        assert_eq!(strip_inline("5 * 3 = 15 \\* ok {kurung}"), "5 * 3 = 15 * ok {kurung}");
+        assert_eq!(strip_inline("Yesus ❤ **kasih** ü"), "Yesus ❤ kasih ü");
+    }
 
     #[test]
     fn pins_have_six_digits() {

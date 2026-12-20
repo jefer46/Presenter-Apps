@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { buildSlides, unknownSequenceKeys } from "../lib/lyrics";
 import type { Song, SongInput } from "../lib/types";
 import { ArrangementEditor } from "./ArrangementEditor";
+import { FormatToolbar, handleFormatKey } from "./FormatToolbar";
 import { t } from "../lib/i18n";
 
 interface Props {
@@ -28,6 +29,8 @@ export function SongEditor({ song, maxLines, onSave, onDelete, onClose }: Props)
   const initial = useMemo(() => toForm(song), [song]);
   const [form, setForm] = useState<SongInput>(initial);
   const [saving, setSaving] = useState(false);
+  const lyricsRef = useRef<HTMLTextAreaElement>(null);
+  const setLyrics = (lyrics: string) => setForm((f) => ({ ...f, lyrics }));
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"delete" | "discard" | null>(null);
 
@@ -107,13 +110,14 @@ export function SongEditor({ song, maxLines, onSave, onDelete, onClose }: Props)
               <small className="warn">{t("Tidak ada di lirik: {keys}", { keys: unknown.join(", ") })}</small>
             )}
           </div>
-          <label className="field field--full">
-            {t("Lirik")}
-            <textarea value={form.lyrics} onChange={set("lyrics")} rows={16} spellCheck={false} />
+          <div className="field field--full">
+            <span>{t("Lirik")}</span>
+            <FormatToolbar target={lyricsRef} onChange={setLyrics} />
+            <textarea ref={lyricsRef} aria-label={t("Lirik")} value={form.lyrics} onChange={set("lyrics")} onKeyDown={(e) => handleFormatKey(e, setLyrics)} rows={16} spellCheck={false} />
             <small>
               {t("Tulis penanda bagian seperti")} <code>[V1]</code>, <code>[C]</code>, <code>[B]</code>{t(". Baris kosong memisahkan slide. Jumlah slide:")} <strong>{slideCount}</strong>
             </small>
-          </label>
+          </div>
         </div>
 
         {error && <p className="error">{error}</p>}

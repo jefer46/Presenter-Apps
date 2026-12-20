@@ -42,6 +42,12 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 - **Urungkan dan ulangi** (`Ctrl+Z`, `Ctrl+Shift+Z` atau `Ctrl+Y`): perubahan susunan, butir, slide, lagu, dan ibadah yang dihapus.
 - Setiap slide punya tombol **✎** (ubah teks) dan **×** (hapus) di sudut kanan atas. Halaman **sampul** dan **penutup** bisa diubah
   teks dan hurufnya lewat ✎ di barisnya.
+- **Format teks** di editor slide, sampul/penutup, lagu, dan teks liturgi (termasuk ✎ di panel kiri): pilih teks lalu klik
+  **B** (tebal), *I* (miring), U (garis bawah), S (coret), **ab** (stabilo), **A** (warna huruf), **Aa** (HURUF BESAR/kecil),
+  atau × (hapus format). Pintasan: `Ctrl+B`, `Ctrl+I`, `Ctrl+U`. Format disimpan sebagai penanda ringan di teks
+  (`**tebal**`, `*miring*`, `__garis bawah__`, `~~coret~~`, `==stabilo==`, `{#e11d48|warna}`; `\*` = tanda bintang biasa),
+  tetap utuh saat slide panjang dipecah otomatis, dan tampil sama di proyektor dan layar panggung.
+  (Impor foto/video kini `Ctrl+Shift+M`.)
 - **Editor slide bebas** (tombol **⊞** di sudut slide, atau **Editor bebas…** di editor slide, sampul, dan penutup):
   tambahkan kotak teks, gambar/GIF/video, kotak, lingkaran, dan garis, lalu seret, ubah ukuran, putar, dan atur
   huruf, warna, tepi, sudut, serta keburaman. Teks tema bisa disembunyikan atau dijadikan kotak teks yang bisa digeser.

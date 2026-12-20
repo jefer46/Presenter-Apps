@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { autoCoverText, DEFAULT_CLOSING_TEXT } from "../lib/themes";
 import { closingText, coverText, formatDate } from "../lib/service";
 import type { BackgroundScope } from "../lib/slideBackground";
 import type { LiveMedia, Media, Service, SlideBackground, SlideStyle } from "../lib/types";
 import { SlideBackgroundFields, previewLook } from "./SlideBackgroundFields";
+import { FormatToolbar, handleFormatKey } from "./FormatToolbar";
 import { Modal } from "./Modal";
 import { SlideRenderer } from "./SlideRenderer";
 import { SlideStyleFields } from "./SlideStyleFields";
@@ -37,6 +38,7 @@ export function CoverEditor({ service, which, theme, background, scale, media, o
   const isCover = which === "cover";
   const automatic = isCover ? autoCoverText(service.title) : DEFAULT_CLOSING_TEXT;
   const [text, setText] = useState(isCover ? coverText(service) : closingText(service));
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const [style, setStyle] = useState<SlideStyle | null>(isCover ? service.coverStyle : service.closingStyle);
   const isAuto = text.trim() === automatic.trim();
   const initialBg = (isCover ? service.coverBackground : service.closingBackground) ?? null;
@@ -80,10 +82,20 @@ export function CoverEditor({ service, which, theme, background, scale, media, o
     >
       <div className="cover-editor__grid">
         <div>
-          <label className="field">
-            {t("Teks")}
-            <textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} autoFocus />
-          </label>
+          <div className="field">
+            <span>{t("Teks")}</span>
+            <FormatToolbar target={textRef} onChange={setText} />
+            <textarea
+              ref={textRef}
+              aria-label={t("Teks")}
+              rows={7}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => handleFormatKey(e, setText)}
+              spellCheck={false}
+              autoFocus
+            />
+          </div>
           <small className="hint">
             <code># {t("teks")}</code> = {t("baris besar (judul)")}.{" "}
             {isCover ? t("Teks otomatis memakai nama ibadah.") : t("Kosongkan untuk teks penutup bawaan.")}

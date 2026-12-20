@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getLyricLines } from "../lib/deck";
 import { buildSlides, unknownSequenceKeys } from "../lib/lyrics";
 import { parseReferenceInput } from "../lib/reference";
@@ -6,6 +6,7 @@ import type { Media, ServiceItem, ServiceItemInput, ServiceItemKind } from "../l
 import { BackgroundPicker } from "./BackgroundPicker";
 import { SlideStyleFields } from "./SlideStyleFields";
 import { ArrangementEditor } from "./ArrangementEditor";
+import { FormatToolbar, handleFormatKey } from "./FormatToolbar";
 import { t } from "../lib/i18n";
 
 interface Props {
@@ -31,6 +32,8 @@ export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
     backgroundId: existing?.backgroundId ?? null,
     style: existing?.style ?? null,
   });
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const setBody = (body: string) => setForm((f) => ({ ...f, body }));
   const set = (field: keyof ServiceItemInput) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [field]: e.target.value }));
 
@@ -106,9 +109,10 @@ export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
                   {unknown.length > 0 && <small className="warn">{t("Tidak ada di lirik: {keys}", { keys: unknown.join(", ") })}</small>}
                 </div>
               )}
-              <label className="field field--full">
-                {form.kind === "song" ? t("Lirik untuk ibadah ini") : t("Isi slide")}
-                <textarea value={form.body} onChange={set("body")} rows={16} spellCheck={false} />
+              <div className="field field--full">
+                <span>{form.kind === "song" ? t("Lirik untuk ibadah ini") : t("Isi slide")}</span>
+                <FormatToolbar target={bodyRef} onChange={setBody} />
+                <textarea ref={bodyRef} aria-label={form.kind === "song" ? t("Lirik untuk ibadah ini") : t("Isi slide")} value={form.body} onChange={set("body")} onKeyDown={(e) => handleFormatKey(e, setBody)} rows={16} spellCheck={false} />
                 <small>
                   {form.kind === "song" ? (
                     linkedSong ? (
@@ -124,7 +128,7 @@ export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
                   )}
                   {t("Jumlah slide:")} <strong>{slideCount}</strong>
                 </small>
-              </label>
+              </div>
             </>
           )}
           <div className="field field--full">

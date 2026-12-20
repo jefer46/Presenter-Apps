@@ -1,6 +1,8 @@
 import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { LiveMedia, LiveMode, SlideLayer, SlideLayout, SlideStyle } from "../lib/types";
 import { SlideElements } from "./SlideElements";
+import { RichText } from "./RichText";
+import { stripInline } from "../lib/richText";
 import { defaultSlideFont, fontByName, slideWidth } from "../lib/display";
 import { parseCoverText, textWidthFactor, themeById } from "../lib/themes";
 import { customLook } from "../lib/customThemes";
@@ -83,7 +85,7 @@ function ContentText({
           className={line.heading ? "slide__heading" : line.people ? "slide__line slide__line--people" : "slide__line"}
         >
           {line.role && <span className={`slide__role slide__role--${line.roleKind}`}>{line.role}</span>}
-          {line.text}
+          <RichText text={line.text} />
         </div>
       ))}
     </div>
@@ -92,21 +94,21 @@ function ContentText({
 
 function CoverText({ text, charWidth, width, scale, animate }: TextProps & { width: number }) {
   const { kicker, title, subtitle } = parseCoverText(text);
-  const size = fitTitle(title, charWidth, (width / 100) * slideWidth(), kicker.length + subtitle.length, 15 * scale);
+  const size = fitTitle(stripInline(title), charWidth, (width / 100) * slideWidth(), kicker.length + subtitle.length, 15 * scale);
   const subtitleSize = Math.min(4.6, 16 / Math.max(subtitle.length, 1));
   return (
     <div className={animate ? "slide__cover slide__fade" : "slide__cover"}>
       {kicker.map((k, i) => (
         <div key={i} className="slide__kicker">
-          {k}
+          <RichText text={k} />
         </div>
       ))}
       <div className="slide__title" style={{ fontSize: `${size.toFixed(2)}cqh` }}>
-        {title}
+        <RichText text={title} />
       </div>
       {subtitle.map((s, i) => (
         <div key={i} className="slide__subtitle" style={{ fontSize: `${subtitleSize.toFixed(2)}cqh` }}>
-          {s}
+          <RichText text={s} />
         </div>
       ))}
     </div>

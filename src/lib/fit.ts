@@ -7,6 +7,7 @@ import type { Deck } from "./deck";
 import type { Slide } from "./lyrics";
 import { splitRole, type RoleKind } from "./roles";
 import { splitLongText } from "./text";
+import { splitInline, stripInline } from "./richText";
 import { textWidthFactor, themeById } from "./themes";
 import { customLook } from "./customThemes";
 
@@ -31,7 +32,7 @@ function textHeight(lines: Line[], size: number, charWidth: number): number {
   let height = 0;
   for (const line of lines) {
     const scale = line.heading ? 1.2 : 1;
-    const length = line.text.length + (line.role ? 4 : 0);
+    const length = stripInline(line.text).length + (line.role ? 4 : 0);
     height += Math.max(1, Math.ceil((length * scale) / charsPerRow)) * 1.25 * size * scale;
   }
   return height;
@@ -114,8 +115,10 @@ function splitLine(line: string, opts: FitOptions): string[] {
   const role = splitRole(line);
   const prefix = line.startsWith("# ") ? "# " : role ? line.slice(0, line.length - role.text.length) : "";
   const body = line.slice(prefix.length);
+  const plainLength = stripInline(body).length;
   for (let n = 2; n <= MAX_PARTS; n++) {
-    const pieces = splitLongText(body, Math.ceil((body.length / n) * 1.15));
+    // Dipecah pada teks polos; format yang terpotong dibuka lagi di bagian berikutnya.
+    const pieces = splitInline(body, (plain) => splitLongText(plain, Math.ceil((plainLength / n) * 1.15)));
     if (pieces.length < 2) return [line];
     const parts = pieces.map((p) => prefix + p);
     if (parts.every((p) => fits(p, opts))) return parts;

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { RichText } from "../components/RichText";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useNow } from "../components/LiveView";
 import { formatRemaining } from "../lib/time";
@@ -21,15 +22,17 @@ function StageText({ text, className }: { text: string; className: string }) {
   return (
     <div className={className}>
       {text.split("\n").map((line, i) => {
-        if (line.startsWith("# ")) return <div key={i} className="stage__heading">{line.slice(2)}</div>;
+        if (line.startsWith("# ")) return <div key={i} className="stage__heading"><RichText text={line.slice(2)} /></div>;
         const r = splitRole(line);
         return r ? (
           <div key={i}>
             <span className={`stage__role slide__role--${r.kind}`}>{r.role}</span>
-            {r.text}
+            <RichText text={r.text} />
           </div>
         ) : (
-          <div key={i}>{line}</div>
+          <div key={i}>
+            <RichText text={line} />
+          </div>
         );
       })}
     </div>

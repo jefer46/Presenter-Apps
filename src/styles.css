@@ -4126,3 +4126,111 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
     overflow: auto;
   }
 }
+
+/* ---------- Format teks (tebal, miring, garis bawah, coret, stabilo, warna) ---------- */
+.rt {
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.14em;
+}
+.rt--mark {
+  background: var(--slide-mark, rgb(250 204 21 / 0.5));
+  border-radius: 0.12em;
+  padding: 0 0.1em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.slide[data-tone="light"] .rt--mark {
+  background: var(--slide-mark, rgb(250 204 21 / 0.65));
+}
+.format-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 4px;
+}
+.format-toolbar button {
+  min-width: 32px;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 14px;
+  line-height: 1;
+}
+.format-toolbar__b {
+  font-weight: 800;
+}
+.format-toolbar__i {
+  font-style: italic;
+  font-family: Georgia, serif;
+}
+.format-toolbar__u {
+  text-decoration: underline;
+}
+.format-toolbar__s {
+  text-decoration: line-through;
+}
+.format-toolbar__mark {
+  background: linear-gradient(transparent 20%, rgb(250 204 21 / 0.75) 20%, rgb(250 204 21 / 0.75) 85%, transparent 85%) !important;
+}
+.format-toolbar__color {
+  position: relative;
+  display: inline-flex;
+}
+.format-toolbar__color > button:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.format-toolbar__more {
+  min-width: 22px !important;
+  padding: 0 4px !important;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: 0;
+  font-size: 11px !important;
+}
+.format-toolbar__a {
+  font-weight: 700;
+  border-bottom: 4px solid;
+  padding: 0 2px;
+}
+.format-toolbar__palette {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(6, 26px);
+  gap: 6px;
+  padding: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.25);
+}
+.format-toolbar .format-toolbar__swatch {
+  min-width: 0;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 0.25);
+}
+.format-toolbar__custom {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.format-toolbar__custom input[type="color"] {
+  width: 40px;
+  height: 28px;
+  padding: 0;
+}
+.format-toolbar .format-toolbar__nocolor {
+  grid-column: 1 / -1;
+}
+.format-toolbar__hint {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--muted, #6b7280);
+}

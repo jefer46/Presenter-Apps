@@ -92,7 +92,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>>
         .item(&item("songs.online", "Cari Lirik di Internet…", Some("CmdOrCtrl+Shift+F"))?)
         .item(&item("import.songbook", "Import Lagu (PDF / Word)…", None)?)
         .item(&item("import.bible", "Impor Alkitab (EasyWorship .ewb)…", None)?)
-        .item(&item("import.media", "Impor Foto / Video…", Some("CmdOrCtrl+I"))?)
+        .item(&item("import.media", "Impor Foto / Video…", Some("CmdOrCtrl+Shift+M"))?)
         .separator()
         .item(&item("data.backup", "Cadangkan Data…", None)?)
         .item(&item("data.restore", "Pulihkan Data dari Cadangan…", None)?)

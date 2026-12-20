@@ -25,12 +25,13 @@ const SHORTCUTS: [string, string][] = [
   ["Ctrl+O", "Import tata ibadah (Word / PowerPoint)"],
   ["Ctrl+T", "Tab baru"],
   ["Ctrl+Shift+F", "Cari lirik di internet"],
-  ["Ctrl+I", "Impor foto/video"],
+  ["Ctrl+Shift+M", "Impor foto/video"],
   ["Ctrl+T", "Tema, latar, sampul & penutup"],
   ["Ctrl+Shift+T", "Transisi tayangan"],
   ["Ctrl+1 … Ctrl+4", "Tab Ibadah / Lagu / Alkitab / Media"],
   ["Ctrl+,", "Pengaturan"],
   ["Ctrl+S", "Simpan (di editor)"],
+  ["Ctrl+B  Ctrl+I  Ctrl+U", "Tebal / miring / garis bawah teks yang dipilih (di kolom teks slide, lagu, liturgi)"],
   ["F1", "Pintasan keyboard"],
 ];
 

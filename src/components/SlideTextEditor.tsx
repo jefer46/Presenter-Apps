@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Slide } from "../lib/lyrics";
 import type { BackgroundScope } from "../lib/slideBackground";
 import type { LiveMedia, Media, SlideBackground, SlideStyle } from "../lib/types";
+import { FormatToolbar, handleFormatKey } from "./FormatToolbar";
 import { Modal } from "./Modal";
 import { SlideRenderer } from "./SlideRenderer";
 import { SlideBackgroundFields, previewLook } from "./SlideBackgroundFields";
@@ -45,6 +46,7 @@ export interface SlideEdit {
 export function SlideTextEditor(props: Props) {
   const { slide } = props;
   const [text, setText] = useState(slide.text);
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const [bg, setBg] = useState<SlideBackground | null>(props.slideBackground);
   const [scope, setScope] = useState<BackgroundScope>("slide");
   const bgChanged = JSON.stringify(bg) !== JSON.stringify(props.slideBackground) || scope !== "slide";
@@ -98,19 +100,24 @@ export function SlideTextEditor(props: Props) {
               <small>{t("Ikut berubah di semua slide yang berjudul sama.")}</small>
             </label>
           )}
-          <label className="field">
-            {t("Teks slide")}
+          {/* Bukan <label>: klik di toolbar tidak boleh diteruskan ke tombol pertamanya. */}
+          <div className="field">
+            <span>{t("Teks slide")}</span>
+            <FormatToolbar target={textRef} onChange={setText} />
             <textarea
+              ref={textRef}
+              aria-label={t("Teks slide")}
               rows={10}
               value={text}
               onChange={(e) => setText(e.target.value)}
               spellCheck={false}
               autoFocus
               onKeyDown={(e) => {
+                if (handleFormatKey(e, setText)) return;
                 if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && changed) save();
               }}
             />
-          </label>
+          </div>
           <small className="hint">
             {t("Baris kosong = slide baru. Kosongkan semua teks untuk menghapus slide.")}
             {props.isSong && <> {t("Perubahan hanya untuk ibadah ini; lagu di pustaka tidak berubah.")}</>}
