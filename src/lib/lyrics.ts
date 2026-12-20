@@ -76,9 +76,15 @@ export function parseSections(lyrics: string, maxLines = 0): Section[] {
       current = { key: "", label: "", slides: [] };
       sections.push(current);
     }
-    const size = maxLines > 0 ? maxLines : buffer.length;
-    for (let i = 0; i < buffer.length; i += size) {
-      current.slides.push(buffer.slice(i, i + size).join("\n"));
+    // Dibagi merata: 5 baris dengan batas 4 menjadi 3 + 2, bukan 4 + 1.
+    const parts = maxLines > 0 ? Math.ceil(buffer.length / maxLines) : 1;
+    const base = Math.floor(buffer.length / parts);
+    const extra = buffer.length % parts;
+    let start = 0;
+    for (let i = 0; i < parts; i++) {
+      const size = base + (i < extra ? 1 : 0);
+      current.slides.push(buffer.slice(start, start + size).join("\n"));
+      start += size;
     }
     buffer = [];
   };

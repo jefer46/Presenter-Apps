@@ -1,0 +1,171 @@
+// Ukuran huruf slide isi dan pemecahan slide berdasarkan ukuran huruf minimum.
+// Dipakai bersama oleh SlideRenderer (menghitung ukuran) dan pembentuk deck
+// (memecah slide yang akan tampil terlalu kecil), agar keduanya selalu sepakat.
+
+import { defaultSlideFont, fontByName, minFontCqh, slideWidth } from "./display";
+import type { Deck } from "./deck";
+import type { Slide } from "./lyrics";
+import { splitRole, type RoleKind } from "./roles";
+import { splitLongText } from "./text";
+import { themeById } from "./themes";
+
+export interface Line {
+  text: string;
+  role?: string;
+  roleKind?: RoleKind;
+  people?: boolean;
+  heading?: boolean;
+}
+
+export function parseLine(raw: string): Line {
+  if (raw.startsWith("# ")) return { text: raw.slice(2), heading: true };
+  const r = splitRole(raw);
+  if (r) return { text: r.text, role: r.role, roleKind: r.kind, people: r.kind !== "leader" };
+  return { text: raw };
+}
+
+/** Tinggi teks (cqh) bila semua baris ditulis dengan ukuran `size`, termasuk baris yang membungkus. */
+function textHeight(lines: Line[], size: number, charWidth: number): number {
+  const charsPerRow = (0.88 * slideWidth()) / (charWidth * size);
+  let height = 0;
+  for (const line of lines) {
+    const scale = line.heading ? 1.2 : 1;
+    const length = line.text.length + (line.role ? 4 : 0);
+    height += Math.max(1, Math.ceil((length * scale) / charsPerRow)) * 1.25 * size * scale;
+  }
+  return height;
+}
+
+/**
+ * Ukuran huruf terbesar (cqh) agar semua baris muat di area isi (88% lebar
+ * slide, setinggi `availableHeight`).
+ */
+export function fitSize(lines: Line[], availableHeight: number, charWidth: number, maxSize: number): number {
+  for (let size = maxSize; size > 2; size -= 0.25) {
+    if (textHeight(lines, size, charWidth) <= availableHeight) return size;
+  }
+  return 2;
+}
+
+/** Tinggi area isi: keterangan (ayat) dan judul lagu mengambil sebagian slide. */
+export function contentHeight(caption: boolean, song: boolean): number {
+  return (caption ? 68 : 78) - (song ? 14 : 0);
+}
+
+/** Ukuran maksimum teks isi sebelum diperkecil (cqh). */
+export const CONTENT_MAX_SIZE = 9;
+
+export interface FitOptions {
+  charWidth: number;
+  /** Pengali ukuran maksimum (pengaturan × gaya butir). */
+  scale: number;
+  availableHeight: number;
+  /** Ukuran minimum (cqh); 0 = tidak pernah dipecah. */
+  minSize: number;
+}
+
+const MAX_PARTS = 8;
+
+function fits(text: string, opts: FitOptions): boolean {
+  const lines = text.split("\n").map(parseLine);
+  return fitSize(lines, opts.availableHeight, opts.charWidth, CONTENT_MAX_SIZE * opts.scale) >= opts.minSize;
+}
+
+/** Membagi baris menjadi `n` kelompok berurutan dengan tinggi serata mungkin. */
+function groupLines(raw: string[], heights: number[], headings: boolean[], n: number): string[] {
+  const total = heights.reduce((a, b) => a + b, 0);
+  const groups: string[] = [];
+  let start = 0;
+  let acc = 0;
+  for (let g = 1; g < n; g++) {
+    const target = (total * g) / n;
+    let end = start + 1;
+    acc += heights[start];
+    // Tambah baris selama makin dekat ke target, sisakan cukup baris untuk kelompok berikutnya.
+    while (end < raw.length - (n - g) && Math.abs(acc + heights[end] - target) < Math.abs(acc - target)) {
+      acc += heights[end];
+      end++;
+    }
+    // Judul bagian tidak dibiarkan sendirian di akhir slide.
+    if (headings[end - 1] && end < raw.length - (n - g)) {
+      acc += heights[end];
+      end++;
+    }
+    groups.push(raw.slice(start, end).join("\n"));
+    start = end;
+  }
+  groups.push(raw.slice(start).join("\n"));
+  return groups;
+}
+
+/** Memecah satu baris panjang di batas kalimat/klausa; penanda P:/J: atau # ikut di tiap bagian. */
+function splitLine(line: string, opts: FitOptions): string[] {
+  const role = splitRole(line);
+  const prefix = line.startsWith("# ") ? "# " : role ? line.slice(0, line.length - role.text.length) : "";
+  const body = line.slice(prefix.length);
+  for (let n = 2; n <= MAX_PARTS; n++) {
+    const pieces = splitLongText(body, Math.ceil((body.length / n) * 1.15));
+    if (pieces.length < 2) return [line];
+    const parts = pieces.map((p) => prefix + p);
+    if (parts.every((p) => fits(p, opts))) return parts;
+    if (n === MAX_PARTS) return parts;
+  }
+  return [line];
+}
+
+/**
+ * Memecah teks satu slide menjadi beberapa slide bila ukuran hurufnya akan
+ * di bawah batas minimum. Dicari jumlah slide terkecil yang semuanya terbaca,
+ * dengan isi serata mungkin; satu baris yang terlalu panjang dipecah di batas
+ * kalimat/klausa (penanda P:/J: ikut).
+ */
+export function splitToFit(text: string, opts: FitOptions): string[] {
+  if (!opts.minSize || fits(text, opts)) return [text];
+  const raw = text.split("\n");
+  if (raw.length === 1) return splitLine(raw[0], opts);
+
+  const lines = raw.map(parseLine);
+  const heights = lines.map((l) => textHeight([l], opts.minSize, opts.charWidth));
+  const headings = lines.map((l) => !!l.heading);
+  let groups = raw;
+  for (let n = 2; n <= Math.min(raw.length, MAX_PARTS); n++) {
+    const candidate = groupLines(raw, heights, headings, n);
+    groups = candidate;
+    if (candidate.every((g) => fits(g, opts))) break;
+  }
+  // Kelompok yang masih terlalu panjang (satu baris sangat panjang) dipecah lagi.
+  return groups.flatMap((g) => (fits(g, opts) ? [g] : g.includes("\n") ? splitToFit(g, opts) : splitLine(g, opts)));
+}
+
+/**
+ * Menerapkan ukuran huruf minimum ke deck: slide isi yang akan tampil lebih
+ * kecil dari batas pengaturan dipecah ke slide berikutnya.
+ */
+export function fitDeck(deck: Deck, themeId: string | null | undefined, textScale: number): Deck {
+  const minSize = minFontCqh();
+  if (!minSize) return deck;
+  const theme = themeById(themeId);
+  const font = fontByName(deck.style?.font) ?? fontByName(defaultSlideFont());
+  const charWidth = font?.charWidth ?? theme.charWidth;
+  const scale = textScale * Math.min(1.6, Math.max(0.6, deck.style?.size ?? 1));
+  let changed = false;
+  const slides: Slide[] = [];
+  for (const slide of deck.slides) {
+    if ((slide.layout && slide.layout !== "content") || !slide.text.trim()) {
+      slides.push({ ...slide, index: slides.length });
+      continue;
+    }
+    const parts = splitToFit(slide.text, {
+      charWidth,
+      scale,
+      availableHeight: contentHeight(!!slide.caption, !!slide.songTitle),
+      minSize,
+    });
+    if (parts.length > 1) changed = true;
+    parts.forEach((text, i) => {
+      const label = parts.length > 1 ? `${slide.label} · ${i + 1}/${parts.length}` : slide.label;
+      slides.push({ ...slide, index: slides.length, text, label });
+    });
+  }
+  return changed ? { ...deck, slides } : deck;
+}

@@ -67,6 +67,7 @@ import { ThemePicker, type ThemeChoice } from "../components/ThemePicker";
 import { CoverEditor, type CoverEdit } from "../components/CoverEditor";
 import { SlideTextEditor } from "../components/SlideTextEditor";
 import { slidesToBody, type Slide } from "../lib/lyrics";
+import { fitDeck } from "../lib/fit";
 import { WordImportDialog } from "../components/WordImportDialog";
 import { WorkTabs } from "../components/WorkTabs";
 import { LyricsSearchDialog } from "../components/LyricsSearchDialog";
@@ -139,6 +140,8 @@ function itemIdOf(key: string | null): number | null {
 function buildServiceDecks(
   service: Service | null,
   bibleItems: Map<number, Deck>, media: Map<number, Media>,
+  fallbackTheme: string,
+  textScale: number,
 ): Deck[] {
   if (!service) return [];
   const background = (id: number | null) => {
@@ -146,12 +149,20 @@ function buildServiceDecks(
     return m && !m.missing ? toLiveMedia(m) : null;
   };
   const serviceBackground = background(service.backgroundId);
+  // Slide yang akan tampil di bawah ukuran huruf minimum dipecah (Pengaturan).
+  const theme = service.theme ?? fallbackTheme;
   return [
     { ...coverDeck(service), background: serviceBackground },
-    ...service.items.map((item) => ({
-      ...serviceItemDeck(item, bibleItems.get(item.id)),
-      background: item.backgroundId != null ? background(item.backgroundId) ?? serviceBackground : serviceBackground,
-    })),
+    ...service.items.map((item) =>
+      fitDeck(
+        {
+          ...serviceItemDeck(item, bibleItems.get(item.id)),
+          background: item.backgroundId != null ? background(item.backgroundId) ?? serviceBackground : serviceBackground,
+        },
+        theme,
+        textScale,
+      ),
+    ),
     { ...closingDeck(service), background: serviceBackground },
   ];
 }
@@ -410,18 +421,44 @@ export function OperatorApp() {
   }, [report]);
 
   const serviceDecks = useMemo(
-    () => buildServiceDecks(service, bibleItems, mediaById),
+    () => buildServiceDecks(service, bibleItems, mediaById, defaultTheme, settings.textScale),
     // settings.lyricLines: deck dibangun ulang bila batas baris berubah.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [service, bibleItems, mediaById, settings.lyricLines, settings.songTitle, settings.uiLanguage],
+    [
+      service,
+      bibleItems,
+      mediaById,
+      defaultTheme,
+      settings.textScale,
+      settings.lyricLines,
+      settings.songTitle,
+      settings.uiLanguage,
+      settings.minFontSize,
+      settings.aspectRatio,
+      settings.slideFont,
+    ],
   );
 
   const preview: Deck | null = useMemo(() => {
-    if (previewKind === "bible") return bibleDeck;
-    if (previewKind === "songs") return selected ? songDeck(selected) : null;
+    const fit = (deck: Deck) => fitDeck(deck, defaultTheme, settings.textScale);
+    if (previewKind === "bible") return bibleDeck && fit(bibleDeck);
+    if (previewKind === "songs") return selected ? fit(songDeck(selected)) : null;
     if (previewKind === "media") return null;
     return serviceDecks.find((d) => d.key === selectedKey) ?? null;
-  }, [previewKind, bibleDeck, selected, serviceDecks, selectedKey, settings.uiLanguage]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    previewKind,
+    bibleDeck,
+    selected,
+    serviceDecks,
+    selectedKey,
+    defaultTheme,
+    settings.textScale,
+    settings.uiLanguage,
+    settings.minFontSize,
+    settings.aspectRatio,
+    settings.slideFont,
+  ]);
   const previewTheme = previewKind === "service" ? serviceTheme : defaultTheme;
 
   // Bila isi deck yang sedang live berubah (lagu/butir diedit), perbarui slidenya
@@ -1248,7 +1285,7 @@ export function OperatorApp() {
         : { ...input, closingText: edit.text, closingStyle: edit.style },
       t(which === "cover" ? "Ubah halaman sampul" : "Ubah halaman penutup"),
     );
-    if (saved && liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById), serviceTheme);
+    if (saved && liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById, defaultTheme, settings.textScale), serviceTheme);
   };
 
   const applyTheme = async (choice: ThemeChoice) => {
@@ -1271,7 +1308,7 @@ export function OperatorApp() {
     );
     if (saved) {
       // Slide yang sedang tampil langsung memakai tema baru (kecuali layar sedang hitam/kosong).
-      if (liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById), choice.themeId);
+      if (liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById, defaultTheme, settings.textScale), choice.themeId);
     }
   };
 
@@ -1285,7 +1322,7 @@ export function OperatorApp() {
           ? t("Latar ibadah kembali ke latar tema.")
           : t("Latar ibadah diganti: {name}.", { name: mediaById.get(id)?.name ?? "" }),
       );
-      if (liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById));
+      if (liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById, defaultTheme, settings.textScale));
     }
   };
 
@@ -1297,7 +1334,7 @@ export function OperatorApp() {
     );
     if (saved) {
       setNotice(t("Latar butir diganti: {name}.", { name: id === null ? t("ikuti ibadah") : (mediaById.get(id)?.name ?? "") }));
-      if (liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById));
+      if (liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById, defaultTheme, settings.textScale));
     }
   };
 

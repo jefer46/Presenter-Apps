@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { LiveMedia, LiveMode, SlideLayout, SlideStyle } from "../lib/types";
 import { defaultSlideFont, fontByName, slideWidth } from "../lib/display";
 import { parseCoverText, themeById } from "../lib/themes";
-import { splitRole, type RoleKind } from "../lib/roles";
+import { CONTENT_MAX_SIZE, contentHeight, fitSize, parseLine } from "../lib/fit";
 
 interface Props {
   text?: string;
@@ -37,43 +37,6 @@ interface Props {
   children?: ReactNode;
 }
 
-/** Penanda pembicara di liturgi berbalas: "P: …", "J: …", "P+J: …". */
-
-
-interface Line {
-  text: string;
-  role?: string;
-  roleKind?: RoleKind;
-  people?: boolean;
-  heading?: boolean;
-}
-
-function parseLine(raw: string): Line {
-  if (raw.startsWith("# ")) return { text: raw.slice(2), heading: true };
-  const r = splitRole(raw);
-  if (r) return { text: r.text, role: r.role, roleKind: r.kind, people: r.kind !== "leader" };
-  return { text: raw };
-}
-
-/**
- * Mencari ukuran huruf terbesar (dalam cqh) agar semua baris, termasuk yang
- * membungkus, muat di area isi (88% lebar slide).
- */
-function fitSize(lines: Line[], availableHeight: number, charWidth: number, maxSize: number): number {
-  const usableWidth = 0.88 * slideWidth();
-  for (let size = maxSize; size > 2; size -= 0.25) {
-    const charsPerRow = usableWidth / (charWidth * size);
-    let height = 0;
-    for (const line of lines) {
-      const scale = line.heading ? 1.2 : 1;
-      const length = line.text.length + (line.role ? 4 : 0);
-      height += Math.max(1, Math.ceil((length * scale) / charsPerRow)) * 1.25 * size * scale;
-    }
-    if (height <= availableHeight) return size;
-  }
-  return 2;
-}
-
 /**
  * Ukuran judul sampul: sebesar mungkin, maksimal 3 baris. Tinggi yang
  * tersedia dikurangi baris label dan subjudul agar tidak menabrak tanggal.
@@ -104,7 +67,7 @@ function ContentText({
 }: TextProps & { caption?: string | null; song?: boolean }) {
   const lines = text.split("\n").map(parseLine);
   // Judul lagu di atas memakai ±14cqh tinggi slide.
-  const size = fitSize(lines, (caption ? 68 : 78) - (song ? 14 : 0), charWidth, 9 * scale);
+  const size = fitSize(lines, contentHeight(!!caption, !!song), charWidth, CONTENT_MAX_SIZE * scale);
   return (
     <div className={animate ? "slide__text slide__fade" : "slide__text"} style={{ fontSize: `${size.toFixed(2)}cqh` }}>
       {lines.map((line, i) => (
