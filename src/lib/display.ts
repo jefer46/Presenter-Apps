@@ -45,7 +45,7 @@ const current = {
   clock24: true,
   logoCorner: "top-right" as Corner,
   clockCorner: "top-left" as Corner,
-  logoScreen: { background: "theme", size: "large", showName: false, caption: "" } as LogoScreen,
+  logoScreen: { background: "theme", size: "large", showName: false, caption: "", text: "", style: null, color: "#0b1a33" } as LogoScreen,
 };
 
 export interface LogoScreen {
@@ -53,6 +53,11 @@ export interface LogoScreen {
   size: LogoSize;
   showName: boolean;
   caption: string;
+  /** Teks bebas; "" = nama gereja + teks tambahan. */
+  text: string;
+  style: import("./types").SlideStyle | null;
+  /** Warna latar bila `background` = "color". */
+  color: string;
 }
 
 /** Tampilan layar logo (tombol L) dari pengaturan. */
@@ -119,6 +124,9 @@ export function applyDisplay(settings: Settings): void {
     size: settings.logoSize,
     showName: settings.logoShowName,
     caption: settings.logoCaption.trim(),
+    text: settings.logoText.trim(),
+    style: settings.logoStyle,
+    color: settings.logoBackgroundColor,
   };
   if (typeof document === "undefined") return;
   const root = document.documentElement;

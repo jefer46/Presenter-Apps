@@ -39,6 +39,10 @@ pub const KEYS: &[&str] = &[
     "logo_size",      // ukuran gambar di layar logo: small, medium, large (bawaan), full
     "logo_name",      // on: nama gereja ditampilkan di bawah gambar logo
     "logo_caption",   // teks tambahan di layar logo, mis. "Selamat Beribadah"
+    "logo_text",      // teks bebas layar logo (baris "# " = besar); kosong = nama gereja + teks tambahan
+    "logo_style",     // JSON huruf/ukuran/warna teks layar logo
+    "logo_bg_color",  // warna latar layar logo "#rrggbb" (bila logo_bg = color)
+    "prop_logo_media", // id gambar logo pojok; kosong = sama dengan gambar logo
     "message_size",   // pesan di layar: small, medium (bawaan), large
     "message_speed",  // kecepatan pesan berjalan: slow, normal (bawaan), fast
     "message_position", // posisi pesan: bottom (bawaan) atau top

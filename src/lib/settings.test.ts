@@ -32,4 +32,23 @@ describe("parseSettings", () => {
     expect(s.logoMediaId).toBeNull();
     expect(s.textScale).toBe(1);
   });
+
+  it("parses the logo screen and corner logo settings", () => {
+    const s = parseSettings({
+      logo_bg: "color",
+      logo_bg_color: "#AABBCC",
+      logo_text: "# Selamat Datang",
+      logo_style: JSON.stringify({ font: "Lora", size: 9, color: "#FFFFFF", junk: 1 }),
+      prop_logo_media: "4",
+    });
+    expect(s.logoBackground).toBe("color");
+    expect(s.logoBackgroundColor).toBe("#aabbcc");
+    expect(s.logoText).toBe("# Selamat Datang");
+    expect(s.logoStyle).toEqual({ font: "Lora", size: 1.6, color: "#ffffff" });
+    expect(s.propLogoId).toBe(4);
+    const bad = parseSettings({ logo_bg_color: "red", logo_style: "{oops", prop_logo_media: "-1" });
+    expect(bad.logoBackgroundColor).toBe(DEFAULT_SETTINGS.logoBackgroundColor);
+    expect(bad.logoStyle).toBeNull();
+    expect(bad.propLogoId).toBeNull();
+  });
 });

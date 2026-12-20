@@ -79,6 +79,7 @@ export function OutputApp() {
   applyDisplay(settings);
   const logo = useLogo(settings.logoMediaId);
   const logoBackground = useLogo(settings.logoBackground === "media" ? settings.logoBackgroundId : null);
+  const cornerLogo = useLogo(settings.propLogoId);
   const videoRef = useRef<HTMLVideoElement>(null);
   useForwardKeys(leaveFullscreen);
 
@@ -121,6 +122,7 @@ export function OutputApp() {
             state={leaving ? { ...state, message: null } : state}
             logo={logo}
             logoBackground={logoBackground}
+            cornerLogo={cornerLogo}
             churchName={settings.churchName}
             theme={settings.defaultTheme}
             playback

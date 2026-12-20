@@ -5,6 +5,7 @@ import { ASPECT_RATIOS, CORNERS, MESSAGE_STYLES, saveSetting, type Corner, type 
 import { SLIDE_FONTS } from "../lib/display";
 import type { Media, MonitorInfo } from "../lib/types";
 import { Modal } from "./Modal";
+import { pickAndImportMedia } from "../lib/mediaImport";
 import { RemoteSettings } from "./RemoteSettings";
 import { t } from "../lib/i18n";
 
@@ -14,6 +15,9 @@ interface Props {
   onError: (e: unknown) => void;
   onClose: () => void;
   onTransitions: () => void;
+  /** Membuka editor layar Logo (dialog pengaturan ditutup). */
+  onEditLogo: () => void;
+  onMediaAdded: (media: Media) => void;
 }
 
 const MESSAGE_STYLE_LABELS: Record<MessageStyle, string> = {
@@ -52,12 +56,11 @@ const UNIFORM_SIZES: { value: number; name: string }[] = [
   { value: 9, name: "Maksimal" },
 ];
 
-export function SettingsDialog({ settings, media, onError, onClose, onTransitions }: Props) {
+export function SettingsDialog({ settings, media, onError, onClose, onTransitions, onEditLogo, onMediaAdded }: Props) {
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const [status, setStatus] = useState<DisplayStatus | null>(null);
   const [churchName, setChurchName] = useState(settings.churchName);
   const uniform = settings.fontMode === "uniform";
-  const [logoCaption, setLogoCaption] = useState(settings.logoCaption);
 
   useEffect(() => {
     const load = () => {
@@ -80,7 +83,18 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
       .catch(onError);
 
   const images = media.filter((m) => m.kind === "image" && !m.missing);
-  const backgrounds = media.filter((m) => !m.missing);
+
+  /** Menyalin gambar dari komputer ke Media lalu memakainya sebagai logo. */
+  const upload = async (key: "logoMediaId" | "propLogoId") => {
+    try {
+      const added = await pickAndImportMedia("image");
+      if (!added) return;
+      onMediaAdded(added);
+      await save(key, added.id);
+    } catch (e) {
+      onError(e);
+    }
+  };
 
   return (
     <Modal title={t("Pengaturan")} onClose={onClose} className="settings">
@@ -403,7 +417,23 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
                 </option>
               ))}
             </select>
-            <small>{t("Memakai gambar logo di bawah; tanpa gambar, nama gereja.")}</small>
+          </label>
+          <label className="field">
+            {t("Gambar logo pojok")}
+            <select
+              value={settings.propLogoId ?? ""}
+              onChange={(e) => void save("propLogoId", e.target.value ? Number(e.target.value) : null)}
+            >
+              <option value="">{t("— Sama dengan gambar logo —")}</option>
+              {images.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="linklike" onClick={() => void upload("propLogoId")}>
+              {t("Unggah logo pojok dari komputer…")}
+            </button>
           </label>
           <label className="field">
             {t("Posisi jam")}
@@ -462,70 +492,23 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
                 </option>
               ))}
             </select>
-            <small>{t("Impor gambar logo di tab Media.")}</small>
+            <button type="button" className="linklike" onClick={() => void upload("logoMediaId")}>
+              {t("Unggah gambar logo dari komputer…")}
+            </button>
           </label>
         </div>
 
         <h4 className="settings__subhead">{t("Tampilan layar logo (tombol Logo / L)")}</h4>
         <div className="settings__logo">
           <div className="settings__logo-fields">
-            <div className="settings__grid">
-              <label className="field">
-                {t("Latar")}
-                <select
-                  value={settings.logoBackground}
-                  onChange={(e) => void save("logoBackground", e.target.value as Settings["logoBackground"])}
-                >
-                  <option value="theme">{t("Latar tema bawaan")}</option>
-                  <option value="black">{t("Hitam polos")}</option>
-                  <option value="media">{t("Foto / video dari Media")}</option>
-                </select>
-              </label>
-              <label className="field">
-                {t("Ukuran logo")}
-                <select value={settings.logoSize} onChange={(e) => void save("logoSize", e.target.value as Settings["logoSize"])}>
-                  <option value="small">{t("Kecil")}</option>
-                  <option value="medium">{t("Sedang")}</option>
-                  <option value="large">{t("Besar")}</option>
-                  <option value="full">{t("Penuh layar")}</option>
-                </select>
-              </label>
-            </div>
-            {settings.logoBackground === "media" && (
-              <label className="field">
-                {t("Foto / video latar")}
-                <select
-                  value={settings.logoBackgroundId ?? ""}
-                  onChange={(e) => void save("logoBackgroundId", e.target.value ? Number(e.target.value) : null)}
-                >
-                  <option value="">{t("— Pilih dari Media —")}</option>
-                  {backgrounds.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.kind === "video" ? `🎬 ${m.name}` : m.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <label className="checkbox">
-              <input
-                type="checkbox"
-                checked={settings.logoShowName}
-                disabled={settings.logoMediaId == null}
-                onChange={(e) => void save("logoShowName", e.target.checked)}
-              />
-              {t("Tampilkan nama gereja di bawah gambar logo")}
-            </label>
-            <label className="field">
-              {t("Teks tambahan")}
-              <input
-                value={logoCaption}
-                maxLength={120}
-                onChange={(e) => setLogoCaption(e.target.value)}
-                onBlur={() => logoCaption !== settings.logoCaption && void save("logoCaption", logoCaption.trim())}
-                placeholder={t("mis. Selamat Beribadah")}
-              />
-            </label>
+            <p className="muted">
+              {t("Atur teks, gambar logo, huruf, dan latar (tema, hitam, warna, foto/GIF/video) layar Logo dengan pratinjau langsung.")}
+            </p>
+            <p>
+              <button type="button" className="primary" onClick={onEditLogo}>
+                {t("Ubah layar logo…")}
+              </button>
+            </p>
           </div>
           <div className="settings__logo-preview" aria-label={t("Pratinjau layar logo")}>
             <LogoScreenView

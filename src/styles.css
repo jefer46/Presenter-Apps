@@ -3499,30 +3499,35 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   max-height: 100%;
   filter: none;
 }
+.logo-screen__texts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2cqh;
+}
+.logo-screen__gap {
+  height: 1.5cqh;
+}
 .logo-screen__name {
-  font-size: 6cqh;
+  font-size: calc(6cqh * var(--logo-text-scale, 1));
   font-weight: 700;
   line-height: 1.15;
   text-shadow: 0 0.4cqh 1.6cqh rgb(0 0 0 / 0.45);
 }
 .logo-screen--text .logo-screen__name {
-  font-size: 11cqh;
+  font-size: calc(11cqh * var(--logo-text-scale, 1));
 }
 .logo-screen__caption {
-  font-size: 4.2cqh;
+  font-size: calc(4.2cqh * var(--logo-text-scale, 1));
   opacity: 0.9;
   letter-spacing: 0.04em;
   text-shadow: 0 0.3cqh 1.2cqh rgb(0 0 0 / 0.45);
 }
-.logo-screen--full .logo-screen__name,
-.logo-screen--full .logo-screen__caption {
+.logo-screen--full .logo-screen__texts {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 5cqh;
-}
-.logo-screen--full .logo-screen__name + .logo-screen__caption {
-  bottom: 1.5cqh;
+  bottom: 3cqh;
 }
 .settings__subhead {
   margin: 14px 0 6px;
@@ -3621,4 +3626,15 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
 }
 .bg-fields__scope label {
   white-space: nowrap;
+}
+.logo-editor__preview {
+  display: grid;
+}
+.logo-editor__size {
+  max-width: 220px;
+}
+.screen-controls .mode-edit {
+  padding-inline: 8px;
+  margin-left: -4px;
+  font-size: 14px;
 }

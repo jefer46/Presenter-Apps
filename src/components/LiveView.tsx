@@ -3,7 +3,7 @@ import { SlideRenderer } from "./SlideRenderer";
 import { mediaUrl, toLiveMedia } from "../lib/media";
 import type { LiveState, Media } from "../lib/types";
 import { formatRemaining } from "../lib/time";
-import { formatClock, logoScreen, messageDuration, propCorners } from "../lib/display";
+import { formatClock, logoScreen, messageDuration, propCorners, type LogoScreen } from "../lib/display";
 import type { Corner } from "../lib/settings";
 
 interface Props {
@@ -12,6 +12,8 @@ interface Props {
   logo?: Media | null;
   /** Foto/video latar layar logo (pengaturan). */
   logoBackground?: Media | null;
+  /** Gambar logo pojok (props); tanpa nilai = `logo`. */
+  cornerLogo?: Media | null;
   churchName?: string;
   /** Tema untuk layar logo bila belum ada gambar logo. */
   theme: string;
@@ -39,7 +41,7 @@ export function useNow(active: boolean): number {
 
 
 /** Menampilkan status Live apa adanya: dipakai proyektor dan panel Live operator. */
-export function LiveView({ state, logo, logoBackground, churchName, theme, playback, still, animate, scale, videoRef }: Props) {
+export function LiveView({ state, logo, logoBackground, cornerLogo, churchName, theme, playback, still, animate, scale, videoRef }: Props) {
   const { mode, slide, message, countdown } = state;
   const now = useNow(mode === "countdown");
 
@@ -57,7 +59,7 @@ export function LiveView({ state, logo, logoBackground, churchName, theme, playb
   const props = state.props ?? { logo: false, clock: false };
   const propsLayer =
     mode !== "black" && (props.logo || props.clock) ? (
-      <PropsLayer logo={props.logo && mode !== "logo"} clock={props.clock} media={logo} churchName={churchName} />
+      <PropsLayer logo={props.logo && mode !== "logo"} clock={props.clock} media={cornerLogo ?? logo} churchName={churchName} />
     ) : null;
   const layers = (
     <>
@@ -119,14 +121,15 @@ function PropsLayer({ logo, clock, media, churchName }: { logo: boolean; clock: 
   const image = media && !media.missing ? toLiveMedia(media, { fit: "contain", dim: 0 }) : null;
   const src = image ? (image.kind === "video" ? image.poster : image.src) : null;
   const items: { corner: Corner; node: React.ReactNode; key: string }[] = [];
-  if (logo) {
+  // Tanpa gambar logo, nama gereja tampil sebagai teks (tidak ada apa-apa bila keduanya kosong).
+  if (logo && (src || churchName?.trim())) {
     items.push({
       corner: corners.logo,
       key: "logo",
       node: src ? (
         <img className="slide__prop slide__prop--logo" src={src} alt="" />
       ) : (
-        <span className="slide__prop slide__prop--name">{churchName || "RISEN"}</span>
+        <span className="slide__prop slide__prop--name">{churchName}</span>
       ),
     });
   }
@@ -147,10 +150,19 @@ function PropsLayer({ logo, clock, media, churchName }: { logo: boolean; clock: 
   );
 }
 
+/** Teks layar logo bawaan: nama gereja (atau "Selamat Datang") lalu teks tambahan. */
+export function defaultLogoText(cfg: LogoScreen, churchName: string | undefined, hasImage: boolean): string {
+  const name = churchName?.trim() || (hasImage ? "" : "Selamat Datang");
+  const lines: string[] = [];
+  if (name && (!hasImage || cfg.showName)) lines.push(`# ${name}`);
+  if (cfg.caption) lines.push(cfg.caption);
+  return lines.join("\n");
+}
+
 /**
- * Layar logo (tombol L) sesuai pengaturan: latar tema, hitam, atau foto/video;
- * gambar logo dengan ukuran pilihan; nama gereja dan teks tambahan di bawahnya.
- * Tanpa gambar logo, nama gereja tampil besar.
+ * Layar logo (tombol L) sesuai pengaturan: latar tema, hitam, warna, atau
+ * foto/video; gambar logo dengan ukuran pilihan; teks di bawahnya (baris
+ * "# " besar). Tanpa gambar logo, teks tampil lebih besar.
  */
 export function LogoScreenView({
   logo,
@@ -158,6 +170,7 @@ export function LogoScreenView({
   churchName,
   theme,
   common,
+  config,
   children,
 }: {
   logo?: Media | null;
@@ -165,19 +178,48 @@ export function LogoScreenView({
   churchName?: string;
   theme: string;
   common: Omit<React.ComponentProps<typeof SlideRenderer>, "mode" | "theme">;
+  /** Konfigurasi selain pengaturan tersimpan (pratinjau editor). */
+  config?: LogoScreen;
   children?: React.ReactNode;
 }) {
-  const cfg = logoScreen();
+  const cfg = config ?? logoScreen();
   const image = logo && !logo.missing ? logo : null;
   const media = cfg.background === "media" && background && !background.missing ? toLiveMedia(background) : null;
-  const name = churchName?.trim() || (image ? "" : "Selamat Datang");
-  const showName = !!name && (!image || cfg.showName);
+  const text = cfg.text || defaultLogoText(cfg, churchName, !!image);
+  const lines = text.split("\n").map((l) => l.trim());
+  const style = { ...(cfg.style ?? {}), background: cfg.background === "color" ? cfg.color : null };
+  const scale = cfg.style?.size ?? 1;
   return (
-    <SlideRenderer mode="logo" theme={theme} background={media} bare={cfg.background === "black"} {...common}>
-      <div className={`logo-screen logo-screen--${cfg.size}${image ? "" : " logo-screen--text"}`}>
+    <SlideRenderer
+      mode="logo"
+      theme={theme}
+      background={media}
+      bare={cfg.background === "black"}
+      {...common}
+      textStyle={style}
+    >
+      <div
+        className={`logo-screen logo-screen--${cfg.size}${image ? "" : " logo-screen--text"}`}
+        style={{ "--logo-text-scale": scale } as React.CSSProperties}
+      >
         {image && <img className="logo-screen__img" src={mediaUrl(image.path)} alt="" />}
-        {showName && <div className="logo-screen__name">{name}</div>}
-        {cfg.caption && <div className="logo-screen__caption">{cfg.caption}</div>}
+        {lines.some(Boolean) && (
+          <div className="logo-screen__texts">
+            {lines.map((line, i) =>
+              line.startsWith("#") ? (
+                <div key={i} className="logo-screen__name">
+                  {line.replace(/^#+\s*/, "")}
+                </div>
+              ) : line ? (
+                <div key={i} className="logo-screen__caption">
+                  {line}
+                </div>
+              ) : (
+                <div key={i} className="logo-screen__gap" />
+              ),
+            )}
+          </div>
+        )}
       </div>
       {children}
     </SlideRenderer>

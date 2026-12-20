@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { SongbookImportDialog } from "../components/SongbookImportDialog";
 import { RisenMark, Splash } from "../components/Brand";
@@ -67,6 +67,7 @@ import { SongLibrary } from "../components/SongLibrary";
 import { ThemePicker, type ThemeChoice } from "../components/ThemePicker";
 import { CoverEditor, type CoverEdit } from "../components/CoverEditor";
 import { SlideTextEditor, type SlideEdit } from "../components/SlideTextEditor";
+import { LogoScreenEditor } from "../components/LogoScreenEditor";
 import { slidesToBody, type Slide, type SlideLook } from "../lib/lyrics";
 import { applySlideBackground, currentBackground, shiftAfterDelete } from "../lib/slideBackground";
 import { renameSongTitle } from "../lib/service";
@@ -271,6 +272,7 @@ export function OperatorApp() {
   const songHandles = useRef(new HandleMap()).current;
   const logo = useLogo(settings.logoMediaId);
   const logoBackground = useLogo(settings.logoBackground === "media" ? settings.logoBackgroundId : null);
+  const cornerLogo = useLogo(settings.propLogoId);
   // Batas baris lirik dipakai saat membangun deck; perbarui sebelum render.
   if (getLyricLines() !== settings.lyricLines) setLyricLines(settings.lyricLines);
   setSongTitles(settings.songTitle);
@@ -288,6 +290,7 @@ export function OperatorApp() {
 
   // ---- Dialog dan permintaan dari menu
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [logoEditorOpen, setLogoEditorOpen] = useState(false);
   const [transitionsOpen, setTransitionsOpen] = useState(false);
   const [countdownOpen, setCountdownOpen] = useState(false);
   const [messageOpen, setMessageOpen] = useState(false);
@@ -638,6 +641,7 @@ export function OperatorApp() {
     transitionsOpen ||
     countdownOpen ||
     messageOpen ||
+    logoEditorOpen ||
     help !== null;
 
   /**
@@ -1792,16 +1796,28 @@ export function OperatorApp() {
               ["black", "Hitam", "B", "Layar hitam (B)"],
             ] as const
           ).map(([mode, label, key, title]) => (
-            <button
-              key={mode}
-              type="button"
-              className={live.mode === mode ? `mode mode--${mode} is-active` : `mode mode--${mode}`}
-              onClick={() => toggleMode(mode)}
-              title={t(title)}
-              aria-pressed={live.mode === mode}
-            >
-              <Icon name={mode} /> {t(label)} <kbd>{key}</kbd>
-            </button>
+            <Fragment key={mode}>
+              <button
+                type="button"
+                className={live.mode === mode ? `mode mode--${mode} is-active` : `mode mode--${mode}`}
+                onClick={() => toggleMode(mode)}
+                title={t(title)}
+                aria-pressed={live.mode === mode}
+              >
+                <Icon name={mode} /> {t(label)} <kbd>{key}</kbd>
+              </button>
+              {mode === "logo" && (
+                <button
+                  type="button"
+                  className="mode mode-edit"
+                  onClick={() => setLogoEditorOpen(true)}
+                  title={t("Ubah layar logo…")}
+                  aria-label={t("Ubah layar logo…")}
+                >
+                  ✎
+                </button>
+              )}
+            </Fragment>
           ))}
         </div>
       </header>
@@ -2067,6 +2083,7 @@ export function OperatorApp() {
             state={live}
             logo={logo}
             logoBackground={logoBackground}
+            cornerLogo={cornerLogo}
             churchName={settings.churchName}
             theme={defaultTheme}
             scale={settings.textScale}
@@ -2308,6 +2325,20 @@ export function OperatorApp() {
             setSettingsOpen(false);
             setTransitionsOpen(true);
           }}
+          onEditLogo={() => {
+            setSettingsOpen(false);
+            setLogoEditorOpen(true);
+          }}
+          onMediaAdded={addMediaFromEditor}
+        />
+      )}
+      {logoEditorOpen && (
+        <LogoScreenEditor
+          settings={settings}
+          media={media}
+          onMediaAdded={addMediaFromEditor}
+          onError={setError}
+          onClose={() => setLogoEditorOpen(false)}
         />
       )}
       {transitionsOpen && (

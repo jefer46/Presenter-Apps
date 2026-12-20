@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, onSettingsChange } from "./api";
 import { DEFAULT_THEME_ID, THEME_KEY, themeById } from "./themes";
 import { parseMs, parseSceneEffect, parseTextEffect, type SceneEffect, type TextEffect } from "./transitions";
+import type { SlideStyle } from "./types";
 
 export interface Settings {
   /** Nama monitor proyektor, "auto" (monitor kedua), atau "window". */
@@ -46,11 +47,19 @@ export interface Settings {
   /** Ukuran huruf mode seragam, cqh (persen tinggi slide). */
   uniformFontSize: number;
   /** Layar logo (tombol L): latar, ukuran gambar logo, nama gereja, dan teks tambahan. */
-  logoBackground: "theme" | "black" | "media";
+  logoBackground: "theme" | "black" | "color" | "media";
   logoBackgroundId: number | null;
+  /** Warna latar layar logo bila `logoBackground` = "color". */
+  logoBackgroundColor: string;
   logoSize: LogoSize;
   logoShowName: boolean;
   logoCaption: string;
+  /** Teks bebas layar logo (baris "# " = besar); "" = nama gereja + teks tambahan. */
+  logoText: string;
+  /** Huruf/ukuran/warna teks layar logo. */
+  logoStyle: SlideStyle | null;
+  /** Gambar logo pojok (props); null = sama dengan gambar logo. */
+  propLogoId: number | null;
   messageSize: "small" | "medium" | "large";
   messageSpeed: "slow" | "normal" | "fast";
   messagePosition: "bottom" | "top";
@@ -107,6 +116,10 @@ export const DEFAULT_SETTINGS: Settings = {
   logoSize: "large",
   logoShowName: false,
   logoCaption: "",
+  logoBackgroundColor: "#0b1a33",
+  logoText: "",
+  logoStyle: null,
+  propLogoId: null,
   messageSize: "medium",
   messageSpeed: "normal",
   messagePosition: "bottom",
@@ -117,6 +130,28 @@ export const DEFAULT_SETTINGS: Settings = {
   propSize: "medium",
   clockFormat: "24",
 };
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+/** Gaya teks dari JSON pengaturan; nilai yang tidak sah dibuang. */
+export function parseStyle(raw: string | undefined): SlideStyle | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as Record<string, unknown>;
+    const out: SlideStyle = {};
+    if (typeof v.font === "string" && v.font.trim()) out.font = v.font.trim().slice(0, 80);
+    if (typeof v.size === "number" && Number.isFinite(v.size)) out.size = Math.min(1.6, Math.max(0.6, v.size));
+    if (typeof v.color === "string" && HEX_COLOR.test(v.color)) out.color = v.color.toLowerCase();
+    return Object.keys(out).length ? out : null;
+  } catch {
+    return null;
+  }
+}
+
+function idOrNull(raw: string | undefined): number | null {
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
 
 function clamp(value: number, min: number, max: number, fallback: number): number {
   return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
@@ -154,7 +189,11 @@ export function parseSettings(raw: Record<string, string>): Settings {
     slideFont: (raw.slide_font ?? "").slice(0, 80),
     minFontSize: oneOf(raw.min_font, ["off", "small", "medium", "large"] as const, d.minFontSize),
     fontMode: raw.font_mode === "uniform" ? "uniform" : "auto",
-    logoBackground: oneOf(raw.logo_bg, ["theme", "black", "media"] as const, d.logoBackground),
+    logoBackground: oneOf(raw.logo_bg, ["theme", "black", "color", "media"] as const, d.logoBackground),
+    logoBackgroundColor: raw.logo_bg_color && HEX_COLOR.test(raw.logo_bg_color) ? raw.logo_bg_color.toLowerCase() : d.logoBackgroundColor,
+    logoText: (raw.logo_text ?? "").slice(0, 500),
+    logoStyle: parseStyle(raw.logo_style),
+    propLogoId: idOrNull(raw.prop_logo_media),
     logoBackgroundId: Number.isInteger(logoBg) && logoBg > 0 ? logoBg : null,
     logoSize: oneOf(raw.logo_size, ["small", "medium", "large", "full"] as const, d.logoSize),
     logoShowName: raw.logo_name === "on",
@@ -201,6 +240,10 @@ const KEY_OF: Record<keyof Settings, string> = {
   logoSize: "logo_size",
   logoShowName: "logo_name",
   logoCaption: "logo_caption",
+  logoBackgroundColor: "logo_bg_color",
+  logoText: "logo_text",
+  logoStyle: "logo_style",
+  propLogoId: "prop_logo_media",
   messageSize: "message_size",
   messageSpeed: "message_speed",
   messagePosition: "message_position",
@@ -213,7 +256,16 @@ const KEY_OF: Record<keyof Settings, string> = {
 };
 
 export function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void> {
-  const text = typeof value === "boolean" ? (value ? "on" : "off") : value === null || value === "" ? null : String(value);
+  const text =
+    typeof value === "boolean"
+      ? value
+        ? "on"
+        : "off"
+      : value === null || value === ""
+        ? null
+        : typeof value === "object"
+          ? JSON.stringify(value)
+          : String(value);
   return api.setSetting(KEY_OF[key], text);
 }
 
