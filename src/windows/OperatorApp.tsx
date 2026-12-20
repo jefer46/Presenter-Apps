@@ -12,7 +12,8 @@ import {
   type DisplayStatus,
 } from "../lib/api";
 import { getLyricLines, setLyricLines, setSongTitles, songDeck, type Deck } from "../lib/deck";
-import { toLiveMedia } from "../lib/media";
+import { makeThumbnail, toLiveMedia } from "../lib/media";
+import { pptxToItems, titleFromFile } from "../lib/pptx";
 import { saveSetting, useSettings } from "../lib/settings";
 import {
   COVER_KEY,
@@ -608,6 +609,43 @@ export function OperatorApp() {
     switchTab(openIds[(index + delta + openIds.length) % openIds.length]);
   };
 
+  const [openingPptx, setOpeningPptx] = useState(false);
+  /** Membuka PowerPoint sebagai ibadah baru di tab baru; teksnya bisa diubah per butir. */
+  const openPptx = async () => {
+    const path = await openDialog({
+      title: t("Buka PowerPoint"),
+      filters: [{ name: "PowerPoint", extensions: ["pptx"] }],
+    }).catch(report);
+    if (typeof path !== "string") return;
+    setOpeningPptx(true);
+    try {
+      const opened = await api.openPptx(path);
+      for (const m of opened.media) {
+        // Tanpa gambar kecil, latar tetap bisa dipakai.
+        await makeThumbnail(m)
+          .then((jpeg) => api.setMediaThumb(m.id, jpeg))
+          .catch(() => undefined);
+      }
+      if (opened.media.length > 0) void refreshMedia();
+      const items = pptxToItems(opened.slides);
+      if (items.length === 0) {
+        report(t("Tidak ada slide yang bisa dibaca dari file ini."));
+        return;
+      }
+      openService(await api.saveService({ title: titleFromFile(path), date: null, items }));
+      setNotice(
+        t("PowerPoint dibuka di tab baru: {n} slide menjadi {m} butir. Pilih butir lalu klik Ubah untuk mengedit teksnya.", {
+          n: opened.slides.length,
+          m: items.length,
+        }),
+      );
+    } catch (e) {
+      report(e);
+    } finally {
+      setOpeningPptx(false);
+    }
+  };
+
   const newServiceTab = () => {
     setTab("service");
     setFormRequest((r) => ({ mode: "new", n: r.n + 1 }));
@@ -950,6 +988,9 @@ export function OperatorApp() {
       case "help.about":
         setHelp("about");
         break;
+      case "import.pptx":
+        void openPptx();
+        break;
       case "tab.close":
         if (serviceId != null) closeTab(serviceId);
         break;
@@ -1078,7 +1119,9 @@ export function OperatorApp() {
         onClose={closeTab}
         onNew={newServiceTab}
         onImportWord={() => setImportingWord(true)}
+        onImportPptx={() => void openPptx()}
       />
+      {openingPptx && <div className="busy-bar">{t("Membuka PowerPoint…")}</div>}
 
       <main className="workspace">
         <section className="panel sidebar">

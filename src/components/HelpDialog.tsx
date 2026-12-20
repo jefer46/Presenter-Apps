@@ -20,6 +20,7 @@ const SHORTCUTS: [string, string][] = [
   ["Ctrl+Tab  Ctrl+PageDown", "Pindah tab ibadah"],
   ["Ctrl+W", "Tutup tab ibadah"],
   ["Ctrl+O", "Impor tata ibadah Word"],
+  ["Ctrl+Shift+O", "Buka PowerPoint (.pptx)"],
   ["Ctrl+I", "Impor foto/video"],
   ["Ctrl+T", "Tema, latar, sampul & penutup"],
   ["Ctrl+Shift+T", "Transisi tayangan"],

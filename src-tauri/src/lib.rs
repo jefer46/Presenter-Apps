@@ -7,6 +7,7 @@ mod error;
 mod ewb;
 mod live;
 mod media;
+mod pptx;
 mod menu;
 mod service;
 mod settings;
@@ -85,6 +86,7 @@ pub fn run() {
             commands::remote_key,
             commands::media_list,
             commands::media_import,
+            commands::pptx_open,
             commands::media_update,
             commands::media_set_thumb,
             commands::media_delete,

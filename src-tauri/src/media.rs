@@ -136,6 +136,31 @@ pub fn begin_import(conn: &Connection, src: &Path) -> Result<(Pending, MediaKind
     Ok((Pending { id, file: format!("m{id}.{ext}") }, kind))
 }
 
+/// Menyimpan gambar dari dalam dokumen (mis. latar slide PowerPoint) ke
+/// pustaka media. Mengembalikan id media.
+pub fn import_bytes(conn: &Connection, dir: &Path, name: &str, ext: &str, bytes: &[u8]) -> Result<i64> {
+    let ext = ext.to_ascii_lowercase();
+    let kind = MediaKind::from_extension(&ext)
+        .filter(|k| *k == MediaKind::Image)
+        .ok_or_else(|| Error::Invalid(format!("Format gambar .{ext} tidak didukung")))?;
+    if bytes.len() as u64 > kind.max_bytes() {
+        return Err(Error::Invalid("Gambar terlalu besar".into()));
+    }
+    let name: String = name.trim().chars().take(120).collect();
+    conn.execute(
+        "INSERT INTO media (kind, name, file) VALUES (?1, ?2, 'pending')",
+        params![kind.as_str(), if name.is_empty() { "Gambar" } else { &name }],
+    )?;
+    let id = conn.last_insert_rowid();
+    let pending = Pending { id, file: format!("m{id}.{ext}") };
+    if let Err(e) = std::fs::write(dir.join(&pending.file), bytes) {
+        abort_import(conn, dir, &pending);
+        return Err(e.into());
+    }
+    finish_import(conn, &pending)?;
+    Ok(pending.id)
+}
+
 pub fn finish_import(conn: &Connection, pending: &Pending) -> Result<()> {
     conn.execute("UPDATE media SET file = ?1 WHERE id = ?2", params![pending.file, pending.id])?;
     Ok(())

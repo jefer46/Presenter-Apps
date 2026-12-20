@@ -481,6 +481,16 @@ export const EN: Record<string, string> = {
   "Tutup tab ibadah": "Close service tab",
   "Pindah tab ibadah": "Switch service tab",
 
+  // PowerPoint
+  "Slide {n}": "Slide {n}",
+  "Slide {a}–{b}": "Slides {a}–{b}",
+  "Buka PowerPoint": "Open PowerPoint",
+  "Membuka PowerPoint…": "Opening PowerPoint…",
+  "Tidak ada slide yang bisa dibaca dari file ini.": "No slides could be read from this file.",
+  "PowerPoint dibuka di tab baru: {n} slide menjadi {m} butir. Pilih butir lalu klik Ubah untuk mengedit teksnya.":
+    "PowerPoint opened in a new tab: {n} slides became {m} items. Select an item and click Edit to change its text.",
+  "Buka PowerPoint (.pptx)": "Open PowerPoint (.pptx)",
+
   // Jendela operator
   "Latar ibadah kembali ke latar tema.": "The service background is back to the theme background.",
   "Latar ibadah diganti: {name}.": "Service background changed: {name}.",

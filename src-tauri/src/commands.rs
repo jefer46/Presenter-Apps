@@ -11,6 +11,7 @@ use crate::error::{Error, Result};
 use crate::live::{Countdown, Live, LiveMode, LiveSlide, LiveState, LIVE_EVENT};
 use crate::media::{self, Media, MediaDir};
 use crate::menu;
+use crate::pptx;
 use crate::settings::{self, SETTINGS_EVENT};
 
 use crate::display::{self, OUTPUT_WINDOW};
@@ -63,6 +64,66 @@ pub async fn document_read(path: String) -> Result<tauri::ipc::Response> {
         return Err(crate::error::Error::Invalid("File terlalu besar".into()));
     }
     Ok(tauri::ipc::Response::new(std::fs::read(&path)?))
+}
+
+/// Slide PowerPoint beserta id media gambar latarnya (sudah disalin ke pustaka media).
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PptxSlideOut {
+    #[serde(flatten)]
+    pub slide: pptx::PptSlide,
+    pub media_id: Option<i64>,
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PptxOpened {
+    pub slides: Vec<PptxSlideOut>,
+    /// Media baru (gambar kecilnya dibuat di frontend).
+    pub media: Vec<Media>,
+}
+
+/// Membuka file PowerPoint: membaca slide dan menyalin gambar latarnya ke
+/// pustaka media. Ibadahnya dibuat di frontend.
+#[tauri::command]
+pub async fn pptx_open(db: State<'_, Db>, dir: State<'_, MediaDir>, path: String) -> Result<PptxOpened> {
+    let path = std::path::PathBuf::from(path);
+    let ext = path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
+    if ext.as_deref() != Some("pptx") {
+        return Err(Error::Invalid("Pilih file PowerPoint .pptx (file .ppt lama: simpan ulang sebagai .pptx).".into()));
+    }
+    if std::fs::metadata(&path)?.len() > MAX_DOCUMENT_FILE {
+        return Err(Error::Invalid("File terlalu besar".into()));
+    }
+    let data = std::fs::read(&path)?;
+    let slides = pptx::read_slides(&data)?;
+    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("PowerPoint").to_string();
+    let folder = media_dir(&dir).to_path_buf();
+
+    let mut ids: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+    let mut media = Vec::new();
+    let mut out = Vec::with_capacity(slides.len());
+    for slide in slides {
+        let media_id = match slide.image.clone() {
+            Some(image) => match ids.get(&image) {
+                Some(id) => Some(*id),
+                None => {
+                    let bytes = pptx::read_image(&data, &image)?;
+                    let ext = image.rsplit('.').next().unwrap_or("png");
+                    let guard = conn(&db);
+                    let id = media::import_bytes(&guard, &folder, &format!("{stem} · slide {}", slide.number), ext, &bytes)?;
+                    if let Some(m) = media::get(&guard, &folder, id)? {
+                        media.push(m);
+                    }
+                    ids.insert(image, id);
+                    Some(id)
+                }
+            },
+            None => None,
+        };
+        out.push(PptxSlideOut { slide, media_id });
+    }
+    Ok(PptxOpened { slides: out, media })
 }
 
 #[tauri::command]

@@ -68,6 +68,10 @@ export function serviceItemDeck(item: ServiceItem, bible?: Deck): Deck {
     return { ...base, slides: withSongTitle(buildSlides(lyrics, sequence, getLyricLines()), base.title, code) };
   }
   const slides = buildSlides(item.body, null, getLyricLines());
+  // Butir tanpa teks tetapi berlatar gambar (mis. slide foto dari PowerPoint) tetap punya satu slide.
+  if (slides.length === 0 && item.backgroundId != null) {
+    return { ...base, slides: [{ index: 0, sectionKey: "image", label: base.title, text: "" }] };
+  }
   return {
     ...base,
     slides: slides.map((s, i) => ({

@@ -1,5 +1,6 @@
 // Pembungkus bertipe untuk perintah Rust (lihat src-tauri/src/commands.rs).
 
+import type { PptxSlide } from "./pptx";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { DocParagraph } from "./liturgy";
@@ -88,6 +89,7 @@ export const api = {
 
   listMedia: () => invoke<Media[]>("media_list"),
   importMedia: (path: string) => invoke<Media>("media_import", { path }),
+  openPptx: (path: string) => invoke<{ slides: PptxSlide[]; media: Media[] }>("pptx_open", { path }),
   updateMedia: (id: number, name: string, dim: number) => invoke<void>("media_update", { id, name, dim }),
   setMediaThumb: (id: number, jpeg: Uint8Array) => invoke<void>("media_set_thumb", { id, jpeg: Array.from(jpeg) }),
   deleteMedia: (id: number) => invoke<void>("media_delete", { id }),

@@ -42,6 +42,7 @@ fn english(text: &str) -> &str {
         "Tema, Latar, Sampul, dan Penutup…" => "Theme, Background, Cover and Closing…",
         "Transisi…" => "Transitions…",
         "Tutup Tab" => "Close Tab",
+        "Buka PowerPoint (.pptx)…" => "Open PowerPoint (.pptx)…",
         "Tab Berikutnya" => "Next Tab",
         "Tab Sebelumnya" => "Previous Tab",
         "Alat" => "Tools",
@@ -82,6 +83,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>>
         .item(&item("tab.close", "Tutup Tab", Some("CmdOrCtrl+W"))?)
         .separator()
         .item(&item("import.word", "Impor Tata Ibadah (Word)…", Some("CmdOrCtrl+O"))?)
+        .item(&item("import.pptx", "Buka PowerPoint (.pptx)…", Some("CmdOrCtrl+Shift+O"))?)
         .item(&item("import.songbook", "Impor Buku Lagu (PDF)…", None)?)
         .item(&item("import.bible", "Impor Alkitab (EasyWorship .ewb)…", None)?)
         .item(&item("import.media", "Impor Foto / Video…", Some("CmdOrCtrl+I"))?)

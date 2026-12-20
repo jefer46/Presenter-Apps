@@ -2569,3 +2569,12 @@ body.splash-on .operator > :not(.splash) {
 .worktabs + .workspace {
   padding-top: 10px;
 }
+
+.busy-bar {
+  margin: 8px 14px 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-soft);
+  background: var(--panel-2);
+  color: var(--muted);
+}
