@@ -43,6 +43,10 @@ pub struct ServiceSummary {
     pub title: String,
     pub date: Option<String>,
     pub item_count: i64,
+    /// Nama file asal bila ibadah dibuat dari impor Word/PowerPoint.
+    pub source: Option<String>,
+    /// Waktu dibuat (UTC, `YYYY-MM-DD HH:MM:SS`).
+    pub created_at: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -79,6 +83,10 @@ pub struct Service {
     pub background_id: Option<i64>,
     pub cover_style: Option<SlideStyle>,
     pub closing_style: Option<SlideStyle>,
+    /// Nama file asal bila ibadah dibuat dari impor Word/PowerPoint.
+    pub source: Option<String>,
+    /// Waktu dibuat (UTC), agar urungkan-hapus mengembalikan waktu aslinya.
+    pub created_at: String,
     pub items: Vec<ServiceItem>,
 }
 
@@ -118,6 +126,12 @@ pub struct ServiceInput {
     pub cover_style: Option<SlideStyle>,
     #[serde(default)]
     pub closing_style: Option<SlideStyle>,
+    /// Nama file asal; `None` saat menyimpan ulang mempertahankan nilai lama.
+    #[serde(default)]
+    pub source: Option<String>,
+    /// Hanya dipakai saat memulihkan ibadah yang dihapus.
+    #[serde(default)]
+    pub created_at: Option<String>,
     pub items: Vec<ServiceItemInput>,
 }
 
@@ -139,13 +153,20 @@ fn valid_theme(theme: &str) -> bool {
 
 pub fn list(conn: &Connection) -> Result<Vec<ServiceSummary>> {
     let mut stmt = conn.prepare_cached(
-        "SELECT s.id, s.title, s.date, COUNT(i.id)
+        "SELECT s.id, s.title, s.date, COUNT(i.id), s.source, s.created_at
          FROM services s LEFT JOIN service_items i ON i.service_id = s.id
          GROUP BY s.id
          ORDER BY s.date IS NULL, s.date DESC, s.updated_at DESC",
     )?;
     let rows = stmt.query_map([], |r| {
-        Ok(ServiceSummary { id: r.get(0)?, title: r.get(1)?, date: r.get(2)?, item_count: r.get(3)? })
+        Ok(ServiceSummary {
+            id: r.get(0)?,
+            title: r.get(1)?,
+            date: r.get(2)?,
+            item_count: r.get(3)?,
+            source: r.get(4)?,
+            created_at: r.get(5)?,
+        })
     })?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
@@ -153,7 +174,7 @@ pub fn list(conn: &Connection) -> Result<Vec<ServiceSummary>> {
 pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
     let head = conn
         .query_row(
-            "SELECT id, title, date, theme, cover_text, closing_text, background_id, cover_style, closing_style
+            "SELECT id, title, date, theme, cover_text, closing_text, background_id, cover_style, closing_style, source, created_at
              FROM services WHERE id = ?1",
             params![id],
             |r| {
@@ -167,6 +188,8 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
                     background_id: r.get(6)?,
                     cover_style: SlideStyle::from_json(r.get(7)?),
                     closing_style: SlideStyle::from_json(r.get(8)?),
+                    source: r.get(9)?,
+                    created_at: r.get(10)?,
                     items: Vec::new(),
                 })
             },
@@ -225,6 +248,7 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
     let closing_text = slide_text(input.closing_text);
     let cover_style = SlideStyle::to_json(&input.cover_style.and_then(SlideStyle::normalized));
     let closing_style = SlideStyle::to_json(&input.closing_style.and_then(SlideStyle::normalized));
+    let source = blank_to_none(input.source).map(|s| s.chars().take(200).collect::<String>());
 
     let tx = conn.transaction()?;
     let id = match input.id {
@@ -232,9 +256,9 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
             let changed = tx.execute(
                 "UPDATE services
                  SET title = ?1, date = ?2, theme = ?3, cover_text = ?4, closing_text = ?5, background_id = ?6,
-                     cover_style = ?7, closing_style = ?8, updated_at = datetime('now')
+                     cover_style = ?7, closing_style = ?8, source = COALESCE(?10, source), updated_at = datetime('now')
                  WHERE id = ?9",
-                params![title, date, theme, cover_text, closing_text, input.background_id, cover_style, closing_style, id],
+                params![title, date, theme, cover_text, closing_text, input.background_id, cover_style, closing_style, id, source],
             )?;
             if changed == 0 {
                 return Err(Error::Invalid(format!("Ibadah #{id} tidak ditemukan")));
@@ -243,9 +267,9 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         }
         None => {
             tx.execute(
-                "INSERT INTO services (title, date, theme, cover_text, closing_text, background_id, cover_style, closing_style)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-                params![title, date, theme, cover_text, closing_text, input.background_id, cover_style, closing_style],
+                "INSERT INTO services (title, date, theme, cover_text, closing_text, background_id, cover_style, closing_style, source)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                params![title, date, theme, cover_text, closing_text, input.background_id, cover_style, closing_style, source],
             )?;
             tx.last_insert_rowid()
         }
@@ -328,7 +352,11 @@ pub fn restore(conn: &mut Connection, mut input: ServiceInput) -> Result<Service
         if taken {
             input.id = None;
         } else {
-            conn.execute("INSERT INTO services (id, title) VALUES (?1, ?2)", params![id, input.title.trim()])?;
+            let created = input.created_at.as_deref().filter(|c| c.len() == 19);
+            conn.execute(
+                "INSERT INTO services (id, title, created_at) VALUES (?1, ?2, COALESCE(?3, datetime('now')))",
+                params![id, input.title.trim(), created],
+            )?;
         }
     }
     save(conn, input)
@@ -370,6 +398,9 @@ pub fn duplicate(conn: &mut Connection, id: i64, title: String, date: Option<Str
             background_id: source.background_id,
             cover_style: source.cover_style,
             closing_style: source.closing_style,
+            // Salinan dibuat di aplikasi, bukan hasil impor.
+            source: None,
+            created_at: None,
             items,
         },
     )
@@ -405,8 +436,30 @@ mod tests {
             background_id: None,
             cover_style: None,
             closing_style: None,
+            source: None,
+            created_at: None,
             items,
         }
+    }
+
+    #[test]
+    fn import_source_is_listed_kept_on_resave_and_not_copied() {
+        let mut conn = open_in_memory().unwrap();
+        let imported =
+            save(&mut conn, ServiceInput { source: Some("Tata Ibadah.docx".into()), ..input(vec![item(ItemKind::Text, "A")]) })
+                .unwrap();
+        assert_eq!(imported.source.as_deref(), Some("Tata Ibadah.docx"));
+        // Menyimpan ulang tanpa asal (mis. dari editor) tidak menghapus asalnya.
+        let resaved = save(&mut conn, ServiceInput { id: Some(imported.id), ..input(vec![]) }).unwrap();
+        assert_eq!(resaved.source.as_deref(), Some("Tata Ibadah.docx"));
+        let copy = duplicate(&mut conn, imported.id, "Salinan".into(), None).unwrap();
+        assert_eq!(copy.source, None);
+
+        let listed = list(&conn).unwrap();
+        let row = listed.iter().find(|s| s.id == imported.id).unwrap();
+        assert_eq!(row.source.as_deref(), Some("Tata Ibadah.docx"));
+        assert_eq!(row.created_at.len(), 19);
+        assert_eq!(listed.iter().find(|s| s.id == copy.id).unwrap().source, None);
     }
 
     #[test]
@@ -472,11 +525,15 @@ mod tests {
                 .iter()
                 .map(|i| ServiceItemInput { id: Some(i.id), song_id: i.song_id, ..item(i.kind, &i.title) })
                 .collect(),
+            source: Some("Tata Ibadah.docx".into()),
+            created_at: Some("2026-01-04 08:30:00".into()),
             ..input(vec![])
         };
         delete(&conn, service.id).unwrap();
         let back = restore(&mut conn, snapshot.clone()).unwrap();
         assert_eq!(back.id, service.id);
+        assert_eq!(back.created_at, "2026-01-04 08:30:00");
+        assert_eq!(back.source.as_deref(), Some("Tata Ibadah.docx"));
         assert_eq!(back.items.iter().map(|i| i.title.as_str()).collect::<Vec<_>>(), ["A", "Lagu"]);
         assert_eq!(back.items[1].song.as_ref().unwrap().id, song.id);
 

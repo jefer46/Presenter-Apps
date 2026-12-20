@@ -72,6 +72,7 @@ import { isOver, registerDropTarget, useDragState } from "../lib/pointerDrag";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from "../lib/media";
 import { WordImportDialog } from "../components/WordImportDialog";
+import { ServiceLibraryDialog } from "../components/ServiceLibraryDialog";
 import { WorkTabs } from "../components/WorkTabs";
 import { LyricsSearchDialog } from "../components/LyricsSearchDialog";
 import { useLogo } from "./OutputApp";
@@ -319,6 +320,7 @@ export function OperatorApp() {
   const [importingBook, setImportingBook] = useState<string | boolean>(false);
   /** Pencarian lirik di internet; nilainya kata kunci awal. */
   const [lyricsSearch, setLyricsSearch] = useState<string | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
 
   // ---- Tema
   const defaultTheme = settings.defaultTheme;
@@ -606,6 +608,7 @@ export function OperatorApp() {
     importingWord ||
     importingBook ||
     lyricsSearch !== null ||
+    libraryOpen ||
     pickingTheme ||
     editingCover !== null ||
     editingSlide !== null ||
@@ -950,7 +953,7 @@ export function OperatorApp() {
         report(t("Tidak ada slide yang bisa dibaca dari file ini."));
         return;
       }
-      openService(await api.saveService({ title: titleFromFile(path), date: null, items }));
+      openService(await api.saveService({ title: titleFromFile(path), date: null, items, source: path.split(/[\\/]/).pop() ?? path }));
       setNotice(
         t("PowerPoint dibuka di tab baru: {n} slide menjadi {m} butir. Pilih butir lalu klik Ubah untuk mengedit teksnya.", {
           n: opened.slides.length,
@@ -1035,34 +1038,58 @@ export function OperatorApp() {
   };
 
   const deleteService = async () => {
-    if (!service) return;
-    const snapshot = service;
-    const id = service.id;
-    try {
-      await api.deleteService(id);
-    } catch (e) {
-      report(e);
-      return;
-    }
-    afterServiceRemoved(id);
-    const handle = serviceHandles.get(id);
-    serviceHandles.forget(handle);
-    history.push({
-      label: t("Hapus ibadah “{title}”", { title: snapshot.title }),
-      undo: () => historyActions.current.reviveService(handle, snapshot),
-      redo: async () => {
-        await api.deleteService(handle.id);
+    if (service) await deleteServices([service.id]);
+  };
+
+  /**
+   * Menghapus satu atau beberapa ibadah (dari panel atau pustaka tata ibadah),
+   * dicatat sebagai satu langkah urungkan.
+   */
+  const deleteServices = async (ids: number[]) => {
+    const removed: { handle: Handle; snapshot: Service }[] = [];
+    for (const id of ids) {
+      try {
+        const snapshot = id === service?.id ? service : await api.getService(id);
+        if (!snapshot) continue;
+        await api.deleteService(id);
+        const handle = serviceHandles.get(id);
         serviceHandles.forget(handle);
-        historyActions.current.afterServiceRemoved(handle.id);
+        removed.push({ handle, snapshot });
+      } catch (e) {
+        report(e);
+        break;
+      }
+    }
+    if (removed.length === 0) return;
+    afterServicesRemoved(removed.map((r) => r.snapshot.id));
+    history.push({
+      label:
+        removed.length === 1
+          ? t("Hapus ibadah “{title}”", { title: removed[0].snapshot.title })
+          : t("Hapus {n} ibadah", { n: removed.length }),
+      undo: async () => {
+        for (const r of removed) await historyActions.current.reviveService(r.handle, r.snapshot);
+      },
+      redo: async () => {
+        for (const r of removed) {
+          await api.deleteService(r.handle.id);
+          serviceHandles.forget(r.handle);
+        }
+        historyActions.current.afterServicesRemoved(removed.map((r) => r.handle.id));
       },
     });
   };
 
-  const afterServiceRemoved = (id: number) => {
-    if (id === serviceId) switchTab(neighbourOf(id));
-    setOpenIds((ids) => ids.filter((x) => x !== id));
-    tabSelection.current.delete(id);
-    setLiveDeck((current) => (current?.fromService && current.serviceId === id ? null : current));
+  const afterServicesRemoved = (ids: number[]) => {
+    const gone = new Set(ids);
+    if (serviceId != null && gone.has(serviceId)) {
+      const index = openIds.indexOf(serviceId);
+      const rest = openIds.filter((x) => !gone.has(x));
+      switchTab(rest[Math.min(Math.max(index, 0), rest.length - 1)] ?? null);
+    }
+    setOpenIds((open) => open.filter((x) => !gone.has(x)));
+    for (const id of ids) tabSelection.current.delete(id);
+    setLiveDeck((current) => (current?.fromService && current.serviceId != null && gone.has(current.serviceId) ? null : current));
     void refreshServices();
   };
 
@@ -1083,7 +1110,7 @@ export function OperatorApp() {
   const historyActions = useRef({
     restoreService: async (_handle: Handle, _snapshot: Service) => undefined as void,
     reviveService: async (_handle: Handle, _snapshot: Service) => undefined as void,
-    afterServiceRemoved: (_id: number) => undefined as void,
+    afterServicesRemoved: (_ids: number[]) => undefined as void,
     putSong: async (_handle: Handle, _song: SongInput) => undefined as void,
     removeSong: async (_handle: Handle) => [] as number[],
     reviveSong: async (_handle: Handle, _song: SongInput, _linked: number[]) => undefined as void,
@@ -1097,7 +1124,7 @@ export function OperatorApp() {
       serviceHandles.adopt(handle, saved.id);
       showRestoredService(saved);
     },
-    afterServiceRemoved,
+    afterServicesRemoved,
     putSong: async (handle, song) => {
       const saved = await api.saveSong({ ...song, id: handle.id });
       setSongsVersion((v) => v + 1);
@@ -1531,6 +1558,9 @@ export function OperatorApp() {
       case "import.word":
         void importFile();
         break;
+      case "library.services":
+        setLibraryOpen(true);
+        break;
       case "songs.online":
         setLyricsSearch(tab === "songs" ? query : "");
         break;
@@ -1736,6 +1766,7 @@ export function OperatorApp() {
         onClose={closeTab}
         onNew={() => void newServiceTab()}
         onImport={() => void importFile()}
+        onLibrary={() => setLibraryOpen(true)}
         onRename={(id) => {
           if (id !== serviceId) switchTab(id);
           setTab("service");
@@ -1791,6 +1822,7 @@ export function OperatorApp() {
               onCreate={createService}
               onDuplicate={duplicateService}
               onDelete={deleteService}
+              onOpenLibrary={() => setLibraryOpen(true)}
               onRename={renameService}
               onImport={() => void importFile()}
               onSelect={(key) => {
@@ -2151,6 +2183,24 @@ export function OperatorApp() {
             }
           }}
           onClose={() => setImportingWord(false)}
+        />
+      )}
+      {libraryOpen && (
+        <ServiceLibraryDialog
+          services={services}
+          openIds={openIds}
+          liveId={liveDeck?.fromService ? liveDeck.serviceId : null}
+          onOpen={(id) => {
+            switchTab(id);
+            setLibraryOpen(false);
+          }}
+          onDelete={deleteServices}
+          onUndo={() => runHistory("undo")}
+          onImport={() => {
+            setLibraryOpen(false);
+            void importFile();
+          }}
+          onClose={() => setLibraryOpen(false)}
         />
       )}
       {lyricsSearch !== null && (

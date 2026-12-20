@@ -16,6 +16,8 @@ interface Props {
   onNew: () => void;
   /** Impor Word atau PowerPoint sebagai tab baru. */
   onImport: () => void;
+  /** Membuka pustaka tata ibadah. */
+  onLibrary: () => void;
   /** Klik dua kali pada tab: ubah nama dan tanggal. */
   onRename: (id: number) => void;
 }
@@ -27,7 +29,7 @@ function shortDate(date: string | null): string {
 }
 
 /** Lembar kerja: beberapa ibadah terbuka bersamaan, seperti tab di peramban. */
-export function WorkTabs({ tabs, activeId, liveId, closed, onSelect, onClose, onNew, onImport, onRename }: Props) {
+export function WorkTabs({ tabs, activeId, liveId, closed, onSelect, onClose, onNew, onImport, onLibrary, onRename }: Props) {
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -105,6 +107,9 @@ export function WorkTabs({ tabs, activeId, liveId, closed, onSelect, onClose, on
             </button>
             <button type="button" role="menuitem" onClick={pick(onImport)}>
               {t("Import (Word / PowerPoint)…")}
+            </button>
+            <button type="button" role="menuitem" onClick={pick(onLibrary)}>
+              {t("Pustaka tata ibadah… (Ctrl+L)")}
             </button>
             {closed.length > 0 && <div className="worktabs__sep">{t("Buka ibadah tersimpan")}</div>}
             <div className="worktabs__saved">

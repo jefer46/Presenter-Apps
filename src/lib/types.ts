@@ -193,6 +193,9 @@ export interface Service {
   backgroundId: number | null;
   coverStyle: SlideStyle | null;
   closingStyle: SlideStyle | null;
+  /** Nama file asal bila dibuat dari impor Word/PowerPoint. */
+  source?: string | null;
+  createdAt?: string;
   items: ServiceItem[];
 }
 
@@ -201,6 +204,10 @@ export interface ServiceSummary {
   title: string;
   date: string | null;
   itemCount: number;
+  /** Nama file asal bila dibuat dari impor Word/PowerPoint. */
+  source?: string | null;
+  /** Waktu dibuat, UTC "YYYY-MM-DD HH:MM:SS". */
+  createdAt?: string;
 }
 
 export interface ServiceItemInput {
@@ -225,5 +232,9 @@ export interface ServiceInput {
   backgroundId?: number | null;
   coverStyle?: SlideStyle | null;
   closingStyle?: SlideStyle | null;
+  /** Nama file asal; null/kosong saat menyimpan ulang mempertahankan nilai lama. */
+  source?: string | null;
+  /** Hanya untuk memulihkan ibadah yang dihapus. */
+  createdAt?: string | null;
   items: ServiceItemInput[];
 }

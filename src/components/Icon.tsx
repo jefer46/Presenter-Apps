@@ -1,5 +1,6 @@
 /** Ikon garis sederhana (24×24, stroke currentColor) untuk antarmuka operator. */
 const PATHS = {
+  library: "M4 4h4v16H4zM10 4h4v16h-4zM15.5 5.2l3.9-1 3.6 15.4-3.9 1z",
   service: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
   songs: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
   bible: "M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5 2.5 2.5 0 0 0 6.5 24H20M12 7v6M9 10h6",

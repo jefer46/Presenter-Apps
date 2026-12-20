@@ -41,6 +41,9 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
   teks dan hurufnya lewat ✎ di barisnya.
 - **Huruf per butir**: di editor butir, pilih jenis huruf, ukuran, dan warna teks khusus untuk butir itu.
 - Satu tombol **Import** (`Ctrl+O`) menerima Word dan PowerPoint.
+- **Pustaka Tata Ibadah** (`Ctrl+L`, tombol rak buku di samping daftar ibadah, atau menu `▾` di tab): daftar tata ibadah
+  hasil import lengkap dengan nama file asal, tanggal, jumlah butir, dan waktu impor. Cari, buka di tab, atau hapus satu
+  per satu maupun banyak sekaligus (centang, lalu **Hapus yang dipilih**). Penghapusan bisa diurungkan.
 - **Impor tata ibadah dari Word (.docx)**: judul bagian, petunjuk (`Jemaat berdiri`), liturgi P/J, lagu dengan
   buku+nomor dan baitnya (`KJ 450:1-5`, reff disisipkan otomatis), dan bacaan Alkitab (`Keluaran 20:1-17`) dikenali otomatis.
   Lagu baru dari dokumen langsung disimpan ke pustaka; lagu yang sudah ada (mis. KJ, NNBT, atau yang pernah disimpan) tidak ditambahkan lagi.
@@ -81,6 +84,7 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Urungkan / ulangi |
 | `Ctrl+Shift+F` | Cari lirik di internet |
 | `Ctrl+O` | Import tata ibadah (Word / PowerPoint) |
+| `Ctrl+L` | Pustaka tata ibadah |
 | `Ctrl+S` / `Esc` | Simpan / tutup editor lagu |
 
 ## Prasyarat

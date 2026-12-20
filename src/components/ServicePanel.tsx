@@ -3,6 +3,7 @@ import { beginDrag, isOver, registerDropTarget, useDragState, type DragPayload }
 import { CLOSING_KEY, COVER_KEY, closingText, coverText, formatDate, itemKey, nextSunday } from "../lib/service";
 import type { Service, ServiceItem, ServiceSummary } from "../lib/types";
 import { locale, t } from "../lib/i18n";
+import { Icon } from "./Icon";
 
 const KIND_LABEL: Record<ServiceItem["kind"], string> = { song: "Lagu", text: "Liturgi", bible: "Alkitab" };
 
@@ -17,6 +18,8 @@ interface Props {
   onCreate: (title: string, date: string | null) => void;
   onDuplicate: (title: string, date: string | null) => void;
   onDelete: () => void;
+  /** Membuka pustaka tata ibadah (daftar hasil import, hapus). */
+  onOpenLibrary: () => void;
   onRename: (title: string, date: string | null) => void;
   /** Impor tata ibadah dari Word atau PowerPoint. */
   onImport: () => void;
@@ -110,6 +113,15 @@ export function ServicePanel(props: Props) {
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          className="icon-button"
+          onClick={props.onOpenLibrary}
+          title={t("Pustaka tata ibadah (Ctrl+L)")}
+          aria-label={t("Pustaka tata ibadah")}
+        >
+          <Icon name="library" />
+        </button>
       </div>
       <div className="row">
         <button type="button" onClick={() => openForm("new")}>

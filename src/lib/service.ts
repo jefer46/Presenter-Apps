@@ -143,6 +143,8 @@ export function toServiceInput(service: Service, items: ServiceItemInput[] = ser
     backgroundId: service.backgroundId,
     coverStyle: service.coverStyle,
     closingStyle: service.closingStyle,
+    source: service.source ?? null,
+    createdAt: service.createdAt ?? null,
     items,
   };
 }

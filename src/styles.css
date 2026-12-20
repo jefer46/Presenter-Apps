@@ -3274,3 +3274,133 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   border-color: color-mix(in srgb, var(--live) 60%, transparent);
   color: var(--live);
 }
+
+/* ---------- Pustaka tata ibadah ---------- */
+.icon-button {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  padding: 6px 0;
+}
+.service > .row > select {
+  min-width: 0;
+  flex: 1;
+}
+.service-library {
+  width: min(860px, 94vw);
+}
+.service-library .modal__body {
+  min-height: 0;
+}
+.service-library .row .search {
+  flex: 1;
+}
+.service-library__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: min(56vh, 560px);
+  overflow-y: auto;
+}
+.service-library__list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+.service-library__list li.is-selected {
+  border-color: var(--accent);
+}
+.service-library__list li > input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.service-library__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 2px 0;
+  text-align: left;
+  background: transparent;
+  border: none;
+}
+.service-library__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.service-library__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.service-library__file {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-kind {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+  background: #6b7280;
+}
+.file-kind--word {
+  background: #2b5797;
+}
+.file-kind--ppt {
+  background: #c43e1c;
+}
+.service-library__actions {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+.badge--live {
+  color: #fff;
+  background: #d93a3a;
+  border-color: #d93a3a;
+}
+.service-library__undo {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.service-library__main:hover,
+.service-library__main:focus-visible {
+  background: transparent;
+  border: none;
+}
+.service-library__main:hover .service-library__title {
+  color: var(--accent);
+}

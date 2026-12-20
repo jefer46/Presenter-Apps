@@ -124,6 +124,10 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE services ADD COLUMN cover_style TEXT;
     ALTER TABLE services ADD COLUMN closing_style TEXT;
     "#,
+    // v8: asal ibadah (nama file Word/PowerPoint yang diimpor) untuk pustaka tata ibadah.
+    r#"
+    ALTER TABLE services ADD COLUMN source TEXT;
+    "#,
 ];
 
 /// Lirik contoh buatan sendiri (bukan lagu berhak cipta) untuk

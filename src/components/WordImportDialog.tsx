@@ -106,7 +106,7 @@ export function WordImportDialog({ initialPath, onImported, onClose }: Props) {
         sequence: item.sequence,
         songId: matches[index]?.song?.id ?? savedId.get(index) ?? null,
       }));
-      const service = await api.saveService({ title: draft.title, date: draft.date, items });
+      const service = await api.saveService({ title: draft.title, date: draft.date, items, source: fileName });
       onImported(service, report ? { added: report.added, existing: report.skipped } : null);
     } catch (e) {
       setError(String(e));
