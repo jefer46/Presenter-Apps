@@ -16,6 +16,7 @@ import { getLyricLines, setLyricLines, setSongTitles, songDeck, songDisplayTitle
 import { parseLiturgy } from "../lib/liturgy";
 import { makeThumbnail, toLiveMedia } from "../lib/media";
 import { pptxToItems, titleFromFile } from "../lib/pptx";
+import { applyDisplay } from "../lib/display";
 import { saveSetting, useSettings } from "../lib/settings";
 import { HandleMap, UndoHistory, historyKey, type Handle } from "../lib/history";
 import {
@@ -201,6 +202,7 @@ export function OperatorApp() {
     return () => window.clearTimeout(t);
   }, [notice]);
   const settings = useSettings(report);
+  applyDisplay(settings);
 
   // ---- Urungkan / ulangi
   const history = useRef(new UndoHistory()).current;
@@ -1866,6 +1868,8 @@ export function OperatorApp() {
       )}
       {messageOpen && (
         <MessageDialog
+          settings={settings}
+          onError={report}
           current={live.message ?? null}
           onShow={(message) => {
             setMessageOpen(false);

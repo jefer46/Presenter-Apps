@@ -3,6 +3,7 @@ import { SlideRenderer } from "./SlideRenderer";
 import { toLiveMedia } from "../lib/media";
 import type { LiveState, Media } from "../lib/types";
 import { formatRemaining } from "../lib/time";
+import { messageDuration } from "../lib/display";
 
 interface Props {
   state: LiveState;
@@ -33,10 +34,6 @@ export function useNow(active: boolean): number {
   return now;
 }
 
-/** Durasi gulir pesan sebanding dengan panjangnya, agar kecepatan baca tetap. */
-function messageDuration(message: string): string {
-  return `${Math.max(10, Math.round(message.length * 0.28))}s`;
-}
 
 /** Menampilkan status Live apa adanya: dipakai proyektor dan panel Live operator. */
 export function LiveView({ state, logo, churchName, theme, playback, still, animate, scale, videoRef }: Props) {
@@ -46,7 +43,7 @@ export function LiveView({ state, logo, churchName, theme, playback, still, anim
   const overlay =
     message && mode !== "black" ? (
       <div
-        className={message.length <= 40 ? "slide__message slide__message--static" : "slide__message"}
+        className={message.length <= 40 ? "slide__message slide__message--short" : "slide__message"}
         style={{ "--message-duration": messageDuration(message) } as React.CSSProperties}
       >
         <span>{message}</span>

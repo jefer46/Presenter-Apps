@@ -35,6 +35,28 @@ export interface Settings {
   /** Remote HP lewat Wi-Fi (server di komputer ini). */
   remoteEnabled: boolean;
   remotePort: number;
+  /** Rasio layar slide (proyektor, pratinjau, thumbnail). */
+  aspectRatio: AspectRatio;
+  /** Huruf slide bawaan; "" = huruf tema. */
+  slideFont: string;
+  /** Ukuran huruf minimum: teks yang lebih kecil dipecah ke slide berikutnya. */
+  minFontSize: MinFontSize;
+  messageSize: "small" | "medium" | "large";
+  messageSpeed: "slow" | "normal" | "fast";
+  messagePosition: "bottom" | "top";
+  messageStyle: MessageStyle;
+  /** Pesan berjalan, diam di tengah, atau otomatis (pesan pendek diam). */
+  messageMotion: "auto" | "scroll" | "static";
+}
+
+export type AspectRatio = "16:9" | "16:10" | "4:3";
+export const ASPECT_RATIOS: AspectRatio[] = ["16:9", "16:10", "4:3"];
+export type MinFontSize = "off" | "small" | "medium" | "large";
+export const MESSAGE_STYLES = ["red", "dark", "gold", "blue", "light", "glass"] as const;
+export type MessageStyle = (typeof MESSAGE_STYLES)[number];
+
+function oneOf<T extends string>(value: string | undefined, options: readonly T[], fallback: T): T {
+  return options.includes(value as T) ? (value as T) : fallback;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -56,6 +78,14 @@ export const DEFAULT_SETTINGS: Settings = {
   songTitle: true,
   remoteEnabled: false,
   remotePort: 8765,
+  aspectRatio: "16:9",
+  slideFont: "",
+  minFontSize: "medium",
+  messageSize: "medium",
+  messageSpeed: "normal",
+  messagePosition: "bottom",
+  messageStyle: "red",
+  messageMotion: "auto",
 };
 
 function clamp(value: number, min: number, max: number, fallback: number): number {
@@ -89,6 +119,14 @@ export function parseSettings(raw: Record<string, string>): Settings {
     songTitle: raw.song_title !== "off",
     remoteEnabled: raw.remote_enabled === "on",
     remotePort: Math.round(clamp(Number(raw.remote_port ?? d.remotePort), 1024, 65535, d.remotePort)),
+    aspectRatio: oneOf(raw.aspect_ratio, ASPECT_RATIOS, d.aspectRatio),
+    slideFont: (raw.slide_font ?? "").slice(0, 80),
+    minFontSize: oneOf(raw.min_font, ["off", "small", "medium", "large"] as const, d.minFontSize),
+    messageSize: oneOf(raw.message_size, ["small", "medium", "large"] as const, d.messageSize),
+    messageSpeed: oneOf(raw.message_speed, ["slow", "normal", "fast"] as const, d.messageSpeed),
+    messagePosition: oneOf(raw.message_position, ["bottom", "top"] as const, d.messagePosition),
+    messageStyle: oneOf(raw.message_style, MESSAGE_STYLES, d.messageStyle),
+    messageMotion: oneOf(raw.message_motion, ["auto", "scroll", "static"] as const, d.messageMotion),
   };
 }
 
@@ -111,6 +149,14 @@ const KEY_OF: Record<keyof Settings, string> = {
   songTitle: "song_title",
   remoteEnabled: "remote_enabled",
   remotePort: "remote_port",
+  aspectRatio: "aspect_ratio",
+  slideFont: "slide_font",
+  minFontSize: "min_font",
+  messageSize: "message_size",
+  messageSpeed: "message_speed",
+  messagePosition: "message_position",
+  messageStyle: "message_style",
+  messageMotion: "message_motion",
 };
 
 export function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void> {

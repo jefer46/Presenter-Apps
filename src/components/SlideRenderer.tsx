@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type ReactNode, type Ref } from "react";
-import type { LiveMedia, LiveMode, SlideLayout } from "../lib/types";
+import type { LiveMedia, LiveMode, SlideLayout, SlideStyle } from "../lib/types";
+import { defaultSlideFont, fontByName, slideWidth } from "../lib/display";
 import { parseCoverText, themeById } from "../lib/themes";
 import { splitRole, type RoleKind } from "../lib/roles";
 
@@ -30,14 +31,14 @@ interface Props {
   /** Judul lagu yang disorot di atas lirik, dan nomornya. */
   songTitle?: string | null;
   songCode?: string | null;
+  /** Gaya teks khusus (huruf, ukuran, warna) di atas tema dan pengaturan. */
+  textStyle?: SlideStyle | null;
   /** Lapisan tambahan di atas slide, mis. pesan berjalan. */
   children?: ReactNode;
 }
 
 /** Penanda pembicara di liturgi berbalas: "P: …", "J: …", "P+J: …". */
 
-/** Lebar slide 16:9 dalam cqh. */
-const SLIDE_WIDTH = 177.8;
 
 interface Line {
   text: string;
@@ -59,7 +60,7 @@ function parseLine(raw: string): Line {
  * membungkus, muat di area isi (88% lebar slide).
  */
 function fitSize(lines: Line[], availableHeight: number, charWidth: number, maxSize: number): number {
-  const usableWidth = 0.88 * SLIDE_WIDTH;
+  const usableWidth = 0.88 * slideWidth();
   for (let size = maxSize; size > 2; size -= 0.25) {
     const charsPerRow = usableWidth / (charWidth * size);
     let height = 0;
@@ -121,7 +122,7 @@ function ContentText({
 
 function CoverText({ text, charWidth, width, scale, animate }: TextProps & { width: number }) {
   const { kicker, title, subtitle } = parseCoverText(text);
-  const size = fitTitle(title, charWidth, (width / 100) * SLIDE_WIDTH, kicker.length + subtitle.length, 15 * scale);
+  const size = fitTitle(title, charWidth, (width / 100) * slideWidth(), kicker.length + subtitle.length, 15 * scale);
   const subtitleSize = Math.min(4.6, 16 / Math.max(subtitle.length, 1));
   return (
     <div className={animate ? "slide__cover slide__fade" : "slide__cover"}>
@@ -162,9 +163,23 @@ export function SlideRenderer({
   videoRef,
   songTitle,
   songCode,
+  textStyle,
   children,
 }: Props) {
   const t = themeById(theme);
+  // Huruf: gaya butir > huruf bawaan pengaturan > huruf tema.
+  const font = fontByName(textStyle?.font) ?? fontByName(defaultSlideFont());
+  const sizeFactor = Math.min(1.6, Math.max(0.6, textStyle?.size ?? 1));
+  const color = textStyle?.color && /^#[0-9a-f]{6}$/i.test(textStyle.color) ? textStyle.color : null;
+  const vars: Record<string, string> = {};
+  if (font) {
+    vars["--slide-font"] = font.family;
+    vars["--slide-title-font"] = font.family;
+  }
+  if (color) {
+    vars["--slide-text"] = color;
+    vars["--slide-title-color"] = color;
+  }
   const kind: SlideLayout = layout ?? "content";
   const visible = mode !== "black";
   // Mode logo dan hitung mundur juga menampilkan teks (nama gereja, sisa waktu).
@@ -186,7 +201,7 @@ export function SlideRenderer({
       data-tone={t.tone}
       data-group={visible ? t.group : undefined}
       data-motion={moving ? "" : undefined}
-      style={moving ? ({ "--md": motionDelay } as CSSProperties) : undefined}
+      style={{ ...vars, ...(moving ? { "--md": motionDelay } : {}) } as CSSProperties}
       data-media={media ? media.fit ?? "cover" : undefined}
     >
       {media ? (
@@ -206,8 +221,8 @@ export function SlideRenderer({
             key={key}
             text={text}
             caption={caption}
-            charWidth={t.charWidth}
-            scale={scale}
+            charWidth={font?.charWidth ?? t.charWidth}
+            scale={scale * sizeFactor}
             animate={animate}
             song={!!songTitle}
           />
@@ -215,9 +230,9 @@ export function SlideRenderer({
           <CoverText
             key={key}
             text={text}
-            charWidth={t.titleCharWidth}
+            charWidth={font ? font.charWidth * 1.1 : t.titleCharWidth}
             width={t.coverWidth}
-            scale={scale}
+            scale={scale * sizeFactor}
             animate={animate}
           />
         ))}

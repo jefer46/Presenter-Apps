@@ -29,6 +29,14 @@ pub const KEYS: &[&str] = &[
     "remote_enabled", // remote HP lewat Wi-Fi: "on" atau "off" (bawaan)
     "remote_port",    // port server remote (bawaan 8765)
     "remote_pin",     // PIN 6 angka untuk ponsel
+    "aspect_ratio",   // rasio slide: "16:9" (bawaan), "16:10", "4:3"
+    "slide_font",     // huruf slide bawaan; kosong = huruf tema
+    "min_font",       // ukuran huruf minimum sebelum teks dipecah: off, small, medium (bawaan), large
+    "message_size",   // pesan di layar: small, medium (bawaan), large
+    "message_speed",  // kecepatan pesan berjalan: slow, normal (bawaan), fast
+    "message_position", // posisi pesan: bottom (bawaan) atau top
+    "message_style",  // gaya pesan: red (bawaan), dark, gold, blue, light, glass
+    "message_motion", // auto (bawaan), scroll, static
 ];
 
 pub fn all(conn: &Connection) -> Result<HashMap<String, String>> {

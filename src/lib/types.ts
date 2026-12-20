@@ -58,6 +58,18 @@ export interface LiveSlide {
   /** Judul & nomor lagu di atas lirik. */
   songTitle?: string | null;
   songCode?: string | null;
+  /** Gaya teks khusus butir ini (huruf, ukuran, warna). */
+  style?: SlideStyle | null;
+}
+
+/** Gaya teks slide; kosong = ikut tema dan pengaturan. */
+export interface SlideStyle {
+  /** Nama huruf dari SLIDE_FONTS (display.ts). */
+  font?: string | null;
+  /** Pengali ukuran teks, 0,6–1,6. */
+  size?: number | null;
+  /** Warna teks, "#rrggbb". */
+  color?: string | null;
 }
 
 /** Foto/video yang tampil di layar (sama dengan struct Rust LiveMedia). */

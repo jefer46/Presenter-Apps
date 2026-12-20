@@ -4,6 +4,7 @@ import { useNow } from "../components/LiveView";
 import { formatRemaining } from "../lib/time";
 import { useForwardKeys, useLiveState } from "./OutputApp";
 import { splitRole } from "../lib/roles";
+import { applyDisplay } from "../lib/display";
 import { useSettings } from "../lib/settings";
 import { locale, setLanguage, t } from "../lib/i18n";
 
@@ -42,6 +43,7 @@ function StageText({ text, className }: { text: string; className: string }) {
 export function StageApp() {
   const live = useLiveState();
   const settings = useSettings(console.error);
+  applyDisplay(settings);
   setLanguage(settings.uiLanguage);
   const now = useNow(true);
   useForwardKeys();

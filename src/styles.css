@@ -295,7 +295,7 @@ h3 {
   container-type: size;
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--slide-aspect, 16 / 9);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -426,7 +426,7 @@ body.output {
   background: #000;
 }
 .output-stage .slide {
-  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100vh * var(--slide-ratio, 1.7778)));
   border-radius: 0;
 }
 
@@ -1136,7 +1136,7 @@ button.link:hover {
   }
 }
 .output-stage .scene--output {
-  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100vh * var(--slide-ratio, 1.7778)));
 }
 .output-stage .scene .slide {
   width: 100%;
@@ -1150,7 +1150,7 @@ button.link:hover {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 9cqh;
+  height: var(--message-height, 9cqh);
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -1158,7 +1158,7 @@ button.link:hover {
   color: #fff;
   font-family: "Inter", "Segoe UI", sans-serif;
   font-weight: 700;
-  font-size: 4.6cqh;
+  font-size: calc(var(--message-height, 9cqh) * 0.51);
   white-space: nowrap;
   text-shadow: none;
 }
@@ -1167,7 +1167,8 @@ button.link:hover {
   padding-left: 100%;
   animation: message-scroll var(--message-duration, 18s) linear infinite;
 }
-.slide__message--static span {
+.slide__message--short span,
+html[data-message-motion="static"] .slide__message span {
   width: 100%;
   padding-left: 0;
   text-align: center;
@@ -2805,4 +2806,79 @@ button.linklike:hover {
 .source-tabs__count {
   opacity: 0.65;
   font-variant-numeric: tabular-nums;
+}
+
+/* Pengaturan pesan di layar: posisi, gaya, dan cara tampil. */
+html[data-message-position="top"] .slide__message {
+  top: 0;
+  bottom: auto;
+}
+html[data-message-motion="scroll"] .slide__message--short span {
+  width: auto;
+  padding-left: 100%;
+  text-align: left;
+  animation: message-scroll var(--message-duration, 18s) linear infinite;
+}
+html[data-message-motion="static"] .slide__message span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-message-style="dark"] .slide__message {
+  background: rgb(8 10 16 / 0.82);
+  color: #fff;
+}
+html[data-message-style="gold"] .slide__message {
+  background: linear-gradient(90deg, #b8860b, #f2c14e 50%, #b8860b);
+  color: #1d1404;
+}
+html[data-message-style="blue"] .slide__message {
+  background: rgb(18 70 170 / 0.92);
+  color: #fff;
+}
+html[data-message-style="light"] .slide__message {
+  background: rgb(255 255 255 / 0.92);
+  color: #14161c;
+}
+html[data-message-style="glass"] .slide__message {
+  background: linear-gradient(0deg, rgb(0 0 0 / 0.65), rgb(0 0 0 / 0));
+  color: #fff;
+  text-shadow: 0 0.2cqh 0.6cqh rgb(0 0 0 / 0.8);
+}
+html[data-message-position="top"][data-message-style="glass"] .slide__message {
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.65), rgb(0 0 0 / 0));
+}
+
+/* Pilihan gaya pesan di Pengaturan: contoh warna yang sama dengan di layar. */
+.message-styles {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.settings__grid--3 > .field:has(.message-styles) {
+  grid-column: span 2;
+}
+.message-style {
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 12px;
+  border: 2px solid transparent;
+  background: rgb(200 30 40);
+  color: #fff;
+}
+.message-style[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.message-style--dark { background: #0d1018; }
+.message-style--gold { background: linear-gradient(90deg, #b8860b, #f2c14e 50%, #b8860b); color: #1d1404; }
+.message-style--blue { background: rgb(18 70 170); }
+.message-style--light { background: #fff; color: #14161c; border-color: var(--border); }
+.message-style--glass { background: linear-gradient(0deg, #333, #888); text-shadow: 0 1px 2px #000; }
+.message-quick {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 10px;
+  align-items: end;
 }

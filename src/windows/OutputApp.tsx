@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { REMOTE_KEYS, api, onLiveChange, onMediaControl, onSettingsChange } from "../lib/api";
+import { applyDisplay } from "../lib/display";
 import { useSettings } from "../lib/settings";
 import type { LiveState, Media } from "../lib/types";
 import { SceneTransition } from "../components/SceneTransition";
@@ -75,6 +76,7 @@ function leaveFullscreen() {
 export function OutputApp() {
   const live = useLiveState();
   const settings = useSettings(console.error);
+  applyDisplay(settings);
   const logo = useLogo(settings.logoMediaId);
   const videoRef = useRef<HTMLVideoElement>(null);
   useForwardKeys(leaveFullscreen);

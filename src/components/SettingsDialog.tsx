@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, onDisplayChange, type DisplayStatus } from "../lib/api";
-import { saveSetting, type Settings } from "../lib/settings";
+import { ASPECT_RATIOS, MESSAGE_STYLES, saveSetting, type MessageStyle, type Settings } from "../lib/settings";
+import { SLIDE_FONTS } from "../lib/display";
 import type { Media, MonitorInfo } from "../lib/types";
 import { Modal } from "./Modal";
 import { RemoteSettings } from "./RemoteSettings";
@@ -13,6 +14,21 @@ interface Props {
   onClose: () => void;
   onTransitions: () => void;
 }
+
+const MESSAGE_STYLE_LABELS: Record<MessageStyle, string> = {
+  red: "Merah (peringatan)",
+  dark: "Gelap",
+  gold: "Emas",
+  blue: "Biru",
+  light: "Terang",
+  glass: "Kaca transparan",
+};
+
+const RATIO_LABELS: Record<string, string> = {
+  "16:9": "16:9 (layar lebar, TV, proyektor modern)",
+  "16:10": "16:10 (laptop, sebagian proyektor)",
+  "4:3": "4:3 (proyektor lama)",
+};
 
 function monitorLabel(m: MonitorInfo, i: number): string {
   return `${t(m.primary ? "Monitor {n} (utama)" : "Monitor {n}", { n: i + 1 })} — ${m.width}×${m.height}`;
@@ -206,6 +222,116 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
           />
           {t("Tampilkan judul lagu (dengan nomor, mis. KJ 54) di atas setiap slide lirik")}
         </label>
+        <div className="settings__grid settings__grid--3">
+          <label className="field">
+            {t("Rasio layar")}
+            <select
+              value={settings.aspectRatio}
+              onChange={(e) => void save("aspectRatio", e.target.value as Settings["aspectRatio"], true)}
+            >
+              {ASPECT_RATIOS.map((r) => (
+                <option key={r} value={r}>
+                  {t(RATIO_LABELS[r])}
+                </option>
+              ))}
+            </select>
+            <small>{t("Samakan dengan layar proyektor agar tidak ada pinggiran hitam.")}</small>
+          </label>
+          <label className="field">
+            {t("Jenis huruf bawaan")}
+            <select
+              value={settings.slideFont}
+              style={{ fontFamily: SLIDE_FONTS.find((f) => f.name === settings.slideFont)?.family }}
+              onChange={(e) => void save("slideFont", e.target.value)}
+            >
+              <option value="">{t("Ikuti tema")}</option>
+              {SLIDE_FONTS.map((f) => (
+                <option key={f.name} value={f.name} style={{ fontFamily: f.family }}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+            <small>{t("Dipakai di semua slide, kecuali butir yang punya huruf sendiri.")}</small>
+          </label>
+          <label className="field">
+            {t("Ukuran huruf minimum")}
+            <select
+              value={settings.minFontSize}
+              onChange={(e) => void save("minFontSize", e.target.value as Settings["minFontSize"])}
+            >
+              <option value="off">{t("Mati (perkecil saja)")}</option>
+              <option value="small">{t("Kecil")}</option>
+              <option value="medium">{t("Sedang")}</option>
+              <option value="large">{t("Besar")}</option>
+            </select>
+            <small>{t("Teks yang akan tampil lebih kecil dari ini dipecah ke slide berikutnya.")}</small>
+          </label>
+        </div>
+      </section>
+
+      <section className="settings__section">
+        <h3>{t("Pesan di layar")}</h3>
+        <div className="settings__grid settings__grid--3">
+          <label className="field">
+            {t("Ukuran pesan")}
+            <select
+              value={settings.messageSize}
+              onChange={(e) => void save("messageSize", e.target.value as Settings["messageSize"])}
+            >
+              <option value="small">{t("Kecil")}</option>
+              <option value="medium">{t("Sedang")}</option>
+              <option value="large">{t("Besar")}</option>
+            </select>
+          </label>
+          <label className="field">
+            {t("Kecepatan gulir")}
+            <select
+              value={settings.messageSpeed}
+              onChange={(e) => void save("messageSpeed", e.target.value as Settings["messageSpeed"])}
+            >
+              <option value="slow">{t("Lambat")}</option>
+              <option value="normal">{t("Normal")}</option>
+              <option value="fast">{t("Cepat")}</option>
+            </select>
+          </label>
+          <label className="field">
+            {t("Cara tampil")}
+            <select
+              value={settings.messageMotion}
+              onChange={(e) => void save("messageMotion", e.target.value as Settings["messageMotion"])}
+            >
+              <option value="auto">{t("Otomatis (pesan pendek diam, panjang bergulir)")}</option>
+              <option value="scroll">{t("Selalu bergulir")}</option>
+              <option value="static">{t("Selalu diam")}</option>
+            </select>
+          </label>
+          <label className="field">
+            {t("Posisi")}
+            <select
+              value={settings.messagePosition}
+              onChange={(e) => void save("messagePosition", e.target.value as Settings["messagePosition"])}
+            >
+              <option value="bottom">{t("Bawah")}</option>
+              <option value="top">{t("Atas")}</option>
+            </select>
+          </label>
+          <div className="field">
+            {t("Gaya pesan")}
+            <div className="message-styles">
+              {MESSAGE_STYLES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={`message-style message-style--${m}`}
+                  aria-pressed={settings.messageStyle === m}
+                  onClick={() => void save("messageStyle", m)}
+                >
+                  {t(MESSAGE_STYLE_LABELS[m])}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </section>
 
       <RemoteSettings settings={settings} onError={onError} />
