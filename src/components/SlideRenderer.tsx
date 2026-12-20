@@ -114,6 +114,15 @@ function CoverText({ text, charWidth, width, scale, animate }: TextProps & { wid
  * thumbnail. Ukuran huruf memakai satuan container (cqh) sehingga tata
  * letaknya identik di layar sebesar apa pun.
  */
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** Warna terang (luminans tinggi) memakai teks gelap. */
+export function isLightColor(hex: string): boolean {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150;
+}
+
 export function SlideRenderer({
   text = "",
   caption,
@@ -137,7 +146,7 @@ export function SlideRenderer({
   // Huruf: gaya butir > huruf bawaan pengaturan > huruf tema.
   const font = fontByName(textStyle?.font) ?? fontByName(defaultSlideFont());
   const sizeFactor = Math.min(1.6, Math.max(0.6, textStyle?.size ?? 1));
-  const color = textStyle?.color && /^#[0-9a-f]{6}$/i.test(textStyle.color) ? textStyle.color : null;
+  const color = textStyle?.color && HEX.test(textStyle.color) ? textStyle.color : null;
   const vars: Record<string, string> = {};
   if (font) {
     vars["--slide-font"] = font.family;
@@ -153,12 +162,16 @@ export function SlideRenderer({
   const textMode = mode === "normal" || mode === "logo" || mode === "countdown";
   const showText = textMode && text.trim() !== "";
   const media = visible && !bare ? background : null;
+  // Latar warna polos (gaya slide) bila tidak ada foto/video.
+  const solid =
+    visible && !bare && !media && textStyle?.background && HEX.test(textStyle.background) ? textStyle.background : null;
+  if (solid) vars["--slide-solid"] = solid;
   // Kunci berubah saat teks berganti: elemen dibuat ulang dan animasi pudar diputar.
   const key = animate ? `${kind}:${text}` : undefined;
   // Latar bergerak: fase animasi dihitung dari jam dinding saat slide dibuat,
   // sehingga salinan yang sedang ditransisikan tetap selaras.
   const [motionDelay] = useState(() => `${(-((Date.now() / 1000) % 3600)).toFixed(3)}s`);
-  const moving = visible && !media && t.animated && (playback || motion);
+  const moving = visible && !media && !solid && t.animated && (playback || motion);
 
   return (
     <div
@@ -171,12 +184,14 @@ export function SlideRenderer({
       style={{ ...vars, ...(moving ? { "--md": motionDelay } : {}) } as CSSProperties}
       data-media={media ? media.fit ?? "cover" : undefined}
       data-bare={bare ? "" : undefined}
+      data-solid={solid ? (isLightColor(solid) ? "light" : "dark") : undefined}
     >
       {media ? (
         <MediaLayer media={media} playback={playback && !still} sharp={playback || still} videoRef={videoRef} />
       ) : (
         visible &&
-        !bare && (
+        !bare &&
+        !solid && (
           <div className="slide__decor" aria-hidden="true">
             <i />
             <i />

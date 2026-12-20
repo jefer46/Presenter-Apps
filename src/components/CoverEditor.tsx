@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { autoCoverText, DEFAULT_CLOSING_TEXT } from "../lib/themes";
 import { closingText, coverText, formatDate } from "../lib/service";
-import type { LiveMedia, Service, SlideStyle } from "../lib/types";
+import type { BackgroundScope } from "../lib/slideBackground";
+import type { LiveMedia, Media, Service, SlideBackground, SlideStyle } from "../lib/types";
+import { SlideBackgroundFields, previewLook } from "./SlideBackgroundFields";
 import { Modal } from "./Modal";
 import { SlideRenderer } from "./SlideRenderer";
 import { SlideStyleFields } from "./SlideStyleFields";
@@ -11,6 +13,8 @@ export interface CoverEdit {
   /** null = teks otomatis/bawaan. */
   text: string | null;
   style: SlideStyle | null;
+  /** Hanya diisi bila latar diubah. */
+  background?: { value: SlideBackground | null; scope: BackgroundScope };
 }
 
 interface Props {
@@ -19,17 +23,26 @@ interface Props {
   theme: string;
   background: LiveMedia | null;
   scale: number;
+  media: Media[];
+  onMediaAdded: (media: Media) => void;
+  onError: (message: string) => void;
   onSave: (edit: CoverEdit) => void;
   onClose: () => void;
 }
 
 /** Mengubah teks dan huruf halaman sampul atau penutup, dengan pratinjau langsung. */
-export function CoverEditor({ service, which, theme, background, scale, onSave, onClose }: Props) {
+export function CoverEditor({ service, which, theme, background, scale, media, onMediaAdded, onError, onSave, onClose }: Props) {
   const isCover = which === "cover";
   const automatic = isCover ? autoCoverText(service.title) : DEFAULT_CLOSING_TEXT;
   const [text, setText] = useState(isCover ? coverText(service) : closingText(service));
   const [style, setStyle] = useState<SlideStyle | null>(isCover ? service.coverStyle : service.closingStyle);
   const isAuto = text.trim() === automatic.trim();
+  const initialBg = (isCover ? service.coverBackground : service.closingBackground) ?? null;
+  const [bg, setBg] = useState<SlideBackground | null>(initialBg);
+  const [scope, setScope] = useState<BackgroundScope>("slide");
+  const bgChanged = JSON.stringify(bg) !== JSON.stringify(initialBg) || scope !== "slide";
+  // `background` = latar ibadah; dipakai bila "Bawaan" dipilih.
+  const look = previewLook(bg, media, { background, style });
 
   return (
     <Modal
@@ -45,7 +58,13 @@ export function CoverEditor({ service, which, theme, background, scale, onSave, 
           <button
             type="button"
             className="primary"
-            onClick={() => onSave({ text: isAuto || !text.trim() ? null : text, style })}
+            onClick={() =>
+              onSave({
+                text: isAuto || !text.trim() ? null : text,
+                style,
+                background: bgChanged ? { value: bg, scope } : undefined,
+              })
+            }
           >
             {t("Simpan")}
           </button>
@@ -75,12 +94,22 @@ export function CoverEditor({ service, which, theme, background, scale, onSave, 
           layout={which}
           text={text}
           caption={isCover ? formatDate(service.date) || undefined : undefined}
-          background={background}
-          textStyle={style}
+          background={look.background}
+          textStyle={look.style}
           scale={scale}
         />
       </div>
       <SlideStyleFields value={style} onChange={setStyle} />
+      <SlideBackgroundFields
+        media={media}
+        value={bg}
+        onChange={setBg}
+        scope={scope}
+        onScopeChange={setScope}
+        isCover={isCover}
+        onMediaAdded={onMediaAdded}
+        onError={onError}
+      />
     </Modal>
   );
 }

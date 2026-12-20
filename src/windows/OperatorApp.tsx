@@ -12,7 +12,7 @@ import {
   onRemoteShow,
   type DisplayStatus,
 } from "../lib/api";
-import { getLyricLines, setLyricLines, setSongTitles, songDeck, songDisplayTitle, type Deck } from "../lib/deck";
+import { getLyricLines, setLyricLines, setSongTitles, songDeck, songDisplayTitle, slideLook, type Deck } from "../lib/deck";
 import { parseLiturgy } from "../lib/liturgy";
 import { makeThumbnail, toLiveMedia } from "../lib/media";
 import { pptxToItems, titleFromFile } from "../lib/pptx";
@@ -47,6 +47,7 @@ import type {
   SongInput,
   SongSource,
   SongSummary,
+  SlideBackground,
 } from "../lib/types";
 import { BiblePanel } from "../components/BiblePanel";
 import { CountdownDialog } from "../components/CountdownDialog";
@@ -65,8 +66,10 @@ import { SongEditor } from "../components/SongEditor";
 import { SongLibrary } from "../components/SongLibrary";
 import { ThemePicker, type ThemeChoice } from "../components/ThemePicker";
 import { CoverEditor, type CoverEdit } from "../components/CoverEditor";
-import { SlideTextEditor } from "../components/SlideTextEditor";
-import { slidesToBody, type Slide } from "../lib/lyrics";
+import { SlideTextEditor, type SlideEdit } from "../components/SlideTextEditor";
+import { slidesToBody, type Slide, type SlideLook } from "../lib/lyrics";
+import { applySlideBackground, currentBackground, shiftAfterDelete } from "../lib/slideBackground";
+import { renameSongTitle } from "../lib/service";
 import { fitDeck } from "../lib/fit";
 import { isOver, registerDropTarget, useDragState } from "../lib/pointerDrag";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -153,21 +156,33 @@ function buildServiceDecks(
     return m && !m.missing ? toLiveMedia(m) : null;
   };
   const serviceBackground = background(service.backgroundId);
+  const lookOf = (bg: SlideBackground | null | undefined): SlideLook | undefined => {
+    if (!bg) return undefined;
+    if (bg.kind === "color") return { background: null, color: bg.color };
+    if (bg.kind === "theme") return { background: null, color: null };
+    const m = background(bg.mediaId);
+    return m ? { background: m, color: null } : undefined;
+  };
+  const withLooks = (deck: Deck, looks: (SlideLook | undefined)[]): Deck =>
+    looks.some(Boolean) ? { ...deck, slides: deck.slides.map((s, i) => (looks[i] ? { ...s, look: looks[i] } : s)) } : deck;
   // Slide yang akan tampil di bawah ukuran huruf minimum dipecah (Pengaturan).
   const theme = service.theme ?? fallbackTheme;
   return [
-    { ...coverDeck(service), background: serviceBackground },
-    ...service.items.map((item) =>
-      fitDeck(
+    withLooks({ ...coverDeck(service), background: serviceBackground }, [lookOf(service.coverBackground)]),
+    ...service.items.map((item) => {
+      const deck = fitDeck(
         {
           ...serviceItemDeck(item, bibleItems.get(item.id)),
           background: item.backgroundId != null ? background(item.backgroundId) ?? serviceBackground : serviceBackground,
         },
         theme,
         textScale,
-      ),
-    ),
-    { ...closingDeck(service), background: serviceBackground },
+      );
+      // Latar per slide memakai nomor slide yang tampil (setelah dipecah).
+      const map = item.slideBackgrounds;
+      return map ? withLooks(deck, deck.slides.map((_, i) => lookOf(map[String(i)]))) : deck;
+    }),
+    withLooks({ ...closingDeck(service), background: serviceBackground }, [lookOf(service.closingBackground)]),
   ];
 }
 
@@ -212,6 +227,7 @@ function dropDescription(paths: string[], tab: Tab): string {
 function liveSlideOf(deck: Deck, index: number, theme: string): LiveSlide | null {
   const slide = deck.slides[index];
   if (!slide) return null;
+  const look = slideLook(deck, slide);
   return {
     text: slide.text,
     label: slide.label,
@@ -219,10 +235,10 @@ function liveSlideOf(deck: Deck, index: number, theme: string): LiveSlide | null
     caption: slide.caption ?? null,
     theme,
     layout: slide.layout ?? "content",
-    background: deck.background ?? null,
+    background: look.background,
     songTitle: slide.songTitle ?? null,
     songCode: slide.songCode ?? null,
-    style: deck.style ?? null,
+    style: look.style,
   };
 }
 
@@ -230,7 +246,8 @@ function sameSlides(a: Deck, b: Deck): boolean {
   return (
     a.title === b.title &&
     JSON.stringify(a.slides) === JSON.stringify(b.slides) &&
-    JSON.stringify(a.style ?? null) === JSON.stringify(b.style ?? null)
+    JSON.stringify(a.style ?? null) === JSON.stringify(b.style ?? null) &&
+    JSON.stringify(a.background ?? null) === JSON.stringify(b.background ?? null)
   );
 }
 
@@ -1398,17 +1415,33 @@ export function OperatorApp() {
     previewKind === "service" ? service?.items.find((i) => i.id === selectedItemId && i.kind !== "bible") ?? null : null;
 
   /** Menyimpan butir dengan isi yang disusun ulang dari slide yang tersisa/diubah. */
-  const saveItemSlides = (item: ServiceItem, slides: Slide[], label: string) => {
+  const saveItemSlides = (
+    item: ServiceItem,
+    slides: Slide[],
+    label: string,
+    patch: (input: ServiceInput) => ServiceInput = (input) => input,
+    removedIndex?: number,
+  ) => {
     if (!service) return;
     const body = slidesToBody(slides);
     if (!body.trim() && item.backgroundId == null) {
       removeItem(service.items.findIndex((i) => i.id === item.id));
       return;
     }
-    void saveItems(
-      service.items.map((i) => (i.id === item.id ? { ...toItemInput(i), body, sequence: null } : toItemInput(i))),
-      label,
+    const items = service.items.map((i) =>
+      i.id === item.id
+        ? {
+            ...toItemInput(i),
+            body,
+            sequence: null,
+            // Latar per slide ikut bergeser bila sebuah slide dihapus.
+            slideBackgrounds: removedIndex == null ? i.slideBackgrounds ?? null : shiftAfterDelete(i.slideBackgrounds, removedIndex),
+          }
+        : toItemInput(i),
     );
+    void commitService(patch(toServiceInput(service, items)), label).then((saved) => {
+      if (saved && liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById, defaultTheme, settings.textScale));
+    });
   };
 
   const deleteSlide = (index: number) => {
@@ -1417,27 +1450,55 @@ export function OperatorApp() {
       slideEditableItem,
       preview.slides.filter((s) => s.index !== index),
       t("Hapus slide {n} dari “{title}”", { n: index + 1, title: slideEditableItem.title }),
+      undefined,
+      index,
     );
   };
 
-  const saveSlideText = (index: number, text: string) => {
+  const saveSlideText = (index: number, edit: SlideEdit) => {
     setEditingSlide(null);
-    if (!slideEditableItem || !preview) return;
-    saveItemSlides(
-      slideEditableItem,
-      preview.slides.map((s) => (s.index === index ? { ...s, text } : s)),
-      t("Ubah slide {n} dari “{title}”", { n: index + 1, title: slideEditableItem.title }),
-    );
+    if (!slideEditableItem || !preview || !service) return;
+    const item = slideEditableItem;
+    const { text, background: bg, songTitle } = edit;
+    const patch = (input: ServiceInput): ServiceInput => {
+      let out = input;
+      if (songTitle) out = renameSongTitle(out, songTitle.from, songTitle.to);
+      if (bg) out = applySlideBackground(out, { kind: "item", itemId: item.id, index }, bg.value, bg.scope);
+      return out;
+    };
+    const label = songTitle
+      ? t("Ganti judul lagu “{from}” → “{to}”", { from: songTitle.from, to: songTitle.to })
+      : bg
+        ? t("Ubah latar slide {n} dari “{title}”", { n: index + 1, title: item.title })
+        : t("Ubah slide {n} dari “{title}”", { n: index + 1, title: item.title });
+    if (text.trim() === preview.slides[index]?.text.trim()) {
+      // Isi tidak berubah: susunan lagu tidak disentuh.
+      void commitService(patch(toServiceInput(service)), label).then((saved) => {
+        if (saved && liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById, defaultTheme, settings.textScale));
+      });
+      return;
+    }
+    saveItemSlides(item, preview.slides.map((s) => (s.index === index ? { ...s, text } : s)), label, patch);
+  };
+
+  const addMediaFromEditor = (added: Media) => {
+    setMedia((list) => (list.some((m) => m.id === added.id) ? list : [...list, added]));
+    void refreshMedia();
   };
 
   const saveCover = async (which: "cover" | "closing", edit: CoverEdit) => {
     if (!service) return;
     setEditingCover(null);
-    const input = toServiceInput(service);
-    const saved = await commitService(
+    const base = toServiceInput(service);
+    const edited =
       which === "cover"
-        ? { ...input, coverText: edit.text, coverStyle: edit.style }
-        : { ...input, closingText: edit.text, closingStyle: edit.style },
+        ? { ...base, coverText: edit.text, coverStyle: edit.style }
+        : { ...base, closingText: edit.text, closingStyle: edit.style };
+    const input = edit.background
+      ? applySlideBackground(edited, { kind: which }, edit.background.value, edit.background.scope)
+      : edited;
+    const saved = await commitService(
+      input,
       t(which === "cover" ? "Ubah halaman sampul" : "Ubah halaman penutup"),
     );
     if (saved && liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById, defaultTheme, settings.textScale), serviceTheme);
@@ -2105,8 +2166,8 @@ export function OperatorApp() {
             songCode={nextSlide?.slide.songCode}
             theme={nextTheme}
             layout={nextSlide?.slide.layout}
-            background={nextSlide?.deck.background}
-            textStyle={nextSlide?.deck.style}
+            background={nextSlide ? slideLook(nextSlide.deck, nextSlide.slide).background : null}
+            textStyle={nextSlide ? slideLook(nextSlide.deck, nextSlide.slide).style : null}
             scale={settings.textScale}
           />
           <p className="live__meta">
@@ -2149,7 +2210,11 @@ export function OperatorApp() {
           background={preview.background ?? null}
           textStyle={preview.style ?? null}
           scale={settings.textScale}
-          onSave={(text) => saveSlideText(editingSlide, text)}
+          media={media}
+          slideBackground={currentBackground(service ?? { items: [] }, { kind: "item", itemId: slideEditableItem.id, index: editingSlide })}
+          onMediaAdded={addMediaFromEditor}
+          onError={setError}
+          onSave={(edit) => saveSlideText(editingSlide, edit)}
           onClose={() => setEditingSlide(null)}
         />
       )}
@@ -2160,6 +2225,9 @@ export function OperatorApp() {
           theme={serviceTheme}
           background={serviceDecks.find((d) => d.key === (editingCover === "cover" ? COVER_KEY : CLOSING_KEY))?.background ?? null}
           scale={settings.textScale}
+          media={media}
+          onMediaAdded={addMediaFromEditor}
+          onError={setError}
           onSave={(edit) => void saveCover(editingCover, edit)}
           onClose={() => setEditingCover(null)}
         />

@@ -1,13 +1,73 @@
 //! Susunan ibadah: daftar urut butir (lagu, teks liturgi, bacaan Alkitab).
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 use crate::db::{self, Song};
 use crate::error::{Error, Result};
-use crate::live::SlideStyle;
+use crate::live::{hex_color, SlideStyle};
+
+/// Latar khusus satu slide (atau sampul/penutup): latar tema, warna polos, atau foto/video.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum SlideBackground {
+    Theme,
+    Color {
+        color: String,
+    },
+    Media {
+        #[serde(rename = "mediaId")]
+        media_id: i64,
+    },
+}
+
+impl SlideBackground {
+    fn normalized(self) -> Option<SlideBackground> {
+        match self {
+            SlideBackground::Color { color } => hex_color(Some(color)).map(|color| SlideBackground::Color { color }),
+            SlideBackground::Media { media_id } if media_id > 0 => Some(SlideBackground::Media { media_id }),
+            SlideBackground::Media { .. } => None,
+            SlideBackground::Theme => Some(SlideBackground::Theme),
+        }
+    }
+
+    fn from_json(value: Option<String>) -> Option<SlideBackground> {
+        value.and_then(|v| serde_json::from_str::<SlideBackground>(&v).ok()).and_then(SlideBackground::normalized)
+    }
+
+    fn to_json(value: Option<SlideBackground>) -> Option<String> {
+        value.and_then(SlideBackground::normalized).and_then(|b| serde_json::to_string(&b).ok())
+    }
+}
+
+/// Latar per slide sebuah butir: nomor slide (mulai 0) → latar.
+pub type SlideBackgrounds = BTreeMap<u32, SlideBackground>;
+
+const MAX_SLIDE_BACKGROUNDS: usize = 500;
+
+fn slide_backgrounds_from_json(value: Option<String>) -> Option<SlideBackgrounds> {
+    let map = value.and_then(|v| serde_json::from_str::<BTreeMap<u32, serde_json::Value>>(&v).ok())?;
+    let clean: SlideBackgrounds = map
+        .into_iter()
+        .filter_map(|(k, v)| serde_json::from_value::<SlideBackground>(v).ok().and_then(SlideBackground::normalized).map(|b| (k, b)))
+        .collect();
+    (!clean.is_empty()).then_some(clean)
+}
+
+fn slide_backgrounds_to_json(value: Option<SlideBackgrounds>) -> Option<String> {
+    let clean: SlideBackgrounds = value?
+        .into_iter()
+        .take(MAX_SLIDE_BACKGROUNDS)
+        .filter_map(|(k, b)| b.normalized().map(|b| (k, b)))
+        .collect();
+    if clean.is_empty() {
+        None
+    } else {
+        serde_json::to_string(&clean).ok()
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -65,6 +125,8 @@ pub struct ServiceItem {
     pub song: Option<Song>,
     /// Huruf/ukuran/warna khusus butir ini; `None` = ikut tema dan pengaturan.
     pub style: Option<SlideStyle>,
+    /// Latar khusus slide tertentu (nomor slide mulai 0).
+    pub slide_backgrounds: Option<SlideBackgrounds>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -83,6 +145,9 @@ pub struct Service {
     pub background_id: Option<i64>,
     pub cover_style: Option<SlideStyle>,
     pub closing_style: Option<SlideStyle>,
+    /// Latar khusus sampul dan penutup; `None` = ikut latar ibadah.
+    pub cover_background: Option<SlideBackground>,
+    pub closing_background: Option<SlideBackground>,
     /// Nama file asal bila ibadah dibuat dari impor Word/PowerPoint.
     pub source: Option<String>,
     /// Waktu dibuat (UTC), agar urungkan-hapus mengembalikan waktu aslinya.
@@ -106,6 +171,8 @@ pub struct ServiceItemInput {
     pub background_id: Option<i64>,
     #[serde(default)]
     pub style: Option<SlideStyle>,
+    #[serde(default)]
+    pub slide_backgrounds: Option<SlideBackgrounds>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -126,6 +193,10 @@ pub struct ServiceInput {
     pub cover_style: Option<SlideStyle>,
     #[serde(default)]
     pub closing_style: Option<SlideStyle>,
+    #[serde(default)]
+    pub cover_background: Option<SlideBackground>,
+    #[serde(default)]
+    pub closing_background: Option<SlideBackground>,
     /// Nama file asal; `None` saat menyimpan ulang mempertahankan nilai lama.
     #[serde(default)]
     pub source: Option<String>,
@@ -174,7 +245,8 @@ pub fn list(conn: &Connection) -> Result<Vec<ServiceSummary>> {
 pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
     let head = conn
         .query_row(
-            "SELECT id, title, date, theme, cover_text, closing_text, background_id, cover_style, closing_style, source, created_at
+            "SELECT id, title, date, theme, cover_text, closing_text, background_id, cover_style, closing_style, source, created_at,
+                    cover_background, closing_background
              FROM services WHERE id = ?1",
             params![id],
             |r| {
@@ -190,6 +262,8 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
                     closing_style: SlideStyle::from_json(r.get(8)?),
                     source: r.get(9)?,
                     created_at: r.get(10)?,
+                    cover_background: SlideBackground::from_json(r.get(11)?),
+                    closing_background: SlideBackground::from_json(r.get(12)?),
                     items: Vec::new(),
                 })
             },
@@ -199,7 +273,7 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
     let id = service.id;
 
     let mut stmt = conn.prepare_cached(
-        "SELECT id, kind, title, subtitle, body, song_id, sequence, background_id, style
+        "SELECT id, kind, title, subtitle, body, song_id, sequence, background_id, style, slide_backgrounds
          FROM service_items WHERE service_id = ?1 ORDER BY position, id",
     )?;
     let rows = stmt.query_map(params![id], |r| {
@@ -214,6 +288,7 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
             background_id: r.get(7)?,
             song: None,
             style: SlideStyle::from_json(r.get(8)?),
+            slide_backgrounds: slide_backgrounds_from_json(r.get(9)?),
         })
     })?;
     let mut items = rows.collect::<rusqlite::Result<Vec<_>>>()?;
@@ -248,6 +323,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
     let closing_text = slide_text(input.closing_text);
     let cover_style = SlideStyle::to_json(&input.cover_style.and_then(SlideStyle::normalized));
     let closing_style = SlideStyle::to_json(&input.closing_style.and_then(SlideStyle::normalized));
+    let cover_background = SlideBackground::to_json(input.cover_background);
+    let closing_background = SlideBackground::to_json(input.closing_background);
     let source = blank_to_none(input.source).map(|s| s.chars().take(200).collect::<String>());
 
     let tx = conn.transaction()?;
@@ -256,9 +333,23 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
             let changed = tx.execute(
                 "UPDATE services
                  SET title = ?1, date = ?2, theme = ?3, cover_text = ?4, closing_text = ?5, background_id = ?6,
-                     cover_style = ?7, closing_style = ?8, source = COALESCE(?10, source), updated_at = datetime('now')
+                     cover_style = ?7, closing_style = ?8, source = COALESCE(?10, source),
+                     cover_background = ?11, closing_background = ?12, updated_at = datetime('now')
                  WHERE id = ?9",
-                params![title, date, theme, cover_text, closing_text, input.background_id, cover_style, closing_style, id, source],
+                params![
+                    title,
+                    date,
+                    theme,
+                    cover_text,
+                    closing_text,
+                    input.background_id,
+                    cover_style,
+                    closing_style,
+                    id,
+                    source,
+                    cover_background,
+                    closing_background
+                ],
             )?;
             if changed == 0 {
                 return Err(Error::Invalid(format!("Ibadah #{id} tidak ditemukan")));
@@ -267,9 +358,22 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         }
         None => {
             tx.execute(
-                "INSERT INTO services (title, date, theme, cover_text, closing_text, background_id, cover_style, closing_style, source)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-                params![title, date, theme, cover_text, closing_text, input.background_id, cover_style, closing_style, source],
+                "INSERT INTO services (title, date, theme, cover_text, closing_text, background_id, cover_style, closing_style, source,
+                                       cover_background, closing_background)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                params![
+                    title,
+                    date,
+                    theme,
+                    cover_text,
+                    closing_text,
+                    input.background_id,
+                    cover_style,
+                    closing_style,
+                    source,
+                    cover_background,
+                    closing_background
+                ],
             )?;
             tx.last_insert_rowid()
         }
@@ -282,11 +386,12 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         let title = item.title.trim().to_string();
         let body = item.body.replace("\r\n", "\n");
         let style = SlideStyle::to_json(&item.style.and_then(SlideStyle::normalized));
+        let slide_backgrounds = slide_backgrounds_to_json(item.slide_backgrounds);
         let updated = match item.id {
             Some(item_id) => tx.execute(
                 "UPDATE service_items
                  SET position = ?1, kind = ?2, title = ?3, subtitle = ?4, body = ?5, song_id = ?6, sequence = ?7,
-                     background_id = ?8, style = ?11
+                     background_id = ?8, style = ?11, slide_backgrounds = ?12
                  WHERE id = ?9 AND service_id = ?10",
                 params![
                     position as i64,
@@ -299,7 +404,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
                     item.background_id,
                     item_id,
                     id,
-                    style
+                    style,
+                    slide_backgrounds
                 ],
             )? == 1,
             None => false,
@@ -309,8 +415,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         } else {
             tx.execute(
                 "INSERT INTO service_items
-                    (service_id, position, kind, title, subtitle, body, song_id, sequence, background_id, style)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                    (service_id, position, kind, title, subtitle, body, song_id, sequence, background_id, style, slide_backgrounds)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
                 params![
                     id,
                     position as i64,
@@ -321,7 +427,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
                     item.song_id,
                     sequence,
                     item.background_id,
-                    style
+                    style,
+                    slide_backgrounds
                 ],
             )?;
             tx.last_insert_rowid()
@@ -383,6 +490,7 @@ pub fn duplicate(conn: &mut Connection, id: i64, title: String, date: Option<Str
             sequence: i.sequence,
             background_id: i.background_id,
             style: i.style,
+            slide_backgrounds: i.slide_backgrounds,
         })
         .collect();
     save(
@@ -398,6 +506,8 @@ pub fn duplicate(conn: &mut Connection, id: i64, title: String, date: Option<Str
             background_id: source.background_id,
             cover_style: source.cover_style,
             closing_style: source.closing_style,
+            cover_background: source.cover_background,
+            closing_background: source.closing_background,
             // Salinan dibuat di aplikasi, bukan hasil impor.
             source: None,
             created_at: None,
@@ -422,6 +532,7 @@ mod tests {
             sequence: None,
             background_id: None,
             style: None,
+            slide_backgrounds: None,
         }
     }
 
@@ -436,6 +547,8 @@ mod tests {
             background_id: None,
             cover_style: None,
             closing_style: None,
+            cover_background: None,
+            closing_background: None,
             source: None,
             created_at: None,
             items,
@@ -465,7 +578,7 @@ mod tests {
     #[test]
     fn item_and_cover_styles_are_saved_and_duplicated() {
         let mut conn = open_in_memory().unwrap();
-        let styled = SlideStyle { font: Some("Lora".into()), size: Some(1.3), color: Some("#ffcc00".into()) };
+        let styled = SlideStyle { font: Some("Lora".into()), size: Some(1.3), color: Some("#ffcc00".into()), background: None };
         let mut text = item(ItemKind::Text, "Votum");
         text.style = Some(styled.clone());
         let saved = save(
@@ -484,6 +597,43 @@ mod tests {
         let copy = duplicate(&mut conn, saved.id, "Salinan".into(), None).unwrap();
         assert_eq!(copy.items[0].style, Some(styled));
         assert_eq!(copy.cover_style, saved.cover_style);
+    }
+
+    #[test]
+    fn slide_backgrounds_are_saved_cleaned_and_duplicated() {
+        let mut conn = open_in_memory().unwrap();
+        let mut text = item(ItemKind::Text, "Votum");
+        let mut map = SlideBackgrounds::new();
+        map.insert(0, SlideBackground::Color { color: "#AA0000".into() });
+        map.insert(2, SlideBackground::Media { media_id: 7 });
+        map.insert(3, SlideBackground::Color { color: "red".into() });
+        map.insert(4, SlideBackground::Theme);
+        text.slide_backgrounds = Some(map);
+        let saved = save(
+            &mut conn,
+            ServiceInput {
+                cover_background: Some(SlideBackground::Media { media_id: 3 }),
+                closing_background: Some(SlideBackground::Media { media_id: 0 }),
+                ..input(vec![text, item(ItemKind::Text, "Salam")])
+            },
+        )
+        .unwrap();
+        let got = saved.items[0].slide_backgrounds.clone().unwrap();
+        assert_eq!(got.len(), 3);
+        assert_eq!(got[&0], SlideBackground::Color { color: "#aa0000".into() });
+        assert_eq!(got[&2], SlideBackground::Media { media_id: 7 });
+        assert_eq!(got[&4], SlideBackground::Theme);
+        assert_eq!(saved.items[1].slide_backgrounds, None);
+        assert_eq!(saved.cover_background, Some(SlideBackground::Media { media_id: 3 }));
+        assert_eq!(saved.closing_background, None);
+        let copy = duplicate(&mut conn, saved.id, "Salinan".into(), None).unwrap();
+        assert_eq!(copy.items[0].slide_backgrounds, saved.items[0].slide_backgrounds);
+        assert_eq!(copy.cover_background, saved.cover_background);
+        // Bentuk JSON yang dipakai antarmuka.
+        assert_eq!(
+            serde_json::to_string(&SlideBackground::Media { media_id: 5 }).unwrap(),
+            r#"{"kind":"media","mediaId":5}"#
+        );
     }
 
     #[test]

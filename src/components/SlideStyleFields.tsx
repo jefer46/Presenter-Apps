@@ -13,6 +13,8 @@ export function cleanStyle(style: SlideStyle): SlideStyle | null {
   if (style.font) out.font = style.font;
   if (style.size != null && Math.abs(style.size - 1) > 0.001) out.size = style.size;
   if (style.color) out.color = style.color;
+  // Latar warna polos diatur di editor latar slide; tetap dibawa.
+  if (style.background) out.background = style.background;
   return Object.keys(out).length ? out : null;
 }
 
@@ -67,8 +69,12 @@ export function SlideStyleFields({ value, onChange }: Props) {
           )}
         </span>
       </div>
-      {value && (
-        <button type="button" className="style-fields__reset" onClick={() => onChange(null)}>
+      {value && (value.font || value.size != null || value.color) && (
+        <button
+          type="button"
+          className="style-fields__reset"
+          onClick={() => onChange(value.background ? { background: value.background } : null)}
+        >
           {t("Kembalikan ke bawaan")}
         </button>
       )}

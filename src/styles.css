@@ -3190,6 +3190,38 @@ body.is-dragging * {
   display: none !important;
 }
 
+/* Latar warna polos khusus slide/butir: tanpa pola dan foto tema. */
+.slide[data-solid] {
+  background: var(--slide-solid) !important;
+}
+.slide[data-solid]::before,
+.slide[data-solid]::after {
+  display: none !important;
+}
+.slide[data-theme][data-solid="dark"] {
+  --slide-text: #ffffff;
+  --slide-title-color: #ffffff;
+  --slide-heading: #ffd27a;
+  --slide-people: #ffe08a;
+  --slide-caption: #e2e2e2;
+  --slide-accent: #ffd27a;
+  --slide-subtitle: #ffffff;
+}
+.slide[data-theme][data-solid="light"] {
+  --slide-text: #15171c;
+  --slide-title-color: #15171c;
+  --slide-heading: #8a4b00;
+  --slide-people: #7a3d00;
+  --slide-caption: #3c3f46;
+  --slide-accent: #8a4b00;
+  --slide-subtitle: #15171c;
+  --slide-shadow: none;
+}
+.slide-card__bg {
+  margin-left: 0.35em;
+  color: var(--accent);
+}
+
 /* Props: logo dan jam kecil di pojok slide. */
 .slide__props {
   position: absolute;
@@ -3514,4 +3546,79 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
 }
 .settings__logo-preview small {
   color: var(--muted);
+}
+
+/* Latar per slide (SlideBackgroundFields). */
+.bg-fields {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 0;
+}
+.bg-fields legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.segmented button {
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+.segmented button.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--text);
+}
+.bg-fields__colors {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bg-fields__colors input[type="color"] {
+  width: 40px;
+  height: 28px;
+  padding: 0 2px;
+}
+.bg-fields__swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid rgb(127 127 127 / 0.5);
+}
+.bg-fields__swatch.is-active {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.bg-fields__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 13px;
+}
+.bg-fields__scope label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.bg-picker__add .bg-picker__thumb {
+  font-size: 22px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.bg-fields__scope input[type="radio"] {
+  width: auto;
+  margin: 0;
+}
+.bg-fields__scope label {
+  white-space: nowrap;
 }

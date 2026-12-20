@@ -1,6 +1,7 @@
 import type { Slide } from "../lib/lyrics";
 import { SlideRenderer } from "./SlideRenderer";
 import { sectionGroup } from "../lib/lyrics";
+import { slideLook } from "../lib/deck";
 import { t } from "../lib/i18n";
 
 interface Props {
@@ -34,16 +35,21 @@ export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada 
           >
             <span className="slide-card__label">
               {slide.index + 1}. {slide.label}
+              {slide.look && (
+                <span className="slide-card__bg" title={t("Latar khusus slide ini")} aria-label={t("Latar khusus slide ini")}>
+                  ◐
+                </span>
+              )}
             </span>
             <SlideRenderer
               text={slide.text}
               caption={slide.caption}
               theme={theme}
               layout={slide.layout}
-              background={background}
+              background={slideLook({ background, style: textStyle }, slide).background}
               songTitle={slide.songTitle}
               songCode={slide.songCode}
-              textStyle={textStyle}
+              textStyle={slideLook({ background, style: textStyle }, slide).style}
             />
           </button>
           {(onEdit || onDelete) && (

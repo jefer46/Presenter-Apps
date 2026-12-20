@@ -160,7 +160,7 @@ src/                        Frontend React
   lib/deck.ts               Lagu / perikop → deck slide
   lib/liturgy.ts            Paragraf Word → susunan ibadah (+ liturgy.test.ts)
   lib/service.ts            Butir ibadah → deck slide (+ sampul dan penutup)
-  lib/themes.ts             Katalog 42 tema (+ themes.test.ts)
+  lib/themes.ts             Katalog 52 tema (+ themes.test.ts)
   lib/i18n.ts, i18n-en.ts   Bahasa antarmuka (teks Indonesia sebagai kunci, kamus English)
   lib/lyricsOnline.ts       Pencarian lirik LRCLIB dan peringkat hasil (+ tes)
   lib/pptx.ts               Slide PowerPoint → butir ibadah (+ tes)

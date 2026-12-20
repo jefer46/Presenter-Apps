@@ -70,7 +70,18 @@ export interface SlideStyle {
   size?: number | null;
   /** Warna teks, "#rrggbb". */
   color?: string | null;
+  /** Latar warna polos "#rrggbb" (menggantikan latar tema dan foto/video). */
+  background?: string | null;
 }
+
+/** Latar khusus satu slide, sampul, atau penutup (sama dengan enum Rust SlideBackground). */
+export type SlideBackground =
+  | { kind: "theme" }
+  | { kind: "color"; color: string }
+  | { kind: "media"; mediaId: number };
+
+/** Latar per slide: nomor slide (mulai 0, setelah dipecah) → latar. */
+export type SlideBackgrounds = Record<string, SlideBackground>;
 
 /** Foto/video yang tampil di layar (sama dengan struct Rust LiveMedia). */
 export interface LiveMedia {
@@ -177,6 +188,8 @@ export interface ServiceItem {
   song: Song | null;
   /** Huruf/ukuran/warna khusus butir; null = ikut tema dan pengaturan. */
   style: SlideStyle | null;
+  /** Latar khusus slide tertentu; null = semua slide ikut latar butir. */
+  slideBackgrounds?: SlideBackgrounds | null;
 }
 
 export interface Service {
@@ -193,6 +206,9 @@ export interface Service {
   backgroundId: number | null;
   coverStyle: SlideStyle | null;
   closingStyle: SlideStyle | null;
+  /** Latar khusus sampul/penutup; null = ikut latar ibadah. */
+  coverBackground?: SlideBackground | null;
+  closingBackground?: SlideBackground | null;
   /** Nama file asal bila dibuat dari impor Word/PowerPoint. */
   source?: string | null;
   createdAt?: string;
@@ -220,6 +236,7 @@ export interface ServiceItemInput {
   sequence?: string | null;
   backgroundId?: number | null;
   style?: SlideStyle | null;
+  slideBackgrounds?: SlideBackgrounds | null;
 }
 
 export interface ServiceInput {
@@ -232,6 +249,8 @@ export interface ServiceInput {
   backgroundId?: number | null;
   coverStyle?: SlideStyle | null;
   closingStyle?: SlideStyle | null;
+  coverBackground?: SlideBackground | null;
+  closingBackground?: SlideBackground | null;
   /** Nama file asal; null/kosong saat menyimpan ulang mempertahankan nilai lama. */
   source?: string | null;
   /** Hanya untuk memulihkan ibadah yang dihapus. */

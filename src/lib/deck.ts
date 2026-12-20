@@ -64,6 +64,20 @@ export interface Deck extends DeckBackground {
   style?: SlideStyle | null;
 }
 
+/** Latar dan gaya teks yang benar-benar dipakai satu slide (latar khusus slide > latar deck). */
+export function slideLook(
+  deck: Pick<Deck, "background" | "style">,
+  slide: Pick<Slide, "look"> | null | undefined,
+): { background: import("./types").LiveMedia | null; style: SlideStyle | null } {
+  const look = slide?.look;
+  if (!look) {
+    // Warna polos butir menggantikan foto/video yang diwarisi dari ibadah.
+    return { background: deck.style?.background ? null : deck.background ?? null, style: deck.style ?? null };
+  }
+  const style: SlideStyle = { ...(deck.style ?? {}), background: look.color };
+  return { background: look.color ? null : look.background, style };
+}
+
 export function songDeck(song: Song): Deck {
   const code = [song.book, song.number].filter(Boolean).join(" ");
   return {

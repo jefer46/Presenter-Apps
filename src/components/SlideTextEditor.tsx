@@ -1,8 +1,10 @@
 import { useState } from "react";
 import type { Slide } from "../lib/lyrics";
-import type { LiveMedia, SlideStyle } from "../lib/types";
+import type { BackgroundScope } from "../lib/slideBackground";
+import type { LiveMedia, Media, SlideBackground, SlideStyle } from "../lib/types";
 import { Modal } from "./Modal";
 import { SlideRenderer } from "./SlideRenderer";
+import { SlideBackgroundFields, previewLook } from "./SlideBackgroundFields";
 import { t } from "../lib/i18n";
 
 interface Props {
@@ -15,15 +17,47 @@ interface Props {
   background: LiveMedia | null;
   textStyle: SlideStyle | null;
   scale: number;
-  onSave: (text: string) => void;
+  media: Media[];
+  /** Latar khusus slide ini saat dialog dibuka (null = bawaan). */
+  slideBackground: SlideBackground | null;
+  onMediaAdded: (media: Media) => void;
+  onError: (message: string) => void;
+  onSave: (edit: SlideEdit) => void;
   onClose: () => void;
+}
+
+export interface BackgroundEdit {
+  value: SlideBackground | null;
+  scope: BackgroundScope;
+}
+
+export interface SlideEdit {
+  text: string;
+  /** Hanya diisi bila latar diubah. */
+  background?: BackgroundEdit;
+  /** Hanya diisi bila judul lagu diubah; berlaku untuk semua slide berjudul sama. */
+  songTitle?: { from: string; to: string };
 }
 
 /** Mengubah teks satu slide dari tombol ✎ di pojok slide. */
 export function SlideTextEditor(props: Props) {
   const { slide } = props;
   const [text, setText] = useState(slide.text);
-  const changed = text.trim() !== slide.text.trim();
+  const [bg, setBg] = useState<SlideBackground | null>(props.slideBackground);
+  const [scope, setScope] = useState<BackgroundScope>("slide");
+  const bgChanged = JSON.stringify(bg) !== JSON.stringify(props.slideBackground) || scope !== "slide";
+  const [songTitle, setSongTitle] = useState(slide.songTitle ?? "");
+  const titleChanged = !!slide.songTitle && !!songTitle.trim() && songTitle.trim() !== slide.songTitle.trim();
+  const changed = text.trim() !== slide.text.trim() || bgChanged || titleChanged;
+  const save = () =>
+    props.onSave({
+      text,
+      background: bgChanged ? { value: bg, scope } : undefined,
+      songTitle: titleChanged ? { from: slide.songTitle!, to: songTitle.trim() } : undefined,
+    });
+  // Pratinjau: latar slide lain (bawaan) dipakai bila "Bawaan" dipilih.
+  const fallback = { background: props.background, style: props.textStyle };
+  const look = previewLook(bg, props.media, fallback);
   return (
     <Modal
       title={t("Ubah slide {n} — {title}", { n: props.number, title: props.itemTitle })}
@@ -35,7 +69,7 @@ export function SlideTextEditor(props: Props) {
           <button type="button" onClick={props.onClose}>
             {t("Batal")}
           </button>
-          <button type="button" className="primary" disabled={!changed} onClick={() => props.onSave(text)}>
+          <button type="button" className="primary" disabled={!changed} onClick={save}>
             {t("Simpan")}
           </button>
         </>
@@ -43,6 +77,20 @@ export function SlideTextEditor(props: Props) {
     >
       <div className="slide-editor__grid">
         <div>
+          {slide.songTitle && (
+            <label className="field">
+              {t("Judul lagu")}
+              <input
+                value={songTitle}
+                maxLength={200}
+                onChange={(e) => setSongTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && changed) save();
+                }}
+              />
+              <small>{t("Ikut berubah di semua slide yang berjudul sama.")}</small>
+            </label>
+          )}
           <label className="field">
             {t("Teks slide")}
             <textarea
@@ -52,7 +100,7 @@ export function SlideTextEditor(props: Props) {
               spellCheck={false}
               autoFocus
               onKeyDown={(e) => {
-                if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && changed) props.onSave(text);
+                if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && changed) save();
               }}
             />
           </label>
@@ -66,13 +114,22 @@ export function SlideTextEditor(props: Props) {
           layout={slide.layout}
           text={text}
           caption={slide.caption}
-          songTitle={slide.songTitle}
+          songTitle={slide.songTitle ? songTitle.trim() || slide.songTitle : undefined}
           songCode={slide.songCode}
-          background={props.background}
-          textStyle={props.textStyle}
+          background={look.background}
+          textStyle={look.style}
           scale={props.scale}
         />
       </div>
+      <SlideBackgroundFields
+        media={props.media}
+        value={bg}
+        onChange={setBg}
+        scope={scope}
+        onScopeChange={setScope}
+        onMediaAdded={props.onMediaAdded}
+        onError={props.onError}
+      />
     </Modal>
   );
 }

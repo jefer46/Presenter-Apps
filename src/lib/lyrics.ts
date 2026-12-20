@@ -33,6 +33,14 @@ export interface Slide {
   songTitle?: string;
   /** Nomor lagu, mis. "KJ 54". */
   songCode?: string;
+  /** Latar khusus slide ini; tanpa nilai = latar deck. */
+  look?: SlideLook;
+}
+
+/** Latar khusus satu slide: foto/video, atau warna polos, atau (keduanya kosong) latar tema. */
+export interface SlideLook {
+  background: import("./types").LiveMedia | null;
+  color: string | null;
 }
 
 const HEADER = /^\s*\[([^\]]+)\]\s*$/;

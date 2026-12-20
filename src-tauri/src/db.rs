@@ -128,6 +128,12 @@ const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE services ADD COLUMN source TEXT;
     "#,
+    // v9: latar per slide (JSON: nomor slide → latar) serta latar khusus sampul dan penutup.
+    r#"
+    ALTER TABLE service_items ADD COLUMN slide_backgrounds TEXT;
+    ALTER TABLE services ADD COLUMN cover_background TEXT;
+    ALTER TABLE services ADD COLUMN closing_background TEXT;
+    "#,
 ];
 
 /// Lirik contoh buatan sendiri (bukan lagu berhak cipta) untuk

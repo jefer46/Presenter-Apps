@@ -3,7 +3,7 @@
 
 import { api } from "./api";
 import { bookDisplayName, normalizeBookName } from "./bibleBooks";
-import { getLyricLines, bibleDeck, songCodeOf, withSongTitle, type Deck } from "./deck";
+import { getLyricLines, bibleDeck, songCodeOf, songDisplayTitle, withSongTitle, type Deck } from "./deck";
 import { buildSlides } from "./lyrics";
 import { parseReferenceInput } from "./reference";
 import { DEFAULT_CLOSING_TEXT, autoCoverText } from "./themes";
@@ -129,6 +129,7 @@ export function toItemInput(item: ServiceItem): ServiceItemInput {
     sequence: item.sequence,
     backgroundId: item.backgroundId,
     style: item.style,
+    slideBackgrounds: item.slideBackgrounds ?? null,
   };
 }
 
@@ -143,9 +144,31 @@ export function toServiceInput(service: Service, items: ServiceItemInput[] = ser
     backgroundId: service.backgroundId,
     coverStyle: service.coverStyle,
     closingStyle: service.closingStyle,
+    coverBackground: service.coverBackground ?? null,
+    closingBackground: service.closingBackground ?? null,
     source: service.source ?? null,
     createdAt: service.createdAt ?? null,
     items,
+  };
+}
+
+/**
+ * Mengganti judul lagu yang tampil di slide untuk semua butir lagu ibadah
+ * yang judulnya sama (kata "Menyanyi" di depan judul dipertahankan).
+ */
+export function renameSongTitle(input: ServiceInput, from: string, to: string): ServiceInput {
+  const next = to.trim();
+  const key = from.trim().toLocaleLowerCase();
+  if (!next || !key) return input;
+  return {
+    ...input,
+    items: input.items.map((item) => {
+      if (item.kind !== "song" || songDisplayTitle(item.title).toLocaleLowerCase() !== key) return item;
+      const shown = songDisplayTitle(item.title);
+      const at = item.title.lastIndexOf(shown);
+      const title = at >= 0 ? item.title.slice(0, at) + next + item.title.slice(at + shown.length) : next;
+      return { ...item, title };
+    }),
   };
 }
 

@@ -48,6 +48,16 @@ pub struct SlideStyle {
     /// Warna teks "#rrggbb".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
+    /// Latar warna polos "#rrggbb" (menggantikan latar tema dan foto/video).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<String>,
+}
+
+/// "#rrggbb" huruf kecil, atau `None` bila tidak valid.
+pub fn hex_color(value: Option<String>) -> Option<String> {
+    value
+        .map(|c| c.trim().to_ascii_lowercase())
+        .filter(|c| c.len() == 7 && c.starts_with('#') && c[1..].bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 impl SlideStyle {
@@ -61,13 +71,12 @@ impl SlideStyle {
             .filter(|s| s.is_finite())
             .map(|s| (s.clamp(0.6, 1.6) * 100.0).round() / 100.0)
             .filter(|s| (s - 1.0).abs() > f64::EPSILON);
-        let color = self.color.map(|c| c.trim().to_ascii_lowercase()).filter(|c| {
-            c.len() == 7 && c.starts_with('#') && c[1..].bytes().all(|b| b.is_ascii_hexdigit())
-        });
-        if font.is_none() && size.is_none() && color.is_none() {
+        let color = hex_color(self.color);
+        let background = hex_color(self.background);
+        if font.is_none() && size.is_none() && color.is_none() && background.is_none() {
             None
         } else {
-            Some(SlideStyle { font, size, color })
+            Some(SlideStyle { font, size, color, background })
         }
     }
 
@@ -196,12 +205,17 @@ mod tests {
 
     #[test]
     fn slide_style_drops_invalid_values() {
-        let style = SlideStyle { font: Some(" Lora ".into()), size: Some(9.0), color: Some("#FFAA00".into()) };
+        let style = SlideStyle { font: Some(" Lora ".into()), size: Some(9.0), color: Some("#FFAA00".into()), background: Some("#0A0B0C".into()) };
         assert_eq!(
             style.normalized(),
-            Some(SlideStyle { font: Some("Lora".into()), size: Some(1.6), color: Some("#ffaa00".into()) })
+            Some(SlideStyle {
+                font: Some("Lora".into()),
+                size: Some(1.6),
+                color: Some("#ffaa00".into()),
+                background: Some("#0a0b0c".into())
+            })
         );
-        let junk = SlideStyle { font: Some("x;}".into()), size: Some(1.0), color: Some("red".into()) };
+        let junk = SlideStyle { font: Some("x;}".into()), size: Some(1.0), color: Some("red".into()), background: Some("blue".into()) };
         assert_eq!(junk.normalized(), None);
         assert_eq!(SlideStyle::from_json(Some("not json".into())), None);
         let json = SlideStyle::to_json(&Some(SlideStyle { size: Some(1.2), ..Default::default() }));

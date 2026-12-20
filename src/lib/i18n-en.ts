@@ -135,8 +135,8 @@ export const EN: Record<string, string> = {
   "Berkas → Impor Tata Ibadah (Word), atau Ibadah Baru lalu tambahkan lagu (tab Lagu), ayat (tab Alkitab), dan teks liturgi.":
     "File → Import Order of Service (Word), or New Service and then add songs (Songs tab), verses (Bible tab) and liturgy text.",
   "Pilih tema dan latar": "Choose a theme and background",
-  "Tampilan → Tema. Pilih salah satu dari 42 tema (klasik, pola, latar bergerak, Natal, Tahun Baru), atau latar foto/video dari tab Media.":
-    "View → Theme. Pick one of 42 themes (classic, patterns, moving backgrounds, Christmas, New Year), or a photo/video background from the Media tab.",
+  "Tampilan → Tema. Pilih salah satu dari 52 tema (klasik, modern, pola, latar bergerak, Natal, Tahun Baru), atau latar foto/video dari tab Media.":
+    "View → Theme. Pick one of 52 themes (classic, modern, patterns, moving backgrounds, Christmas, New Year), or a photo/video background from the Media tab.",
   "Saat ibadah": "During the service",
   "Klik Sampul lalu tekan panah kanan/clicker untuk maju. Panel Berikutnya menampilkan slide selanjutnya. B = hitam, L = logo.":
     "Click Cover, then press the right arrow/clicker to advance. The Next panel shows the upcoming slide. B = black, L = logo.",
@@ -796,4 +796,25 @@ export const EN: Record<string, string> = {
   "Biru elektrik dengan lingkaran konsentris di samping. Segar dan berenergi.": "Electric blue with concentric circles at the side. Fresh and energetic.",
   "Krem hangat dengan bentuk organik terakota dan hijau sage. Lembut untuk ibadah pagi.": "Warm cream with organic terracotta and sage shapes. Gentle for morning services.",
   "Gradien magenta ke jingga yang tegas dengan lingkaran besar. Berani untuk acara pemuda.": "A bold magenta-to-orange gradient with large circles. Daring for youth events.",
+  "Tambah foto, GIF, atau video loop dari komputer": "Add a photo, GIF or looping video from your computer",
+  "Tambah file…": "Add file…",
+  "Latar slide": "Slide background",
+  "Jenis latar": "Background type",
+  "Bawaan": "Default",
+  "Warna": "Colour",
+  "Gambar / video": "Image / video",
+  "Mengikuti latar butir/ibadah.": "Follows the item/service background.",
+  "Warna latar": "Background colour",
+  "Video diputar berulang (loop) tanpa suara. GIF bergerak juga bisa dipakai.": "Videos loop without sound. Animated GIFs work too.",
+  "Terapkan ke": "Apply to",
+  "Sampul ini saja": "This cover only",
+  "Slide ini saja": "This slide only",
+  "Semua slide, kecuali sampul": "All slides except the cover",
+  "Semua slide, termasuk sampul": "All slides including the cover",
+  "Latar khusus slide ini": "This slide has its own background",
+  "Pilih gambar": "Choose an image",
+  "Ubah latar slide {n} dari “{title}”": "Change background of slide {n} of “{title}”",
+  "Judul lagu": "Song title",
+  "Ikut berubah di semua slide yang berjudul sama.": "Also changes on every slide with the same title.",
+  "Ganti judul lagu “{from}” → “{to}”": "Rename song “{from}” → “{to}”",
 };
