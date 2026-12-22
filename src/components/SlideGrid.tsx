@@ -52,12 +52,12 @@ export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada 
               <span className="slide-card__name">{slide.label}</span>
               {slide.layer && (
                 <span className="slide-card__bg" title={t("Slide bebas: kotak teks/gambar/bentuk")} aria-label={t("Slide bebas: kotak teks/gambar/bentuk")}>
-                  ⊞
+                  <Icon name="grid" size={11} />
                 </span>
               )}
               {slide.look && (
                 <span className="slide-card__bg" title={t("Latar khusus slide ini")} aria-label={t("Latar khusus slide ini")}>
-                  ◐
+                  <Icon name="image" size={11} />
                 </span>
               )}
             </span>

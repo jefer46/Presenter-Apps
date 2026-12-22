@@ -5065,7 +5065,7 @@ div.free-el__input {
   color: var(--muted);
 }
 .panel > .tabs {
-  margin: 0 0 10px;
+  margin: 0 -12px 10px;
   border-width: 0 0 1px;
   border-radius: 0;
   padding: 4px;
