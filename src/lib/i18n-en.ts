@@ -1007,4 +1007,11 @@ export const EN: Record<string, string> = {
   "Belah ketupat": "Diamond",
   "Panah": "Arrow",
   "Bintang": "Star",
+  "Garis tepi huruf (outline)": "Text outline",
+  "Pakai garis tepi": "Use outline",
+  "Warna garis tepi": "Outline colour",
+  "Garis di sekeliling huruf agar terbaca di latar terang/ramai. Bisa diatur lagi per butir.": "A line around the letters so they stay readable on bright or busy backgrounds. Can be changed per item.",
+  "Bawaan (pengaturan)": "Default (settings)",
+  "Tanpa garis tepi": "No outline",
+  "Ubah lirik ini khusus untuk ibadah ini": "Edit these lyrics for this service only",
 };

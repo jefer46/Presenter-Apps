@@ -46,10 +46,14 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
   coret, stabilo, dan warna langsung (tanpa `*`, `**`, dst.). Pilih teks lalu klik tombol format, atau Ctrl+B / Ctrl+I / Ctrl+U.
 - **Pratinjau slide langsung** di editor lagu dan editor butir ibadah (panel kiri): slide ikut berubah setiap kali mengetik.
 - **Tanggal sampul** bisa diubah teksnya atau disembunyikan di editor sampul.
+- **Garis tepi huruf (outline)** seperti di aplikasi presenter lain: nyalakan di Pengaturan → Teks dan slide (warna dan
+  tebal), atau atur per butir/sampul di kolom "Garis tepi huruf" (bawaan, pakai, atau tanpa).
+- **Tampilan operator** bergaya aplikasi presenter profesional: bilah atas berupa tombol ikon dengan label, panel menempel,
+  dan kartu slide dengan pita label berwarna sesuai bagian lagu (Bait, Reff, Bridge).
 - **Judul lagu panjang** dibungkus ke 2–3 baris; lirik otomatis turun agar tidak tertutup.
 - **Editor bebas**: klik teks slide untuk langsung mengeditnya; bilah format (huruf, ukuran, warna, garis tepi huruf, bayangan,
   perataan), menu **Bentuk** (kotak, kotak membulat, lingkaran, garis, segitiga, belah ketupat, panah, bintang), dan panel per bagian.
-- **Editor slide bebas** (tombol **⊞** di sudut slide, atau **Editor bebas…** di editor slide, sampul, dan penutup):
+- **Editor slide bebas** (tombol kisi di sudut slide, atau **Editor bebas…** di editor slide, sampul, dan penutup):
   tambahkan kotak teks, gambar/GIF/video, kotak, lingkaran, dan garis, lalu seret, ubah ukuran, putar, dan atur
   huruf, warna, tepi, sudut, serta keburaman. Teks tema bisa disembunyikan atau dijadikan kotak teks yang bisa digeser.
   Ada garis bantu tengah/tepi, urungkan di dalam editor, dan pilihan terapkan ke slide ini saja atau semua slide butir itu.

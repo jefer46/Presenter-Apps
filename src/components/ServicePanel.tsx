@@ -222,7 +222,7 @@ export function ServicePanel(props: Props) {
                   </button>
                   <span className="item-row__actions">
                     <button type="button" onClick={() => props.onMoveItem(index, -1)} disabled={index === 0} title={t("Naik")}>
-                      ↑
+                      <Icon name="up" size={13} />
                     </button>
                     <button
                       type="button"
@@ -230,13 +230,13 @@ export function ServicePanel(props: Props) {
                       disabled={index === service.items.length - 1}
                       title={t("Turun")}
                     >
-                      ↓
+                      <Icon name="down" size={13} />
                     </button>
                     <button type="button" onClick={() => props.onEditItem(item)} title={t("Ubah")}>
-                      ✎
+                      <Icon name="edit" size={13} />
                     </button>
                     <button type="button" onClick={() => props.onRemoveItem(index)} title={t("Hapus dari ibadah")}>
-                      ✕
+                      <Icon name="close" size={13} />
                     </button>
                   </span>
                 </li>
@@ -325,7 +325,7 @@ function SpecialRow(props: {
       </button>
       <span className="item-row__actions">
         <button type="button" onClick={() => props.onEdit(props.rowKey)} title={t("Ubah")}>
-          ✎
+          <Icon name="edit" size={13} />
         </button>
       </span>
     </li>

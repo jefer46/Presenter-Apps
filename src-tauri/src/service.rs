@@ -619,7 +619,7 @@ mod tests {
     #[test]
     fn item_and_cover_styles_are_saved_and_duplicated() {
         let mut conn = open_in_memory().unwrap();
-        let styled = SlideStyle { font: Some("Lora".into()), size: Some(1.3), color: Some("#ffcc00".into()), background: None };
+        let styled = SlideStyle { font: Some("Lora".into()), size: Some(1.3), color: Some("#ffcc00".into()), background: None, ..Default::default() };
         let mut text = item(ItemKind::Text, "Votum");
         text.style = Some(styled.clone());
         let saved = save(

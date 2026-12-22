@@ -3,7 +3,7 @@ import type { Slide } from "../lib/lyrics";
 import type { LiveMedia, Media, SlideElement, SlideLayer, SlideStyle } from "../lib/types";
 import type { LayerScope } from "../lib/slideLayer";
 import { newElementId } from "../lib/slideLayer";
-import { SLIDE_FONTS, fontByName } from "../lib/display";
+import { SLIDE_FONTS, effectiveOutline, fontByName } from "../lib/display";
 import { toLiveMedia } from "../lib/media";
 import { pickAndImportMedia } from "../lib/mediaImport";
 import { BackgroundPicker } from "./BackgroundPicker";
@@ -234,6 +234,10 @@ export function FreeSlideEditor(props: Props) {
     const id = newElementId();
     const at = measureThemeText(stageRef.current);
     const style = props.textStyle;
+    const outline = effectiveOutline(style);
+    // Garis tepi teks tema ikut terbawa: tebal elemen dalam cqh (setengah garis yang terlihat).
+    const stroke = (size: number) =>
+      outline ? { outline: outline.color, outlineWidth: Math.round(size * outline.width) / 100 } : {};
     // Keterangan (tanggal sampul, nama ayat) ikut tersembunyi: jadikan kotak teks sendiri.
     const caption = props.slide.caption?.trim();
     const capAt = caption ? measureThemeText(stageRef.current, ":scope > .slide__caption") : null;
@@ -251,6 +255,7 @@ export function FreeSlideEditor(props: Props) {
               size: round(capAt.size / 0.9),
               font: style?.font ?? null,
               color: style?.color ?? null,
+              ...stroke(capAt.size),
               align: capAt.align,
               valign: "middle",
               shadow: true,
@@ -273,6 +278,7 @@ export function FreeSlideEditor(props: Props) {
           size: at?.size ?? 7,
           font: style?.font ?? null,
           color: style?.color ?? null,
+          ...stroke(at?.size ?? 7),
           align: at?.align ?? "center",
           valign: "middle",
           shadow: true,

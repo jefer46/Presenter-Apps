@@ -292,6 +292,40 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
             </select>
             <small>{t("Dipakai di semua slide, kecuali butir yang punya huruf sendiri.")}</small>
           </label>
+          <div className="field">
+            {t("Garis tepi huruf (outline)")}
+            <span className="style-fields__color">
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={!!settings.textOutline}
+                  onChange={(e) => void save("textOutline", e.target.checked ? "#000000" : "")}
+                />
+                {t("Pakai garis tepi")}
+              </label>
+              {settings.textOutline && (
+                <>
+                  <input
+                    type="color"
+                    value={settings.textOutline}
+                    onChange={(e) => void save("textOutline", e.target.value)}
+                    aria-label={t("Warna garis tepi")}
+                  />
+                  <input
+                    type="range"
+                    min={1}
+                    max={15}
+                    step={0.5}
+                    value={settings.textOutlineWidth}
+                    onChange={(e) => void save("textOutlineWidth", Number(e.target.value))}
+                    aria-label={t("Tebal garis tepi")}
+                    title={t("Tebal garis tepi")}
+                  />
+                </>
+              )}
+            </span>
+            <small>{t("Garis di sekeliling huruf agar terbaca di latar terang/ramai. Bisa diatur lagi per butir.")}</small>
+          </div>
           <label className="field">
             {t("Ukuran huruf minimum")}
             <select

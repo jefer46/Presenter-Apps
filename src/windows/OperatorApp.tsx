@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { SongbookImportDialog } from "../components/SongbookImportDialog";
-import { RisenMark, Splash } from "../components/Brand";
+import { Splash } from "../components/Brand";
 import { open as openDialog, save as saveDialog, ask } from "@tauri-apps/plugin-dialog";
 import {
   api,
@@ -1853,15 +1853,18 @@ export function OperatorApp() {
   return (
     <div className="operator">
       <header className="topbar">
-        <div className="brand">
-          <RisenMark size={34} />
-          <div className="brand__text">
-            <h1 className="brand__name">
-              RISEN <small>Worship Presenter</small>
-            </h1>
-            <span className="topbar__service">{service ? service.title : t("Belum ada ibadah dibuka")}</span>
-          </div>
-        </div>
+        {/* Judul untuk pembaca layar; nama ibadah sudah tampil di tab. */}
+        <h1 className="sr-only">RISEN Worship Presenter</h1>
+        <button type="button" className="ghost tb tb--theme" onClick={() => setPickingTheme(true)} title={t("Tema, latar, sampul & penutup (Ctrl+T)")}>
+          <Icon name="theme" size={18} /> <span className="tb__label">{themeById(service ? serviceTheme : defaultTheme).name}</span>
+        </button>
+        <span className="topbar__sep" />
+        <button type="button" className="tb" onClick={() => api.openOutput().catch(report)} title={t("Buka layar proyektor (F5)")}>
+          <Icon name="projector" size={18} /> <span className="tb__label">{t("Proyektor")}</span> <kbd>F5</kbd>
+        </button>
+        <button type="button" className="tb" onClick={() => api.openStage().catch(report)} title={t("Layar panggung untuk pemusik (F6)")}>
+          <Icon name="stage" size={18} /> <span className="tb__label">{t("Panggung")}</span> <kbd>F6</kbd>
+        </button>
         <span className="spacer" />
         <button
           type="button"
@@ -1871,8 +1874,8 @@ export function OperatorApp() {
         >
           <span className="dot" /> {displayLabel}
         </button>
-        <button type="button" className="ghost icon-only" onClick={() => setSettingsOpen(true)} title={t("Pengaturan (Ctrl+,)")} aria-label={t("Pengaturan")}>
-          <Icon name="settings" />
+        <button type="button" className="ghost tb" onClick={() => setSettingsOpen(true)} title={t("Pengaturan (Ctrl+,)")}>
+          <Icon name="settings" size={18} /> <span className="tb__label">{t("Pengaturan")}</span>
         </button>
         <button
           type="button"
@@ -1882,15 +1885,6 @@ export function OperatorApp() {
           aria-label={t("Ganti tampilan gelap/terang")}
         >
           <Icon name={uiDark ? "sun" : "moon"} />
-        </button>
-        <button type="button" className="ghost" onClick={() => setPickingTheme(true)} title={t("Tema, latar, sampul & penutup (Ctrl+T)")}>
-          <Icon name="theme" /> {themeById(service ? serviceTheme : defaultTheme).name}
-        </button>
-        <button type="button" onClick={() => api.openOutput().catch(report)} title={t("Buka layar proyektor (F5)")}>
-          <Icon name="projector" /> {t("Proyektor")} <kbd>F5</kbd>
-        </button>
-        <button type="button" onClick={() => api.openStage().catch(report)} title={t("Layar panggung untuk pemusik (F6)")}>
-          <Icon name="stage" /> {t("Panggung")} <kbd>F6</kbd>
         </button>
         <div className="screen-controls" role="group" aria-label={t("Kendali layar proyektor")}>
           {(
@@ -1908,7 +1902,7 @@ export function OperatorApp() {
                 title={t(title)}
                 aria-pressed={live.mode === mode}
               >
-                <Icon name={mode} /> {t(label)} <kbd>{key}</kbd>
+                <Icon name={mode} size={18} /> <span className="tb__label">{t(label)}</span> <kbd>{key}</kbd>
               </button>
               {mode === "logo" && (
                 <button
@@ -1918,7 +1912,7 @@ export function OperatorApp() {
                   title={t("Ubah layar logo…")}
                   aria-label={t("Ubah layar logo…")}
                 >
-                  ✎
+                  <Icon name="edit" size={14} />
                 </button>
               )}
             </Fragment>

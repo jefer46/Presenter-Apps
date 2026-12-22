@@ -3,6 +3,7 @@ import { SlideRenderer } from "./SlideRenderer";
 import { sectionGroup } from "../lib/lyrics";
 import { slideLook } from "../lib/deck";
 import { t } from "../lib/i18n";
+import { Icon } from "./Icon";
 
 interface Props {
   slides: Slide[];
@@ -35,19 +36,6 @@ export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada 
             onClick={() => onShow(slide.index)}
             title={t("Klik untuk tampilkan di proyektor")}
           >
-            <span className="slide-card__label">
-              {slide.index + 1}. {slide.label}
-              {slide.layer && (
-                <span className="slide-card__bg" title={t("Slide bebas: kotak teks/gambar/bentuk")} aria-label={t("Slide bebas: kotak teks/gambar/bentuk")}>
-                  ⊞
-                </span>
-              )}
-              {slide.look && (
-                <span className="slide-card__bg" title={t("Latar khusus slide ini")} aria-label={t("Latar khusus slide ini")}>
-                  ◐
-                </span>
-              )}
-            </span>
             <SlideRenderer
               text={slide.text}
               caption={slide.caption}
@@ -59,6 +47,20 @@ export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada 
               textStyle={slideLook({ background, style: textStyle }, slide).style}
               layer={slide.layer}
             />
+            <span className="slide-card__label">
+              <span className="slide-card__num">{slide.index + 1}</span>
+              <span className="slide-card__name">{slide.label}</span>
+              {slide.layer && (
+                <span className="slide-card__bg" title={t("Slide bebas: kotak teks/gambar/bentuk")} aria-label={t("Slide bebas: kotak teks/gambar/bentuk")}>
+                  ⊞
+                </span>
+              )}
+              {slide.look && (
+                <span className="slide-card__bg" title={t("Latar khusus slide ini")} aria-label={t("Latar khusus slide ini")}>
+                  ◐
+                </span>
+              )}
+            </span>
           </button>
           {(onEdit || onDelete || onFreeEdit) && (
             <span className="slide-card__tools">
@@ -69,12 +71,12 @@ export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada 
                   title={t("Editor slide bebas: kotak teks, gambar/video, bentuk")}
                   aria-label={t("Editor slide bebas: kotak teks, gambar/video, bentuk")}
                 >
-                  ⊞
+                  <Icon name="grid" size={13} />
                 </button>
               )}
               {onEdit && (
                 <button type="button" onClick={() => onEdit(slide.index)} title={t("Ubah slide ini")} aria-label={t("Ubah slide ini")}>
-                  ✎
+                  <Icon name="edit" size={13} />
                 </button>
               )}
               {onDelete && (
@@ -85,7 +87,7 @@ export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada 
                   title={t("Hapus slide ini")}
                   aria-label={t("Hapus slide ini")}
                 >
-                  ×
+                  <Icon name="close" size={13} />
                 </button>
               )}
             </span>

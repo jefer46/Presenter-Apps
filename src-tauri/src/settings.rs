@@ -52,6 +52,8 @@ pub const KEYS: &[&str] = &[
     "prop_clock_corner", // pojok jam: top-left (bawaan), top-right, bottom-left, bottom-right
     "prop_size",         // ukuran props: small, medium (bawaan), large
     "clock_format",      // jam 24 (bawaan) atau 12
+    "text_outline",      // garis tepi huruf slide bawaan "#rrggbb"; kosong = tanpa
+    "text_outline_width", // tebal garis tepi huruf, persen tinggi huruf: 1–15
 ];
 
 pub fn all(conn: &Connection) -> Result<HashMap<String, String>> {

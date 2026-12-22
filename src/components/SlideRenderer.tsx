@@ -3,7 +3,7 @@ import type { LiveMedia, LiveMode, SlideLayer, SlideLayout, SlideStyle } from ".
 import { SlideElements } from "./SlideElements";
 import { RichText } from "./RichText";
 import { stripInline } from "../lib/richText";
-import { defaultSlideFont, fontByName, slideWidth } from "../lib/display";
+import { defaultSlideFont, fontByName, slideWidth, textOutlineCss } from "../lib/display";
 import { parseCoverText, textWidthFactor, themeById } from "../lib/themes";
 import { customLook } from "../lib/customThemes";
 import { contentHeight, contentMaxSize, fitSize, parseLine, songTitleExtra, songTitleLayout, type SongTitleLayout } from "../lib/fit";
@@ -182,6 +182,8 @@ export function SlideRenderer({
     vars["--slide-text"] = color;
     vars["--slide-title-color"] = color;
   }
+  const outline = textOutlineCss(textStyle);
+  if (outline) vars["--slide-outline"] = outline;
   const kind: SlideLayout = layout ?? "content";
   const visible = mode !== "black";
   // Mode logo dan hitung mundur juga menampilkan teks (nama gereja, sisa waktu).
@@ -217,6 +219,7 @@ export function SlideRenderer({
       data-media={media ? media.fit ?? "cover" : undefined}
       data-bare={bare ? "" : undefined}
       data-solid={solid ? (isLightColor(solid) ? "light" : "dark") : undefined}
+      data-outline={outline ? "" : undefined}
       data-pos={cfg?.position && cfg.position !== "center" ? cfg.position : undefined}
       data-vpos={cfg?.vertical && cfg.vertical !== "middle" ? cfg.vertical : undefined}
       data-noshadow={cfg && cfg.shadow === false ? "" : undefined}

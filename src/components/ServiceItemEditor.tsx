@@ -123,7 +123,13 @@ export function ServiceItemEditor({ item, media, onSave, onClose, preview }: Pro
                   value={form.body}
                   onChange={setBody}
                   rows={16}
+                  placeholder={form.kind === "song" && linkedSong ? linkedSong.lyrics : undefined}
                 />
+                {form.kind === "song" && linkedSong && !form.body.trim() && (
+                  <button type="button" className="rte__adopt" onClick={() => setBody(linkedSong.lyrics)}>
+                    {t("Ubah lirik ini khusus untuk ibadah ini")}
+                  </button>
+                )}
                 <small>
                   {form.kind === "song" ? (
                     linkedSong ? (

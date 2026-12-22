@@ -15,6 +15,8 @@ export function cleanStyle(style: SlideStyle): SlideStyle | null {
   if (style.color) out.color = style.color;
   // Latar warna polos diatur di editor latar slide; tetap dibawa.
   if (style.background) out.background = style.background;
+  if (style.outline) out.outline = style.outline;
+  if (style.outline && style.outline !== "none" && style.outlineWidth != null) out.outlineWidth = style.outlineWidth;
   return Object.keys(out).length ? out : null;
 }
 
@@ -69,7 +71,44 @@ export function SlideStyleFields({ value, onChange }: Props) {
           )}
         </span>
       </div>
-      {value && (value.font || value.size != null || value.color) && (
+      <div className="field">
+        {t("Garis tepi huruf")}
+        <span className="style-fields__color">
+          <select
+            value={style.outline === "none" ? "none" : style.outline ? "on" : ""}
+            onChange={(e) => {
+              const v = e.target.value;
+              update(v === "on" ? { outline: style.outline && style.outline !== "none" ? style.outline : "#000000" } : { outline: v || null, outlineWidth: null });
+            }}
+            aria-label={t("Garis tepi huruf")}
+          >
+            <option value="">{t("Bawaan (pengaturan)")}</option>
+            <option value="on">{t("Pakai garis tepi")}</option>
+            <option value="none">{t("Tanpa garis tepi")}</option>
+          </select>
+          {style.outline && style.outline !== "none" && (
+            <>
+              <input
+                type="color"
+                value={style.outline}
+                onChange={(e) => update({ outline: e.target.value })}
+                aria-label={t("Warna garis tepi")}
+              />
+              <input
+                type="range"
+                min={1}
+                max={15}
+                step={0.5}
+                value={style.outlineWidth ?? 5}
+                onChange={(e) => update({ outlineWidth: Number(e.target.value) })}
+                aria-label={t("Tebal garis tepi")}
+                title={t("Tebal garis tepi")}
+              />
+            </>
+          )}
+        </span>
+      </div>
+      {value && (value.font || value.size != null || value.color || value.outline) && (
         <button
           type="button"
           className="style-fields__reset"

@@ -71,6 +71,10 @@ export interface Settings {
   propClockCorner: Corner;
   propSize: "small" | "medium" | "large";
   clockFormat: "24" | "12";
+  /** Garis tepi huruf slide bawaan "#rrggbb"; "" = tanpa. */
+  textOutline: string;
+  /** Tebal garis tepi huruf, persen ukuran huruf (1–15). */
+  textOutlineWidth: number;
 }
 
 export const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"] as const;
@@ -129,6 +133,8 @@ export const DEFAULT_SETTINGS: Settings = {
   propClockCorner: "top-left",
   propSize: "medium",
   clockFormat: "24",
+  textOutline: "",
+  textOutlineWidth: 5,
 };
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -211,6 +217,8 @@ export function parseSettings(raw: Record<string, string>): Settings {
     propClockCorner: oneOf(raw.prop_clock_corner, CORNERS, d.propClockCorner),
     propSize: oneOf(raw.prop_size, ["small", "medium", "large"] as const, d.propSize),
     clockFormat: oneOf(raw.clock_format, ["24", "12"] as const, d.clockFormat),
+    textOutline: raw.text_outline && HEX_COLOR.test(raw.text_outline) ? raw.text_outline.toLowerCase() : "",
+    textOutlineWidth: clamp(Number(raw.text_outline_width ?? d.textOutlineWidth), 1, 15, d.textOutlineWidth),
   };
 }
 
@@ -256,6 +264,8 @@ const KEY_OF: Record<keyof Settings, string> = {
   propClockCorner: "prop_clock_corner",
   propSize: "prop_size",
   clockFormat: "clock_format",
+  textOutline: "text_outline",
+  textOutlineWidth: "text_outline_width",
 };
 
 export function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void> {

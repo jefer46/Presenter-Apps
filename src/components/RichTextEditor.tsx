@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import type { FormatCommand } from "../lib/formatEdit";
 import { activeStyle, docFromMarkup, formatDoc, locate, markupFromDoc, offsetOf, plainOf, replaceRange, styleAt, type RichLine } from "../lib/richDoc";
 import { domToOffset, offsetToDom, readDoc, renderDoc } from "../lib/richDom";
-import type { InlineStyle } from "../lib/richText";
+import { stripInline, type InlineStyle } from "../lib/richText";
 import { FormatToolbar } from "./FormatToolbar";
 
 interface Props {
@@ -25,6 +25,8 @@ interface Props {
   /** Pilih semua teks saat mulai (bersama autoFocus). */
   selectAll?: boolean;
   onBlur?: () => void;
+  /** Teks samar saat kolom kosong (teks berpenanda, ditampilkan tanpa simbol). */
+  placeholder?: string;
 }
 
 interface Snapshot {
@@ -57,6 +59,7 @@ export function RichTextEditor({
   areaStyle,
   selectAll,
   onBlur,
+  placeholder,
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const docRef = useRef<RichLine[]>([[]]);
@@ -425,20 +428,29 @@ export function RichTextEditor({
   return (
     <div className={className ? `rte ${className}` : "rte"}>
       {toolbar && <FormatToolbar active={active} onCommand={runFormat} />}
-      <div
-        ref={rootRef}
-        className="rte__area"
-        contentEditable
-        suppressContentEditableWarning
-        role="textbox"
-        aria-multiline="true"
-        aria-label={ariaLabel}
-        spellCheck={false}
-        {...{ [RICH_EDITOR_ATTR]: "" }}
-        style={{ minHeight: `${rows * 1.5 + 1}em`, ...areaStyle }}
-        onKeyDown={keyDown}
-        onBlur={onBlur}
-      />
+      <div className="rte__box">
+        <div
+          ref={rootRef}
+          className="rte__area"
+          contentEditable
+          suppressContentEditableWarning
+          role="textbox"
+          aria-multiline="true"
+          aria-label={ariaLabel}
+          spellCheck={false}
+          {...{ [RICH_EDITOR_ATTR]: "" }}
+          style={{ minHeight: `${rows * 1.5 + 1}em`, ...areaStyle }}
+          onKeyDown={keyDown}
+          onBlur={onBlur}
+        />
+        {placeholder && !value.trim() && (
+          <div className="rte__placeholder" aria-hidden="true">
+            {placeholder.split("\n").map((line, i) => (
+              <div key={i}>{stripInline(line) || "\u00a0"}</div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

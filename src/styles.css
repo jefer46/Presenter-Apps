@@ -4909,3 +4909,354 @@ div.free-el__input {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Tampilan "pro": gelap grafit, panel menempel, bilah atas ikon+label,
+   kartu slide dengan pita label berwarna grup. Lapisan paling akhir.
+   ========================================================================== */
+:root:not([data-ui="light"]) {
+  --bg: #111113;
+  --panel: #1a1a1d;
+  --panel-2: #222226;
+  --panel-3: #2c2c31;
+  --border: #323238;
+  --border-soft: #27272c;
+  --text: #ececef;
+  --muted: #8f8f99;
+  --accent: #f5a524;
+  --accent-2: #4f8cff;
+  --live: #ff3b4e;
+  --shadow: none;
+}
+.operator {
+  background: var(--bg);
+}
+
+/* Bilah atas: tombol ikon di atas label */
+.topbar {
+  gap: 4px;
+  padding: 6px 12px;
+  min-height: 58px;
+}
+:root:not([data-ui="light"]) .topbar {
+  background: #18181b;
+  border-bottom: 1px solid #000;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.03);
+}
+.topbar__sep {
+  width: 1px;
+  height: 34px;
+  margin: 0 6px;
+  background: var(--border);
+}
+.topbar button.tb,
+.screen-controls .mode {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 64px;
+  height: 46px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--text);
+}
+.topbar button.tb:hover:not(:disabled) {
+  background: var(--panel-2);
+  border-color: var(--border);
+}
+.topbar button.tb kbd,
+.screen-controls .mode kbd {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  padding: 0 3px;
+  font-size: 8.5px;
+  line-height: 1.4;
+  border-width: 1px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.topbar button.tb:hover kbd,
+.screen-controls .mode:hover kbd {
+  opacity: 0.8;
+}
+.tb__label {
+  max-width: 110px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.topbar .tb--theme .icon {
+  color: var(--accent);
+}
+.screen-controls {
+  padding: 2px;
+  gap: 2px;
+  border-radius: 11px;
+}
+:root:not([data-ui="light"]) .screen-controls {
+  background: #0d0d0f;
+  border-color: #2a2a2f;
+}
+.screen-controls .mode {
+  min-width: 70px;
+  color: var(--muted);
+}
+.screen-controls .mode .icon {
+  color: var(--text);
+}
+.screen-controls .mode.is-active .icon {
+  color: inherit;
+}
+.screen-controls .mode-edit {
+  min-width: 0;
+  width: 28px;
+  padding: 0;
+}
+
+/* Tab lembar kerja */
+:root:not([data-ui="light"]) .worktabs {
+  background: #141416;
+  border-bottom-color: #000;
+}
+.worktab {
+  height: 32px;
+  border-radius: 7px 7px 0 0;
+  font-size: 12.5px;
+}
+:root:not([data-ui="light"]) .worktab.is-active {
+  background: var(--bg);
+}
+
+/* Ruang kerja: panel menempel seperti aplikasi profesional */
+.workspace {
+  gap: 6px;
+  padding: 6px;
+}
+.panel {
+  padding: 0 12px 12px;
+  border-radius: 10px;
+}
+.panel > .panel__header,
+.panel > .tabs {
+  margin-left: -12px;
+  margin-right: -12px;
+}
+.panel > .panel__header {
+  min-height: 38px;
+  padding: 6px 12px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--panel-2);
+}
+.panel > .panel__header h2 {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.panel > .tabs {
+  margin: 0 0 10px;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  padding: 4px;
+}
+:root:not([data-ui="light"]) .panel > .tabs {
+  background: var(--panel-2);
+}
+.tabs button[aria-selected="true"] {
+  color: var(--accent);
+}
+:root:not([data-ui="light"]) .tabs button[aria-selected="true"] {
+  background: var(--bg);
+}
+.panel h3 {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Kartu slide: gambar penuh + pita label di bawah, berwarna sesuai grup */
+.slide-grid {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.slide-card,
+.slide-card[data-group] {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  gap: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 0 0 1px var(--border-soft);
+}
+.slide-card .slide {
+  border-radius: 0;
+}
+.slide-card:hover:not(:disabled) {
+  transform: none;
+  background: #000;
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.slide-card.is-live,
+.slide-card.is-live[data-group] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.slide-card__label,
+.slide-grid__item:has(.slide-card__tools) .slide-card__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  text-align: left;
+  background: var(--grp, #3a3a41);
+}
+.slide-card[data-group] .slide-card__label::before {
+  display: none;
+}
+.slide-card__num {
+  flex: none;
+  min-width: 14px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+.slide-card__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.slide-card__label .slide-card__bg {
+  color: #fff;
+  opacity: 0.85;
+}
+.slide-card.is-live .slide-card__label {
+  background: var(--accent);
+  color: #1a1204;
+}
+.slide-card__tools {
+  top: 6px;
+  right: 6px;
+}
+.slide-card__tools button {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.65);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+}
+.slide-grid__item:hover .slide-card__tools button {
+  opacity: 1;
+}
+:root[data-ui="light"] .slide-card {
+  background: #000;
+}
+
+/* Panel live: bingkai merah tegas */
+.live .live-view,
+.live > .slide:first-of-type {
+  border-radius: 8px;
+}
+
+/* Baris daftar ibadah */
+.item-row {
+  border-radius: 7px;
+}
+.item-row.is-selected,
+.song-item.is-selected,
+.media-row.is-selected {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Bilah status bawah */
+:root:not([data-ui="light"]) .statusbar {
+  background: #141416;
+  border-top: 1px solid #000;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Garis tepi huruf (pengaturan / gaya butir), seperti outline di aplikasi presenter. */
+.slide[data-outline] :is(.slide__text, .slide__cover, .slide__caption, .slide__song) {
+  -webkit-text-stroke: var(--slide-outline);
+  paint-order: stroke fill;
+}
+.slide[data-outline] .slide__role {
+  -webkit-text-stroke: 0;
+}
+
+.style-fields__color .check {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.style-fields__color input[type="range"] {
+  flex: 1;
+  min-width: 70px;
+}
+.style-fields__color .check {
+  white-space: nowrap;
+}
+.style-fields__color .check input {
+  width: auto;
+  flex: none;
+}
+
+/* Teks samar saat kolom kosong, mis. lirik dari pustaka. */
+.rte__box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rte__placeholder {
+  position: absolute;
+  inset: 1px;
+  padding: 8px 10px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  color: var(--muted);
+  opacity: 0.55;
+  pointer-events: none;
+  text-align: left;
+}
+.rte__adopt {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+.rte--inline .rte__box {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}

@@ -43,6 +43,8 @@ const current = {
   uniformFont: 0,
   messageSpeed: 1,
   clock24: true,
+  outline: "",
+  outlineWidth: 5,
   logoCorner: "top-right" as Corner,
   clockCorner: "top-left" as Corner,
   logoScreen: { background: "theme", size: "large", showName: false, caption: "", text: "", style: null, color: "#0b1a33" } as LogoScreen,
@@ -84,6 +86,25 @@ export function slideWidth(): number {
 }
 
 /** Huruf bawaan dari pengaturan ("" = huruf tema). */
+/**
+ * Garis tepi huruf yang berlaku: gaya butir lebih dulu, lalu pengaturan.
+ * Nilai CSS untuk -webkit-text-stroke, atau null bila tanpa garis tepi.
+ */
+type OutlineStyle = { outline?: string | null; outlineWidth?: number | null } | null | undefined;
+
+/** Warna dan tebal (persen ukuran huruf) garis tepi yang berlaku, atau null. */
+export function effectiveOutline(style: OutlineStyle): { color: string; width: number } | null {
+  const color = style?.outline === "none" ? "" : style?.outline || current.outline;
+  if (!color) return null;
+  return { color, width: style?.outlineWidth ?? current.outlineWidth };
+}
+
+export function textOutlineCss(style: OutlineStyle): string | null {
+  const o = effectiveOutline(style);
+  // Digambar di belakang huruf (paint-order), jadi hanya separuh yang terlihat: dikali dua.
+  return o ? `${((o.width * 2) / 100).toFixed(3)}em ${o.color}` : null;
+}
+
 export function defaultSlideFont(): string {
   return current.slideFont;
 }
@@ -117,6 +138,8 @@ export function applyDisplay(settings: Settings): void {
   current.uniformFont = settings.fontMode === "uniform" ? settings.uniformFontSize : 0;
   current.messageSpeed = SPEED[settings.messageSpeed];
   current.clock24 = settings.clockFormat === "24";
+  current.outline = settings.textOutline;
+  current.outlineWidth = settings.textOutlineWidth;
   current.logoCorner = settings.propLogoCorner;
   current.clockCorner = settings.propClockCorner;
   current.logoScreen = {

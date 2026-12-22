@@ -74,6 +74,10 @@ export interface SlideStyle {
   color?: string | null;
   /** Latar warna polos "#rrggbb" (menggantikan latar tema dan foto/video). */
   background?: string | null;
+  /** Garis tepi huruf "#rrggbb"; "none" = tanpa garis tepi walau ada bawaan pengaturan. */
+  outline?: string | null;
+  /** Tebal garis tepi, persen ukuran huruf (1–15). */
+  outlineWidth?: number | null;
 }
 
 /** Latar khusus satu slide, sampul, atau penutup (sama dengan enum Rust SlideBackground). */
