@@ -144,6 +144,8 @@ pub struct Service {
     pub cover_text: Option<String>,
     /// Teks slide penutup; `None` = teks penutup bawaan.
     pub closing_text: Option<String>,
+    /// Teks kecil di bawah sampul; `None` = tanggal ibadah, `""` = tidak ditampilkan.
+    pub cover_caption: Option<String>,
     /// Foto/video latar untuk seluruh ibadah; `None` = latar tema.
     pub background_id: Option<i64>,
     pub cover_style: Option<SlideStyle>,
@@ -195,6 +197,8 @@ pub struct ServiceInput {
     pub cover_text: Option<String>,
     #[serde(default)]
     pub closing_text: Option<String>,
+    #[serde(default)]
+    pub cover_caption: Option<String>,
     #[serde(default)]
     pub background_id: Option<i64>,
     #[serde(default)]
@@ -258,7 +262,7 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
     let head = conn
         .query_row(
             "SELECT id, title, date, theme, cover_text, closing_text, background_id, cover_style, closing_style, source, created_at,
-                    cover_background, closing_background, cover_layer, closing_layer
+                    cover_background, closing_background, cover_layer, closing_layer, cover_caption
              FROM services WHERE id = ?1",
             params![id],
             |r| {
@@ -278,6 +282,7 @@ pub fn get(conn: &Connection, id: i64) -> Result<Option<Service>> {
                     closing_background: SlideBackground::from_json(r.get(12)?),
                     cover_layer: SlideLayer::from_json(r.get(13)?),
                     closing_layer: SlideLayer::from_json(r.get(14)?),
+                    cover_caption: r.get(15)?,
                     items: Vec::new(),
                 })
             },
@@ -336,6 +341,7 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
     }
     let cover_text = slide_text(input.cover_text);
     let closing_text = slide_text(input.closing_text);
+    let cover_caption = input.cover_caption.map(|s| s.trim().chars().take(200).collect::<String>());
     let cover_style = SlideStyle::to_json(&input.cover_style.and_then(SlideStyle::normalized));
     let closing_style = SlideStyle::to_json(&input.closing_style.and_then(SlideStyle::normalized));
     let cover_background = SlideBackground::to_json(input.cover_background);
@@ -352,7 +358,7 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
                  SET title = ?1, date = ?2, theme = ?3, cover_text = ?4, closing_text = ?5, background_id = ?6,
                      cover_style = ?7, closing_style = ?8, source = COALESCE(?10, source),
                      cover_background = ?11, closing_background = ?12, cover_layer = ?13, closing_layer = ?14,
-                     updated_at = datetime('now')
+                     cover_caption = ?15, updated_at = datetime('now')
                  WHERE id = ?9",
                 params![
                     title,
@@ -368,7 +374,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
                     cover_background,
                     closing_background,
                     cover_layer,
-                    closing_layer
+                    closing_layer,
+                    cover_caption
                 ],
             )?;
             if changed == 0 {
@@ -379,8 +386,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
         None => {
             tx.execute(
                 "INSERT INTO services (title, date, theme, cover_text, closing_text, background_id, cover_style, closing_style, source,
-                                       cover_background, closing_background, cover_layer, closing_layer)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                                       cover_background, closing_background, cover_layer, closing_layer, cover_caption)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
                 params![
                     title,
                     date,
@@ -394,7 +401,8 @@ pub fn save(conn: &mut Connection, input: ServiceInput) -> Result<Service> {
                     cover_background,
                     closing_background,
                     cover_layer,
-                    closing_layer
+                    closing_layer,
+                    cover_caption
                 ],
             )?;
             tx.last_insert_rowid()
@@ -529,6 +537,7 @@ pub fn duplicate(conn: &mut Connection, id: i64, title: String, date: Option<Str
             // Sampul otomatis mengikuti judul/tanggal baru; teks buatan sendiri disalin.
             cover_text: source.cover_text,
             closing_text: source.closing_text,
+            cover_caption: source.cover_caption,
             background_id: source.background_id,
             cover_style: source.cover_style,
             closing_style: source.closing_style,
@@ -573,6 +582,7 @@ mod tests {
             theme: None,
             cover_text: None,
             closing_text: None,
+            cover_caption: None,
             background_id: None,
             cover_style: None,
             closing_style: None,
@@ -806,6 +816,7 @@ mod tests {
                 theme: Some("fajar".into()),
                 cover_text: Some("\r\n# Ibadah Raya\r\nMinggu\n".into()),
                 closing_text: Some("   ".into()),
+                cover_caption: Some("".into()),
                 ..input(vec![])
             },
         )
@@ -813,10 +824,13 @@ mod tests {
         assert_eq!(service.theme.as_deref(), Some("fajar"));
         assert_eq!(service.cover_text.as_deref(), Some("# Ibadah Raya\nMinggu"));
         assert_eq!(service.closing_text, None);
+        // "" = tanggal disembunyikan (berbeda dari None = tanggal otomatis).
+        assert_eq!(service.cover_caption.as_deref(), Some(""));
 
         let copy = duplicate(&mut conn, service.id, "Salinan".into(), None).unwrap();
         assert_eq!(copy.theme.as_deref(), Some("fajar"));
         assert_eq!(copy.cover_text, service.cover_text);
+        assert_eq!(copy.cover_caption.as_deref(), Some(""));
 
         let bad = ServiceInput { theme: Some("../x".into()), ..input(vec![]) };
         assert!(save(&mut conn, bad).is_err());

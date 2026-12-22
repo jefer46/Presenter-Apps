@@ -10,6 +10,7 @@ import {
   fitSize,
   parseLine,
   splitToFit,
+  songTitleLayout,
 } from "./fit";
 import type { Deck } from "./deck";
 
@@ -128,5 +129,15 @@ describe("uniform font size", () => {
     const fitted = fitDeck(deck, null, 1);
     expect(fitted.slides.length).toBeGreaterThan(1);
     for (const slide of fitted.slides) expect(parseLine(slide.text.split("\n")[0]).role).toBeTruthy();
+  });
+});
+
+describe("judul lagu", () => {
+  it("stays on one line when it fits and wraps (up to 3 lines) when long", () => {
+    expect(songTitleLayout("Amin", "KJ 1")).toEqual({ size: 5.6, lines: 1 });
+    const long = songTitleLayout("Ku Berbahagia Yakin Teguh Yesus Abadi Kepunyaanku Aku Warisan-Nya Ditebus Dengan Darah Anak Domba", "NNBT 123");
+    expect(long.lines).toBeGreaterThan(1);
+    expect(long.lines).toBeLessThanOrEqual(3);
+    expect(contentHeight(false, long)).toBeLessThan(contentHeight(false, songTitleLayout("Amin")));
   });
 });

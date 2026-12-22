@@ -6,7 +6,7 @@ import { stripInline } from "../lib/richText";
 import { defaultSlideFont, fontByName, slideWidth } from "../lib/display";
 import { parseCoverText, textWidthFactor, themeById } from "../lib/themes";
 import { customLook } from "../lib/customThemes";
-import { contentHeight, contentMaxSize, fitSize, parseLine } from "../lib/fit";
+import { contentHeight, contentMaxSize, fitSize, parseLine, songTitleExtra, songTitleLayout, type SongTitleLayout } from "../lib/fit";
 
 interface Props {
   text?: string;
@@ -72,13 +72,17 @@ function ContentText({
   maxSize,
   animate,
   song,
-}: Omit<TextProps, "scale"> & { maxSize: number; caption?: string | null; song?: boolean }) {
+}: Omit<TextProps, "scale"> & { maxSize: number; caption?: string | null; song?: SongTitleLayout | null }) {
   const lines = text.split("\n").map(parseLine);
   // Judul lagu di atas memakai ±14cqh tinggi slide. Di mode ukuran seragam
   // teks memakai ukuran itu; hanya diperkecil bila (luar biasa) tetap tidak muat.
-  const size = fitSize(lines, contentHeight(!!caption, !!song), charWidth, maxSize);
+  const size = fitSize(lines, contentHeight(!!caption, song ?? null), charWidth, maxSize);
+  const extra = songTitleExtra(song ?? null);
   return (
-    <div className={animate ? "slide__text slide__fade" : "slide__text"} style={{ fontSize: `${size.toFixed(2)}cqh` }}>
+    <div
+      className={animate ? "slide__text slide__fade" : "slide__text"}
+      style={{ fontSize: `${size.toFixed(2)}cqh`, ...(extra ? { marginTop: `${(11 + extra).toFixed(2)}cqh` } : {}) }}
+    >
       {lines.map((line, i) => (
         <div
           key={i}
@@ -199,6 +203,7 @@ export function SlideRenderer({
   // sehingga salinan yang sedang ditransisikan tetap selaras.
   const [motionDelay] = useState(() => `${(-((Date.now() / 1000) % 3600)).toFixed(3)}s`);
   const moving = visible && !media && !solid && t.animated && (playback || motion);
+  const songLayout = showText && kind === "content" && songTitle ? songTitleLayout(songTitle, songCode, cfg?.position === "left" || cfg?.position === "right") : null;
 
   return (
     <div
@@ -238,7 +243,7 @@ export function SlideRenderer({
             charWidth={(font?.charWidth ?? t.charWidth) * textWidthFactor(t)}
             maxSize={contentMaxSize(scale, sizeFactor)}
             animate={animate}
-            song={!!songTitle}
+            song={songLayout}
           />
         ) : (
           <CoverText
@@ -251,7 +256,11 @@ export function SlideRenderer({
           />
         ))}
       {showText && kind === "content" && songTitle && (
-        <div className="slide__song" key={animate ? `song:${songTitle}` : undefined}>
+        <div
+          className={songLayout && songLayout.lines > 1 ? "slide__song slide__song--wrap" : "slide__song"}
+          style={songLayout && songLayout.size !== 5.6 ? { fontSize: `${songLayout.size}cqh` } : undefined}
+          key={animate ? `song:${songTitle}` : undefined}
+        >
           {songCode && <span className="slide__song-code">{songCode}</span>}
           <span className="slide__song-name">{songTitle}</span>
         </div>

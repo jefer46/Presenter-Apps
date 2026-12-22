@@ -49,9 +49,66 @@ export function fitSize(lines: Line[], availableHeight: number, charWidth: numbe
   return 2;
 }
 
+/** Tema Saya dengan teks di kiri/kanan. */
+export function sideText(themeId: string): boolean {
+  const pos = customLook(themeId)?.config.position;
+  return pos === "left" || pos === "right";
+}
+
+export interface SongTitleLayout {
+  /** Ukuran huruf judul (cqh). */
+  size: number;
+  /** Jumlah baris judul (1–3). */
+  lines: number;
+}
+
+/** Perkiraan jumlah baris teks yang dibungkus per kata pada lebar `perLine` huruf. */
+function wrapCount(text: string, perLine: number): number {
+  let lines = 1;
+  let used = 0;
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const need = used ? used + 1 + word.length : word.length;
+    if (need <= perLine || !used) used = need;
+    else {
+      lines += 1;
+      used = word.length;
+    }
+    while (used > perLine) {
+      lines += 1;
+      used -= perLine;
+    }
+  }
+  return lines;
+}
+
+/**
+ * Judul lagu di atas lirik: satu baris bila muat; bila terlalu panjang
+ * dibungkus menjadi 2 baris, lalu diperkecil sedikit hingga paling banyak 3 baris.
+ */
+export function songTitleLayout(title: string | null | undefined, code?: string | null, side = false): SongTitleLayout {
+  const text = stripInline(title ?? "").trim();
+  // Teks di kiri/kanan (Tema Saya): judul hanya selebar ±56% slide.
+  const width = (side ? 0.56 : 0.84) * slideWidth();
+  for (const size of [5.6, 5, 4.4, 3.8]) {
+    const codeWidth = code ? (code.length * 0.62 + 1.2) * size : 0;
+    const perLine = Math.max(8, Math.floor((width - codeWidth - 1.6 * size) / (0.56 * size)));
+    const lines = wrapCount(text, perLine);
+    if (lines === 1 && size === 5.6) return { size, lines };
+    if (lines <= 2 && size >= 5) return { size, lines };
+    if (lines <= 3) return { size, lines };
+  }
+  return { size: 3.8, lines: 3 };
+}
+
+/** Tinggi tambahan (cqh) yang diambil judul lagu lebih dari satu baris. */
+export function songTitleExtra(layout: SongTitleLayout | null): number {
+  return layout ? (layout.lines - 1) * layout.size * 1.2 : 0;
+}
+
 /** Tinggi area isi: keterangan (ayat) dan judul lagu mengambil sebagian slide. */
-export function contentHeight(caption: boolean, song: boolean): number {
-  return (caption ? 68 : 78) - (song ? 14 : 0);
+export function contentHeight(caption: boolean, song: boolean | SongTitleLayout | null): number {
+  const extra = typeof song === "object" ? songTitleExtra(song) : 0;
+  return (caption ? 68 : 78) - (song ? 14 + extra : 0);
 }
 
 /** Ukuran maksimum teks isi sebelum diperkecil (cqh). */
@@ -196,7 +253,7 @@ export function fitDeck(deck: Deck, themeId: string | null | undefined, textScal
     const split = splitToFit(slide.text, {
       charWidth,
       maxSize,
-      availableHeight: contentHeight(!!slide.caption, !!slide.songTitle),
+      availableHeight: contentHeight(!!slide.caption, slide.songTitle ? songTitleLayout(slide.songTitle, slide.songCode, sideText(theme.id)) : null),
       minSize,
     });
     const parts = split.length > 1 ? carryRoles(split) : split;

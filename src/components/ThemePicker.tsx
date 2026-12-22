@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BackgroundPicker } from "./BackgroundPicker";
 import { SlideRenderer } from "./SlideRenderer";
 import { toLiveMedia } from "../lib/media";
-import { closingText, coverText, formatDate } from "../lib/service";
+import { closingText, coverCaption, coverText, formatDate } from "../lib/service";
 import { api } from "../lib/api";
 import { PREVIEW_THEME_ID, customThemeId } from "../lib/customThemes";
 import { CustomThemeEditor } from "./CustomThemeEditor";
@@ -85,7 +85,7 @@ export function ThemePicker({
   const coverValue = autoCover && service ? autoCoverText(service.title) : cover;
   const closingValue = autoClosing ? DEFAULT_CLOSING_TEXT : closing;
   const content = sampleContent ?? { text: SAMPLE_CONTENT };
-  const date = service ? formatDate(service.date) : formatDate(new Date().toISOString().slice(0, 10));
+  const date = service ? coverCaption(service) : formatDate(new Date().toISOString().slice(0, 10));
 
   const samples = useMemo(
     () =>

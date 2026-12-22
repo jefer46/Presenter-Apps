@@ -53,6 +53,14 @@ pub struct SlideElement {
     pub valign: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub shadow: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub underline: bool,
+    /// Garis tepi huruf (outline), warna "#rrggbb".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outline: Option<String>,
+    /// Tebal garis tepi huruf dalam persen tinggi slide (0–2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outline_width: Option<f64>,
     // ---- gambar/video
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub media_id: Option<i64>,
@@ -116,7 +124,7 @@ impl SlideElement {
         if kind == "media" && media_id.is_none() {
             return None;
         }
-        let shape = one_of(self.shape, &["rect", "ellipse", "line"]);
+        let shape = one_of(self.shape, &["rect", "ellipse", "line", "triangle", "diamond", "arrow", "star"]);
         let is = |k: &str| kind == k;
         Some(SlideElement {
             id,
@@ -135,6 +143,9 @@ impl SlideElement {
             align: if is("text") { one_of(self.align, &["left", "center", "right"]) } else { None },
             valign: if is("text") { one_of(self.valign, &["top", "middle", "bottom"]) } else { None },
             shadow: self.shadow,
+            underline: is("text") && self.underline,
+            outline: if is("text") { hex_color(self.outline) } else { None },
+            outline_width: if is("text") { clamp_opt(self.outline_width, 0.0, 2.0).filter(|w| *w > 0.0) } else { None },
             media: if is("media") && live { self.media } else { None },
             media_id: if is("media") { media_id } else { None },
             fit: if is("media") { one_of(self.fit, &["cover", "contain"]) } else { None },

@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { Deck } from "../lib/deck";
+import { DeckPreview } from "./DeckPreview";
 import { getLyricLines } from "../lib/deck";
 import { buildSlides, unknownSequenceKeys } from "../lib/lyrics";
 import { parseReferenceInput } from "../lib/reference";
@@ -6,7 +8,7 @@ import type { Media, ServiceItem, ServiceItemInput, ServiceItemKind } from "../l
 import { BackgroundPicker } from "./BackgroundPicker";
 import { SlideStyleFields } from "./SlideStyleFields";
 import { ArrangementEditor } from "./ArrangementEditor";
-import { FormatToolbar, handleFormatKey } from "./FormatToolbar";
+import { RichTextEditor } from "./RichTextEditor";
 import { t } from "../lib/i18n";
 
 interface Props {
@@ -15,11 +17,13 @@ interface Props {
   media: Media[];
   onSave: (input: ServiceItemInput) => void;
   onClose: () => void;
+  /** Membuat slide dari isian, sama seperti di susunan ibadah (untuk pratinjau langsung). */
+  preview?: { deckOf: (input: ServiceItemInput) => Deck | null; theme: string; scale: number };
 }
 
 const TITLES: Record<ServiceItemKind, string> = { text: "Teks liturgi", song: "Lagu", bible: "Bacaan Alkitab" };
 
-export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
+export function ServiceItemEditor({ item, media, onSave, onClose, preview }: Props) {
   const existing = "id" in item ? item : null;
   const [form, setForm] = useState<ServiceItemInput>({
     id: existing?.id ?? null,
@@ -32,7 +36,6 @@ export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
     backgroundId: existing?.backgroundId ?? null,
     style: existing?.style ?? null,
   });
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
   const setBody = (body: string) => setForm((f) => ({ ...f, body }));
   const set = (field: keyof ServiceItemInput) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [field]: e.target.value }));
@@ -46,6 +49,9 @@ export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
   const reference = form.kind === "bible" ? parseReferenceInput(form.body) : null;
   const unknown = form.kind === "song" && form.body.trim() ? unknownSequenceKeys(form.body, form.sequence) : [];
   const valid = form.title.trim() !== "" && (form.kind !== "bible" || reference?.kind === "reference");
+
+  const deckOf = preview?.deckOf;
+  const previewDeck = useMemo(() => (deckOf ? deckOf(form) : null), [deckOf, form]);
 
   const save = () => valid && onSave({ ...form, title: form.title.trim() });
 
@@ -64,7 +70,7 @@ export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="item-editor-title">
       <form
-        className="modal editor"
+        className={preview ? "modal editor editor--preview" : "modal editor"}
         onSubmit={(e) => {
           e.preventDefault();
           save();
@@ -75,6 +81,7 @@ export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
             {t(existing ? "Ubah {what}" : "Tambah {what}", { what: t(TITLES[form.kind]).toLowerCase() })}
           </h2>
         </header>
+        <div className="editor__body">
         <div className="editor__grid">
           <label className="field field--wide">
             {t("Judul")}
@@ -111,8 +118,12 @@ export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
               )}
               <div className="field field--full">
                 <span>{form.kind === "song" ? t("Lirik untuk ibadah ini") : t("Isi slide")}</span>
-                <FormatToolbar target={bodyRef} onChange={setBody} />
-                <textarea ref={bodyRef} aria-label={form.kind === "song" ? t("Lirik untuk ibadah ini") : t("Isi slide")} value={form.body} onChange={set("body")} onKeyDown={(e) => handleFormatKey(e, setBody)} rows={16} spellCheck={false} />
+                <RichTextEditor
+                  ariaLabel={form.kind === "song" ? t("Lirik untuk ibadah ini") : t("Isi slide")}
+                  value={form.body}
+                  onChange={setBody}
+                  rows={16}
+                />
                 <small>
                   {form.kind === "song" ? (
                     linkedSong ? (
@@ -144,6 +155,8 @@ export function ServiceItemEditor({ item, media, onSave, onClose }: Props) {
               noneLabel={t("Ikuti ibadah")}
             />
           </div>
+        </div>
+        {preview && <DeckPreview deck={previewDeck} theme={preview.theme} scale={preview.scale} />}
         </div>
         <footer className="editor__footer">
           <span className="spacer" />

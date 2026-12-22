@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { buildSlides, unknownSequenceKeys } from "../lib/lyrics";
 import type { Song, SongInput } from "../lib/types";
 import { ArrangementEditor } from "./ArrangementEditor";
-import { FormatToolbar, handleFormatKey } from "./FormatToolbar";
+import { RichTextEditor } from "./RichTextEditor";
+import type { Deck } from "../lib/deck";
+import { DeckPreview } from "./DeckPreview";
 import { t } from "../lib/i18n";
 
 interface Props {
@@ -11,6 +13,8 @@ interface Props {
   onSave: (input: SongInput) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
   onClose: () => void;
+  /** Membuat slide dari isian, sama seperti saat lagu ditayangkan (untuk pratinjau langsung). */
+  preview?: { deckOf: (input: SongInput) => Deck | null; theme: string; scale: number };
 }
 
 function toForm(song: Song | null): SongInput {
@@ -25,11 +29,10 @@ function toForm(song: Song | null): SongInput {
   };
 }
 
-export function SongEditor({ song, maxLines, onSave, onDelete, onClose }: Props) {
+export function SongEditor({ song, maxLines, onSave, onDelete, onClose, preview }: Props) {
   const initial = useMemo(() => toForm(song), [song]);
   const [form, setForm] = useState<SongInput>(initial);
   const [saving, setSaving] = useState(false);
-  const lyricsRef = useRef<HTMLTextAreaElement>(null);
   const setLyrics = (lyrics: string) => setForm((f) => ({ ...f, lyrics }));
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"delete" | "discard" | null>(null);
@@ -37,6 +40,9 @@ export function SongEditor({ song, maxLines, onSave, onDelete, onClose }: Props)
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const slideCount = buildSlides(form.lyrics, form.sequence, maxLines).length;
   const unknown = unknownSequenceKeys(form.lyrics, form.sequence);
+
+  const deckOf = preview?.deckOf;
+  const previewDeck = useMemo(() => (deckOf ? deckOf(form) : null), [deckOf, form]);
 
   const set = (field: keyof SongInput) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [field]: e.target.value }));
@@ -71,7 +77,7 @@ export function SongEditor({ song, maxLines, onSave, onDelete, onClose }: Props)
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editor-title">
       <form
-        className="modal editor"
+        className={preview ? "modal editor editor--preview" : "modal editor"}
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -81,6 +87,7 @@ export function SongEditor({ song, maxLines, onSave, onDelete, onClose }: Props)
           <h2 id="editor-title">{song ? t("Ubah Lagu") : t("Lagu Baru")}</h2>
         </header>
 
+        <div className="editor__body">
         <div className="editor__grid">
           <label className="field field--wide">
             {t("Judul")}
@@ -112,12 +119,13 @@ export function SongEditor({ song, maxLines, onSave, onDelete, onClose }: Props)
           </div>
           <div className="field field--full">
             <span>{t("Lirik")}</span>
-            <FormatToolbar target={lyricsRef} onChange={setLyrics} />
-            <textarea ref={lyricsRef} aria-label={t("Lirik")} value={form.lyrics} onChange={set("lyrics")} onKeyDown={(e) => handleFormatKey(e, setLyrics)} rows={16} spellCheck={false} />
+            <RichTextEditor ariaLabel={t("Lirik")} value={form.lyrics} onChange={setLyrics} rows={16} />
             <small>
               {t("Tulis penanda bagian seperti")} <code>[V1]</code>, <code>[C]</code>, <code>[B]</code>{t(". Baris kosong memisahkan slide. Jumlah slide:")} <strong>{slideCount}</strong>
             </small>
           </div>
+        </div>
+        {preview && <DeckPreview deck={previewDeck} theme={preview.theme} scale={preview.scale} />}
         </div>
 
         {error && <p className="error">{error}</p>}

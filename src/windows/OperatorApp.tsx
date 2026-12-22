@@ -65,6 +65,7 @@ import { ServicePanel } from "../components/ServicePanel";
 import { SlideGrid } from "../components/SlideGrid";
 import { SlideRenderer } from "../components/SlideRenderer";
 import { SongEditor } from "../components/SongEditor";
+import { RICH_EDITOR_ATTR, RICH_HISTORY_EVENT } from "../components/RichTextEditor";
 import { SongLibrary } from "../components/SongLibrary";
 import { ThemePicker, type ThemeChoice } from "../components/ThemePicker";
 import { CoverEditor, type CoverEdit } from "../components/CoverEditor";
@@ -365,6 +366,55 @@ export function OperatorApp() {
 
   // ---- Tema
   const defaultTheme = settings.defaultTheme;
+
+  // Pratinjau langsung di editor butir/lagu: dibuat persis seperti saat ditayangkan.
+  const itemPreview = useMemo(() => {
+    if (!service) return undefined;
+    const deckOf = (input: ServiceItemInput): Deck | null => {
+      const base = service.items.find((i) => i.id === input.id);
+      const item: ServiceItem = {
+        slideBackgrounds: base?.slideBackgrounds ?? null,
+        slideLayers: base?.slideLayers ?? null,
+        id: input.id ?? -1,
+        kind: input.kind,
+        title: input.title,
+        subtitle: input.subtitle ?? null,
+        body: input.body,
+        songId: input.songId ?? base?.songId ?? null,
+        sequence: input.sequence ?? null,
+        backgroundId: input.backgroundId ?? null,
+        song: base?.song ?? null,
+        style: input.style ?? null,
+      };
+      // Ayat hanya tersedia untuk referensi yang sudah tersimpan.
+      const bible = base && base.body === input.body ? bibleItems : new Map<number, Deck>();
+      return buildServiceDecks({ ...service, items: [item] }, bible, mediaById, defaultTheme, settings.textScale)[1] ?? null;
+    };
+    return { deckOf, theme: service.theme ?? defaultTheme, scale: settings.textScale };
+  }, [service, bibleItems, mediaById, defaultTheme, settings.textScale]);
+  const songPreview = useMemo(
+    () => ({
+      deckOf: (input: SongInput): Deck | null =>
+        fitDeck(
+          songDeck({
+            id: input.id ?? -1,
+            title: input.title,
+            book: input.book ?? null,
+            number: input.number ?? null,
+            author: input.author ?? null,
+            lyrics: input.lyrics,
+            sequence: input.sequence ?? null,
+            source: null,
+            updatedAt: "",
+          } as Song),
+          defaultTheme,
+          settings.textScale,
+        ),
+      theme: defaultTheme,
+      scale: settings.textScale,
+    }),
+    [defaultTheme, settings.textScale],
+  );
   const [pickingTheme, setPickingTheme] = useState(false);
   const [editingCover, setEditingCover] = useState<"cover" | "closing" | null>(null);
   // Lagu yang diseret dari pustaka: tahan di atas tab Ibadah untuk membukanya,
@@ -1207,7 +1257,12 @@ export function OperatorApp() {
     lastHistory.current[source] = now;
     if (isTyping(document.activeElement)) {
       // keydown dibiarkan ke kolom teks; dari menu, teruskan ke urungkan teks.
-      if (source === "menu" && !duplicate) document.execCommand(kind);
+      if (source === "menu" && !duplicate) {
+        const rich = (document.activeElement as HTMLElement).closest(`[${RICH_EDITOR_ATTR}]`);
+        // Editor berformat punya riwayatnya sendiri.
+        if (rich) rich.dispatchEvent(new CustomEvent(RICH_HISTORY_EVENT, { detail: kind }));
+        else document.execCommand(kind);
+      }
       return source === "key" && duplicate;
     }
     if (!duplicate && !modalOpen) void runHistory(kind);
@@ -1324,10 +1379,14 @@ export function OperatorApp() {
     setEditingItem(null);
     if (!service) return;
     if (input.id) {
-      void saveItems(
-        service.items.map((i) => (i.id === input.id ? input : toItemInput(i))),
-        t("Ubah butir “{title}”", { title: input.title }),
-      );
+      void (async () => {
+        const saved = await saveItems(
+          service.items.map((i) => (i.id === input.id ? input : toItemInput(i))),
+          t("Ubah butir “{title}”", { title: input.title }),
+        );
+        // Butir yang sedang tayang langsung berubah di proyektor.
+        if (saved && liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById, defaultTheme, settings.textScale));
+      })();
     } else {
       void insertItem(input);
     }
@@ -1541,7 +1600,7 @@ export function OperatorApp() {
     const base = toServiceInput(service);
     const edited =
       which === "cover"
-        ? { ...base, coverText: edit.text, coverStyle: edit.style }
+        ? { ...base, coverText: edit.text, coverStyle: edit.style, coverCaption: edit.caption ?? null }
         : { ...base, closingText: edit.text, closingStyle: edit.style };
     const input = edit.background
       ? applySlideBackground(edited, { kind: which }, edit.background.value, edit.background.scope)
@@ -2262,13 +2321,14 @@ export function OperatorApp() {
         <SongEditor
           song={editingSong === "new" ? null : editingSong}
           maxLines={getLyricLines()}
+          preview={songPreview}
           onSave={saveSong}
           onDelete={deleteSong}
           onClose={() => setEditingSong(null)}
         />
       )}
       {editingItem && (
-        <ServiceItemEditor item={editingItem} media={media} onSave={saveItem} onClose={() => setEditingItem(null)} />
+        <ServiceItemEditor item={editingItem} media={media} onSave={saveItem} onClose={() => setEditingItem(null)} preview={itemPreview} />
       )}
       {editingSlide !== null && slideEditableItem && preview?.slides[editingSlide] && (
         <SlideTextEditor

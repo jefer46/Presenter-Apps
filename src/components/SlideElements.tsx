@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { SlideElement } from "../lib/types";
 import { fontByName } from "../lib/display";
+import { RichText } from "./RichText";
 
 /** Gaya kotak (posisi, ukuran, putaran) satu benda dalam persen slide. */
 export function elementBoxStyle(el: Pick<SlideElement, "x" | "y" | "w" | "h" | "rotate" | "opacity">): CSSProperties {
@@ -22,7 +23,14 @@ function frameStyle(el: SlideElement): CSSProperties {
   return style;
 }
 
-const JUSTIFY = { top: "flex-start", middle: "center", bottom: "flex-end" } as const;
+/** Garis tepi huruf: digambar di belakang isi huruf agar huruf tidak menipis. */
+export function outlineStyle(el: Pick<SlideElement, "outline" | "outlineWidth">): CSSProperties {
+  const w = el.outlineWidth ?? 0;
+  if (!el.outline || w <= 0) return {};
+  return { WebkitTextStroke: `${w * 2}cqh ${el.outline}`, paintOrder: "stroke fill" } as CSSProperties;
+}
+
+const JUSTIFY = { top: "flex-start", middle: "safe center", bottom: "safe flex-end" } as const;
 
 function TextElement({ el }: { el: SlideElement }) {
   const font = fontByName(el.font);
@@ -35,11 +43,19 @@ function TextElement({ el }: { el: SlideElement }) {
     color: el.color ?? undefined,
     fontWeight: el.bold ? 700 : undefined,
     fontStyle: el.italic ? "italic" : undefined,
+    textDecorationLine: el.underline ? "underline" : undefined,
     textShadow: el.shadow ? undefined : "none",
+    ...outlineStyle(el),
   };
   return (
     <div className="slide-el__text" style={style}>
-      <div>{el.text ?? ""}</div>
+      <div>
+        {(el.text ?? "").split("\n").map((line, i) => (
+          <div key={i} className="slide-el__line-text">
+            {line ? <RichText text={line} /> : "\u00a0"}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -58,6 +74,22 @@ function MediaElement({ el, playback, sharp }: { el: SlideElement; playback: boo
   return src ? <img src={src} alt="" style={style} draggable={false} /> : <div className="slide-el__missing" />;
 }
 
+/** Bentuk poligon sebagai clip-path CSS; undefined untuk kotak/lingkaran/garis. */
+export function shapeClip(shape: SlideElement["shape"]): string | undefined {
+  switch (shape) {
+    case "triangle":
+      return "polygon(50% 0, 100% 100%, 0 100%)";
+    case "diamond":
+      return "polygon(50% 0, 100% 50%, 50% 100%, 0 50%)";
+    case "arrow":
+      return "polygon(0 32%, 62% 32%, 62% 8%, 100% 50%, 62% 92%, 62% 68%, 0 68%)";
+    case "star":
+      return "polygon(50% 0, 61.8% 35.4%, 100% 38.2%, 69.1% 61.8%, 80.9% 100%, 50% 76.4%, 19.1% 100%, 30.9% 61.8%, 0 38.2%, 38.2% 35.4%)";
+    default:
+      return undefined;
+  }
+}
+
 function ShapeElement({ el }: { el: SlideElement }) {
   if (el.shape === "line") {
     const thick = Math.max(0.2, el.strokeWidth ?? 0.6);
@@ -69,6 +101,14 @@ function ShapeElement({ el }: { el: SlideElement }) {
   }
   const style = frameStyle(el);
   if (el.shape === "ellipse") style.borderRadius = "50%";
+  const clip = shapeClip(el.shape);
+  if (clip) {
+    // Tepi tidak bisa mengikuti poligon: dipakai sebagai warna isi bila tanpa isi.
+    style.clipPath = clip;
+    style.border = undefined;
+    style.borderRadius = undefined;
+    if (!el.fill && el.stroke) style.background = el.stroke;
+  }
   return <div className="slide-el__shape" style={style} />;
 }
 

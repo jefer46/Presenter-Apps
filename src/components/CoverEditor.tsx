@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { autoCoverText, DEFAULT_CLOSING_TEXT } from "../lib/themes";
-import { closingText, coverText, formatDate } from "../lib/service";
+import { closingText, coverCaption, coverText, formatDate } from "../lib/service";
 import type { BackgroundScope } from "../lib/slideBackground";
 import type { LiveMedia, Media, Service, SlideBackground, SlideStyle } from "../lib/types";
 import { SlideBackgroundFields, previewLook } from "./SlideBackgroundFields";
-import { FormatToolbar, handleFormatKey } from "./FormatToolbar";
+import { RichTextEditor } from "./RichTextEditor";
 import { Modal } from "./Modal";
 import { SlideRenderer } from "./SlideRenderer";
 import { SlideStyleFields } from "./SlideStyleFields";
@@ -13,6 +13,8 @@ import { t } from "../lib/i18n";
 export interface CoverEdit {
   /** null = teks otomatis/bawaan. */
   text: string | null;
+  /** Sampul saja: null = tanggal otomatis, "" = disembunyikan. */
+  caption?: string | null;
   style: SlideStyle | null;
   /** Hanya diisi bila latar diubah. */
   background?: { value: SlideBackground | null; scope: BackgroundScope };
@@ -38,9 +40,12 @@ export function CoverEditor({ service, which, theme, background, scale, media, o
   const isCover = which === "cover";
   const automatic = isCover ? autoCoverText(service.title) : DEFAULT_CLOSING_TEXT;
   const [text, setText] = useState(isCover ? coverText(service) : closingText(service));
-  const textRef = useRef<HTMLTextAreaElement>(null);
   const [style, setStyle] = useState<SlideStyle | null>(isCover ? service.coverStyle : service.closingStyle);
   const isAuto = text.trim() === automatic.trim();
+  const autoCaption = formatDate(service.date);
+  const [caption, setCaption] = useState(coverCaption(service));
+  const [showCaption, setShowCaption] = useState(service.coverCaption !== "");
+  const captionValue = !showCaption ? "" : caption.trim() === autoCaption.trim() ? null : caption.trim() || "";
   const initialBg = (isCover ? service.coverBackground : service.closingBackground) ?? null;
   const [bg, setBg] = useState<SlideBackground | null>(initialBg);
   const [scope, setScope] = useState<BackgroundScope>("slide");
@@ -70,6 +75,7 @@ export function CoverEditor({ service, which, theme, background, scale, media, o
             onClick={() =>
               onSave({
                 text: isAuto || !text.trim() ? null : text,
+                caption: isCover ? captionValue : undefined,
                 style,
                 background: bgChanged ? { value: bg, scope } : undefined,
               })
@@ -84,22 +90,34 @@ export function CoverEditor({ service, which, theme, background, scale, media, o
         <div>
           <div className="field">
             <span>{t("Teks")}</span>
-            <FormatToolbar target={textRef} onChange={setText} />
-            <textarea
-              ref={textRef}
-              aria-label={t("Teks")}
-              rows={7}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => handleFormatKey(e, setText)}
-              spellCheck={false}
-              autoFocus
-            />
+            <RichTextEditor ariaLabel={t("Teks")} rows={7} value={text} onChange={setText} autoFocus />
           </div>
           <small className="hint">
             <code># {t("teks")}</code> = {t("baris besar (judul)")}.{" "}
             {isCover ? t("Teks otomatis memakai nama ibadah.") : t("Kosongkan untuk teks penutup bawaan.")}
           </small>
+          {isCover && (
+            <div className="field cover-editor__caption">
+              <span>{t("Tanggal / teks kecil di bawah")}</span>
+              <span className="cover-editor__caption-row">
+                <input
+                  value={showCaption ? caption : ""}
+                  disabled={!showCaption}
+                  placeholder={showCaption ? t("mis. Minggu, 27 Desember 2026") : t("(disembunyikan)")}
+                  onChange={(e) => setCaption(e.target.value)}
+                  aria-label={t("Tanggal / teks kecil di bawah")}
+                />
+                <label>
+                  <input type="checkbox" checked={showCaption} onChange={(e) => setShowCaption(e.target.checked)} /> {t("Tampilkan")}
+                </label>
+              </span>
+              {showCaption && autoCaption && caption.trim() !== autoCaption.trim() && (
+                <button type="button" className="linklike" onClick={() => setCaption(autoCaption)}>
+                  {t("Pakai tanggal ibadah")}
+                </button>
+              )}
+            </div>
+          )}
           {!isAuto && (
             <p>
               <button type="button" className="linklike" onClick={() => setText(automatic)}>
@@ -112,7 +130,7 @@ export function CoverEditor({ service, which, theme, background, scale, media, o
           theme={theme}
           layout={which}
           text={text}
-          caption={isCover ? formatDate(service.date) || undefined : undefined}
+          caption={isCover && showCaption ? caption.trim() || undefined : undefined}
           background={look.background}
           textStyle={look.style}
           scale={scale}

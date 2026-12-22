@@ -107,11 +107,15 @@ export interface SlideElement {
   align?: "left" | "center" | "right" | null;
   valign?: "top" | "middle" | "bottom" | null;
   shadow?: boolean;
+  underline?: boolean;
+  /** Garis tepi huruf (outline) "#rrggbb" dan tebalnya (cqh, 0–2). */
+  outline?: string | null;
+  outlineWidth?: number | null;
   mediaId?: number | null;
   /** Media yang sudah dibuka, hanya untuk tampilan (tidak disimpan). */
   media?: LiveMedia | null;
   fit?: "cover" | "contain" | null;
-  shape?: "rect" | "ellipse" | "line" | null;
+  shape?: "rect" | "ellipse" | "line" | "triangle" | "diamond" | "arrow" | "star" | null;
   fill?: string | null;
   stroke?: string | null;
   strokeWidth?: number | null;
@@ -271,6 +275,8 @@ export interface Service {
   theme: string | null;
   /** Teks slide sampul; null = otomatis dari judul dan tanggal. */
   coverText: string | null;
+  /** Teks kecil di bawah sampul; null = tanggal ibadah, "" = tidak ditampilkan. */
+  coverCaption?: string | null;
   /** Teks slide penutup; null = teks bawaan. */
   closingText: string | null;
   /** Foto/video latar seluruh ibadah; null = latar tema. */
@@ -319,6 +325,7 @@ export interface ServiceInput {
   date?: string | null;
   theme?: string | null;
   coverText?: string | null;
+  coverCaption?: string | null;
   closingText?: string | null;
   backgroundId?: number | null;
   coverStyle?: SlideStyle | null;

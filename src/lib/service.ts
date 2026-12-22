@@ -28,6 +28,11 @@ export function closingText(service: Pick<Service, "closingText">): string {
   return service.closingText ?? DEFAULT_CLOSING_TEXT;
 }
 
+/** Teks kecil di bawah sampul: buatan sendiri, kosong (disembunyikan), atau tanggal ibadah. */
+export function coverCaption(service: Pick<Service, "date" | "coverCaption">): string {
+  return service.coverCaption ?? formatDate(service.date);
+}
+
 export function coverDeck(service: Service): Deck {
   return {
     key: COVER_KEY,
@@ -39,7 +44,7 @@ export function coverDeck(service: Service): Deck {
         sectionKey: "cover",
         label: t("Sampul"),
         text: coverText(service),
-        caption: formatDate(service.date) || undefined,
+        caption: coverCaption(service) || undefined,
         layout: "cover",
       },
     ],
@@ -141,6 +146,7 @@ export function toServiceInput(service: Service, items: ServiceItemInput[] = ser
     date: service.date,
     theme: service.theme,
     coverText: service.coverText,
+    coverCaption: service.coverCaption ?? null,
     closingText: service.closingText,
     backgroundId: service.backgroundId,
     coverStyle: service.coverStyle,

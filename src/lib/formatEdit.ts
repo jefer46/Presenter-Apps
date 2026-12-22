@@ -20,7 +20,7 @@ export type FormatCommand =
 const SECTION_TAG = /^\s*\[[^\]]*\]\s*$/;
 
 /** Panjang awalan baris yang tidak boleh diberi format; -1 = baris dilewati. */
-function prefixLength(line: string): number {
+export function prefixLength(line: string): number {
   if (SECTION_TAG.test(line)) return -1;
   if (line.startsWith("# ")) return 2;
   const role = splitRole(line);
@@ -28,7 +28,7 @@ function prefixLength(line: string): number {
 }
 
 /** Tanpa pilihan: pakai kata di posisi kursor. */
-function expandToWord(text: string, at: number): [number, number] {
+export function expandToWord(text: string, at: number): [number, number] {
   let start = at;
   let end = at;
   while (start > 0 && !/\s/.test(text[start - 1])) start--;
@@ -45,7 +45,7 @@ interface LinePart {
   selected: number[];
 }
 
-function apply(chars: StyledChar[], index: number, command: FormatCommand, turnOn: boolean): void {
+export function applyCommand(chars: { ch: string; style: InlineStyle }[], index: number, command: FormatCommand, turnOn: boolean): void {
   const c = chars[index];
   const style: InlineStyle = { ...c.style };
   switch (command.kind) {
@@ -123,7 +123,7 @@ export function formatSelection(text: string, start: number, end: number, comman
       continue;
     }
     partIndex++;
-    for (const i of part.selected) apply(part.chars, i, command, turnOn);
+    for (const i of part.selected) applyCommand(part.chars, i, command, turnOn);
     const { text: body, pos } = serializeChars(part.chars);
     const line = part.prefix + body;
     const first = part.selected[0];

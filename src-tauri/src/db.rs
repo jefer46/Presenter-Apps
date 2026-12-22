@@ -149,6 +149,10 @@ const MIGRATIONS: &[&str] = &[
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     "#,
+    // v12: teks kecil di bawah sampul (tanggal) bisa diubah atau disembunyikan.
+    r#"
+    ALTER TABLE services ADD COLUMN cover_caption TEXT;
+    "#,
 ];
 
 /// Lirik contoh buatan sendiri (bukan lagu berhak cipta) untuk
