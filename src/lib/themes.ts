@@ -5,12 +5,14 @@
 // ringan, tajam di resolusi apa pun, dan tanpa urusan lisensi gambar.
 // Gaya ada di src/themes.css dengan selektor [data-theme="<id>"].
 
-export type ThemeGroup = "saya" | "klasik" | "modern" | "galeri" | "pola" | "loop" | "natal" | "tahunbaru";
+export type ThemeGroup = "saya" | "klasik" | "modern" | "sinema" | "rohani" | "galeri" | "pola" | "loop" | "natal" | "tahunbaru";
 
 export const THEME_GROUPS: [ThemeGroup, string][] = [
   ["saya", "Tema Saya"],
   ["klasik", "Klasik"],
   ["modern", "Modern"],
+  ["sinema", "Video Loop"],
+  ["rohani", "Video Loop Rohani"],
   ["galeri", "Galeri Latar"],
   ["pola", "Pola & Grafik"],
   ["loop", "Latar Bergerak"],
@@ -274,9 +276,35 @@ const GALERI = extra("galeri", [
   ["salib-awan", "Salib di Atas Awan", "Langit cerah, lautan awan, dan salib batu di atas bukit hijau. Untuk Paskah dan Kenaikan.", "dark", ["#1666c9", "#7fc0f5", "#56a03b"]],
 ], 0.62, 0.6).map((t) => ({ ...t, titleCharWidth: GALERI_TITLE[t.id] ?? t.titleCharWidth }));
 
+/**
+ * Video Loop (src/themes-sinema.css): gambar latar dibuat dengan Canva lalu
+ * digerakkan dengan CSS (zoom/geser pelan, cahaya, kabut, partikel).
+ */
+const SINEMA = extra("sinema", [
+  ["sinema-sutra", "Gelombang Sutra", "Pita cahaya biru toska yang mengalir dengan butiran berkilau. Tenang dan modern untuk lagu penyembahan.", "dark", ["#04142b", "#0e6fa8", "#8fe3ff"], true],
+  ["sinema-nebula", "Nebula", "Awan galaksi ungu dengan bintang berkelip dan cahaya berdenyut. Megah untuk pujian malam.", "dark", ["#0b0a2e", "#5b2bb5", "#e3b8ff"], true],
+  ["sinema-garis-emas", "Garis Emas", "Lengkung cahaya emas di atas hitam dengan kilau yang berputar. Mewah untuk ibadah raya.", "dark", ["#050403", "#5a3a0c", "#ffc35c"], true],
+  ["sinema-kabut", "Kabut Panggung", "Sorot cahaya dari atas, kabut yang berarak, dan debu cahaya. Suasana konser untuk ibadah pemuda.", "dark", ["#0a1526", "#3c5f8c", "#cfe4ff"], true],
+  ["sinema-kristal", "Kristal", "Bingkai kristal hijau zamrud dengan kilatan cahaya. Segar dan berkelas.", "dark", ["#03201c", "#0e7a5e", "#7dffd4"], true],
+]);
+
+/** Video Loop bernuansa Kristen: salib, merpati, kaca patri, kubur kosong, Alkitab, dan salib di langit. */
+const ROHANI = extra("rohani", [
+  ["rohani-salib-fajar", "Salib Fajar", "Salib di atas bukit saat matahari terbit dengan sinar yang berputar pelan dan kabut. Untuk Paskah dan ibadah pagi.", "dark", ["#3a2a3e", "#e8894a", "#ffd88a"], true],
+  ["rohani-merpati", "Merpati Kudus", "Merpati bercahaya dengan sinar surgawi dan butiran cahaya yang turun. Untuk Pentakosta dan doa.", "dark", ["#0b3a7a", "#3f86d6", "#ffffff"], true],
+  ["rohani-kaca-patri", "Kaca Patri", "Jendela kaca patri bersalib dengan cahaya yang berdenyut. Agung untuk ibadah raya dan Perjamuan.", "dark", ["#120a08", "#8e2a1e", "#ffd27a"], true],
+  ["rohani-kubur-kosong", "Kubur Kosong", "Kubur yang terbuka dengan cahaya dari dalam dan kabut pagi. Untuk Paskah dan kebangkitan.", "dark", ["#3a2c22", "#d9a25c", "#ffe2a0"], true],
+  ["rohani-firman", "Firman Bercahaya", "Alkitab terbuka yang memancarkan cahaya keemasan dan partikel yang naik. Untuk pembacaan Firman dan khotbah.", "dark", ["#0d0905", "#5a3a14", "#ffd27a"], true],
+  ["rohani-salib-cahaya", "Salib Bercahaya", "Salib cahaya di langit biru toska dengan sinar yang berputar dan berkas cahaya yang mengalir. Cerah untuk pujian.", "dark", ["#0a6f8f", "#4fd2e6", "#ffffff"], true],
+  ["rohani-salib-awan", "Salib di Atas Awan", "Salib bersinar di atas lautan awan dengan sinar surgawi dan awan yang berarak. Untuk ibadah raya dan Kenaikan.", "dark", ["#14366e", "#8fb4e0", "#fff0c2"], true],
+  ["rohani-bukit-salib", "Bukit Salib", "Salib di bukit hijau di atas awan, sinar matahari yang berputar, dan awan yang bergerak. Damai untuk ibadah pagi.", "dark", ["#1d6fd1", "#8cc4ff", "#7fbf4a"], true],
+]);
+
 export const THEMES: readonly Theme[] = [
   ...CLASSIC.map((t) => ({ ...t, group: "klasik" as const })),
   ...MODERN,
+  ...SINEMA,
+  ...ROHANI,
   ...GALERI,
   ...PATTERN,
   ...LOOP,

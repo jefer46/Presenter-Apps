@@ -72,7 +72,7 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 
 - **66 tema**, masing-masing dengan tata letak **Sampul**, **Isi**, dan **Penutup**:
   10 klasik, 10 modern (bingkai emas dan judul kuas, lengkung bercahaya, kaca buram, gradien mesh, lampu panggung, dan lainnya),
-  14 galeri latar (bokeh, partikel kosmik, nebula, garis gelombang, salib dan merpati, malam Natal, nada pujian, langit dan awan; digambar ulang dengan CSS/SVG), 10 pola dan grafik, 10 latar bergerak (looping), 6 Natal (3 biasa, 3 bergerak), dan 6 Tahun Baru (3 biasa, 3 bergerak).
+  14 galeri latar (bokeh, partikel kosmik, nebula, garis gelombang, salib dan merpati, malam Natal, nada pujian, langit dan awan; digambar ulang dengan CSS/SVG), 10 pola dan grafik, 10 latar bergerak (looping), 5 Video Loop modern dan 8 Video Loop Rohani (gambar dibuat dengan Canva, digerakkan dengan CSS: zoom pelan, sinar berputar, awan/kabut berarak, partikel; berulang mulus tanpa file video), 6 Natal (3 biasa, 3 bergerak), dan 6 Tahun Baru (3 biasa, 3 bergerak).
 - **Tema Saya**: buat tema sendiri dari gambar/video (mis. latar yang diunduh gereja). Tampilan → Tema → Tema Saya → *Buat tema dari gambar…*:
   pilih latar sampul/penutup dan latar isi, gelapkan latar, letak teks (kiri/tengah/kanan, atas/tengah/bawah), warna teks/judul/aksen, huruf, dan bayangan.
   Tema tersimpan di database dan tampil sama di operator, proyektor, dan panggung; bisa diubah (✎) atau dihapus (×) dari kartunya.
