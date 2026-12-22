@@ -1029,4 +1029,8 @@ export const EN: Record<string, string> = {
   "Salib cahaya di langit biru toska dengan sinar yang berputar dan berkas cahaya yang mengalir. Cerah untuk pujian.": "A cross of light in a turquoise sky with turning rays and flowing light streaks. Bright for praise.",
   "Salib bersinar di atas lautan awan dengan sinar surgawi dan awan yang berarak. Untuk ibadah raya dan Kenaikan.": "A shining cross above a sea of clouds with heavenly rays and drifting clouds. For festive services and Ascension.",
   "Salib di bukit hijau di atas awan, sinar matahari yang berputar, dan awan yang bergerak. Damai untuk ibadah pagi.": "A cross on a green hill above the clouds, turning sun rays and moving clouds. Peaceful for morning services.",
+  "Gradasi toska ke biru dengan cahaya dari atas, gelembung yang naik, dan butiran berkilau. Tenang untuk doa.": "A turquoise-to-blue gradient with light from above, rising bubbles and sparkling specks. Calm for prayer.",
+  "Ranting cemara berhias bola emas dan lampu kecil yang berkelip, bokeh hangat, dan salju lembut di atas hijau tua.": "Fir branches with gold baubles and twinkling fairy lights, warm bokeh and soft snow on deep green.",
+  "Merah menyala dengan sorot cahaya yang berdenyut, ranting cemara berlampu, dan kilau emas yang turun.": "Glowing red with a pulsing spotlight, lit fir branches and falling golden glitter.",
+  "Merah dengan bingkai emas yang berkilau, kepingan salju, dan salju yang turun perlahan.": "Red with a shimmering gold frame, snowflakes and gently falling snow.",
 };

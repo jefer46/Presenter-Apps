@@ -7,16 +7,21 @@
  * dan pratinjau besar) dan memakai jeda var(--md) dari jam dinding agar
  * salinan slide yang sedang ditransisikan tetap selaras. Siklus membagi 3600 detik.
  *
- * Tiga tema terakhir (Salib Bercahaya, Salib di Atas Awan, Bukit Salib) dibuat
- * ulang di Canva dengan mengacu pada gambar yang diunggah pengguna.
+ * Tema Salib Bercahaya, Salib di Atas Awan, Bukit Salib, Aqua Cahaya, dan tiga
+ * tema Natal "vl-natal-*" dibuat ulang di Canva dengan mengacu pada gambar yang
+ * diunggah pengguna. Tema berawalan "vl-" memakai lapisan yang sama walau
+ * kelompoknya lain (Video Loop atau Natal).
  *
  * Lapisan: ::before = gambar, <i> 1–3 = gerak, ::after = peneduh teks.
  * Daftar tema ada di src/lib/themes.ts (kelompok "sinema" dan "rohani").
  */
 
-.slide:is([data-group="sinema"], [data-group="rohani"]) {
+.slide:is([data-group="sinema"], [data-group="rohani"], [data-theme^="vl-"]) {
   --md: 0s;
   --slide-bg: #05070d;
+  /* Tema "vl-" berada di kelompok lain (mis. Natal): latar dasar & hiasan isi tidak diredam. */
+  --t-bg: #05070d;
+  --t-content: 1;
   --slide-font: "Poppins", "Segoe UI", sans-serif;
   --slide-title-font: "Poppins", "Segoe UI", sans-serif;
   --slide-title-weight: 700;
@@ -24,26 +29,26 @@
   --slide-caption: #e6e9f2;
   --slide-people: #ffe08a;
 }
-.slide:is([data-group="sinema"], [data-group="rohani"]) .slide__decor::before {
+.slide:is([data-group="sinema"], [data-group="rohani"], [data-theme^="vl-"]) .slide__decor::before {
   inset: -5%;
   background: var(--t-img) var(--t-focus, center) / cover no-repeat;
   transform-origin: var(--t-origin, 50% 50%);
 }
 /* Peneduh: menjaga teks putih tetap terbaca di atas gambar. */
-.slide:is([data-group="sinema"], [data-group="rohani"]) .slide__decor::after {
+.slide:is([data-group="sinema"], [data-group="rohani"], [data-theme^="vl-"]) .slide__decor::after {
   inset: 0;
   z-index: 3;
   background: var(--t-shade, radial-gradient(ellipse 70% 62% at 50% 52%, rgb(0 0 0 / 0.34), transparent 78%));
 }
-.slide:is([data-group="sinema"], [data-group="rohani"])[data-layout="content"] .slide__decor::after {
+.slide:is([data-group="sinema"], [data-group="rohani"], [data-theme^="vl-"])[data-layout="content"] .slide__decor::after {
   background: var(--t-shade-content, var(--t-shade, radial-gradient(ellipse 70% 62% at 50% 52%, rgb(0 0 0 / 0.42), transparent 80%)));
 }
-.slide:is([data-group="sinema"], [data-group="rohani"]) .slide__decor i {
+.slide:is([data-group="sinema"], [data-group="rohani"], [data-theme^="vl-"]) .slide__decor i {
   z-index: 2;
   inset: 0;
   mix-blend-mode: screen;
 }
-.slide:is([data-group="sinema"], [data-group="rohani"]):is([data-layout="cover"], [data-layout="closing"]) .slide__title::after {
+.slide:is([data-group="sinema"], [data-group="rohani"], [data-theme^="vl-"]):is([data-layout="cover"], [data-layout="closing"]) .slide__title::after {
   content: "";
   display: block;
   width: 12cqh;
@@ -52,13 +57,13 @@
   border-radius: 1cqh;
   background: var(--slide-accent);
 }
-.slide[data-motion]:is([data-group="sinema"], [data-group="rohani"]) .slide__decor::before,
-.slide[data-motion]:is([data-group="sinema"], [data-group="rohani"]) .slide__decor i {
+.slide[data-motion]:is([data-group="sinema"], [data-group="rohani"], [data-theme^="vl-"]) .slide__decor::before,
+.slide[data-motion]:is([data-group="sinema"], [data-group="rohani"], [data-theme^="vl-"]) .slide__decor i {
   will-change: transform, opacity;
 }
 
 /* Gerak dasar gambar: zoom dan geser pelan, bolak-balik (siklus 2 × 60 detik). */
-.slide[data-motion]:is([data-group="sinema"], [data-group="rohani"]) .slide__decor::before {
+.slide[data-motion]:is([data-group="sinema"], [data-group="rohani"], [data-theme^="vl-"]) .slide__decor::before {
   animation: sn-drift var(--t-drift, 60s) ease-in-out var(--md) infinite alternate;
 }
 
@@ -102,7 +107,7 @@
 }
 
 /* Partikel kecil yang bisa dipakai ulang (ubin 100cqw × 50cqh). */
-.slide:is([data-group="sinema"], [data-group="rohani"]) {
+.slide:is([data-group="sinema"], [data-group="rohani"], [data-theme^="vl-"]) {
   --t-dust:
     radial-gradient(circle at 12% 18%, rgb(255 255 255 / 0.9) 0 0.18cqh, transparent 0.5cqh),
     radial-gradient(circle at 31% 72%, rgb(255 255 255 / 0.7) 0 0.14cqh, transparent 0.45cqh),
@@ -561,10 +566,205 @@
   animation: sn-fall 60s linear var(--md) infinite, sn-twinkle 5s ease-in-out var(--md) infinite;
 }
 
+/* ---------- 14. Aqua Cahaya (Video Loop, dari gambar referensi pengguna) ---------- */
+.slide[data-theme="vl-aqua"] {
+  --t-img: url("./assets/sinema/aqua.webp");
+  --t-origin: 50% 0%;
+  --t-zoom: 1.06;
+  --t-pan-x: -1%;
+  --t-pan-y: 0.8%;
+  --t-shade: radial-gradient(ellipse 70% 60% at 50% 55%, rgb(0 30 70 / 0.38), transparent 85%);
+  --t-shade-content: linear-gradient(rgb(0 30 70 / 0.4), rgb(0 30 70 / 0.4));
+  --slide-heading: #fff3b8;
+  --slide-accent: #fff0a0;
+  --slide-title-color: #ffffff;
+  /* Gelembung transparan (ubin 100cqw × 50cqh). */
+  --t-bubbles:
+    radial-gradient(circle at 8% 30%, transparent 0.7cqh, rgb(255 255 255 / 0.55) 0.85cqh, transparent 1.05cqh),
+    radial-gradient(circle at 22% 80%, transparent 0.45cqh, rgb(255 255 255 / 0.5) 0.58cqh, transparent 0.75cqh),
+    radial-gradient(circle at 37% 12%, transparent 0.35cqh, rgb(255 255 255 / 0.45) 0.46cqh, transparent 0.6cqh),
+    radial-gradient(circle at 64% 66%, transparent 0.55cqh, rgb(255 255 255 / 0.5) 0.7cqh, transparent 0.9cqh),
+    radial-gradient(circle at 86% 40%, transparent 0.8cqh, rgb(255 255 255 / 0.55) 0.98cqh, transparent 1.2cqh),
+    radial-gradient(circle at 94% 88%, transparent 0.4cqh, rgb(255 255 255 / 0.45) 0.52cqh, transparent 0.68cqh);
+}
+.slide[data-theme="vl-aqua"] .slide__decor i:nth-child(1) {
+  inset: -20% -10% 0;
+  transform-origin: 50% 0%;
+  background: repeating-conic-gradient(from 160deg at 50% -6%, rgb(255 250 210 / 0.13) 0 3deg, transparent 3deg 10deg);
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 75%);
+  mask-image: linear-gradient(180deg, #000, transparent 75%);
+}
+.slide[data-theme="vl-aqua"] .slide__decor i:nth-child(2) {
+  background: var(--t-bubbles);
+  background-size: 100cqw 50cqh;
+}
+.slide[data-theme="vl-aqua"] .slide__decor i:nth-child(3) {
+  background: var(--t-dust);
+  background-size: 50cqw 33.333cqh;
+  filter: sepia(0.5) saturate(2);
+  opacity: 0.7;
+}
+.slide[data-motion][data-theme="vl-aqua"] .slide__decor i:nth-child(1) {
+  animation: sn-sway 15s ease-in-out var(--md) infinite alternate;
+  --t-sway: 4deg;
+}
+.slide[data-motion][data-theme="vl-aqua"] .slide__decor i:nth-child(2) {
+  animation: sn-rise 24s linear var(--md) infinite;
+}
+.slide[data-motion][data-theme="vl-aqua"] .slide__decor i:nth-child(3) {
+  animation: sn-rise 60s linear var(--md) infinite, sn-twinkle 5s ease-in-out var(--md) infinite;
+  --t-tile-y: 33.333cqh;
+}
+
+/* Lampu peri dan salju untuk tema Natal "vl-". */
+.slide[data-theme^="vl-natal"] {
+  --t-snow:
+    radial-gradient(circle at 10% 20%, rgb(255 255 255 / 0.9) 0 0.25cqh, transparent 0.55cqh),
+    radial-gradient(circle at 27% 65%, rgb(255 255 255 / 0.75) 0 0.18cqh, transparent 0.45cqh),
+    radial-gradient(circle at 44% 35%, rgb(255 255 255 / 0.85) 0 0.3cqh, transparent 0.65cqh),
+    radial-gradient(circle at 58% 85%, rgb(255 255 255 / 0.7) 0 0.2cqh, transparent 0.5cqh),
+    radial-gradient(circle at 73% 12%, rgb(255 255 255 / 0.85) 0 0.26cqh, transparent 0.6cqh),
+    radial-gradient(circle at 88% 55%, rgb(255 255 255 / 0.75) 0 0.22cqh, transparent 0.5cqh),
+    radial-gradient(circle at 96% 92%, rgb(255 255 255 / 0.65) 0 0.16cqh, transparent 0.4cqh);
+  --t-bokeh:
+    radial-gradient(circle at 12% 30%, rgb(255 210 130 / 0.35), transparent 4cqh),
+    radial-gradient(circle at 30% 75%, rgb(255 220 150 / 0.28), transparent 3cqh),
+    radial-gradient(circle at 55% 20%, rgb(255 200 120 / 0.22), transparent 3.5cqh),
+    radial-gradient(circle at 80% 60%, rgb(255 225 160 / 0.3), transparent 4.5cqh);
+}
+
+/* ---------- 15. Cemara Natal (dari gambar referensi pengguna) ---------- */
+.slide[data-theme="vl-natal-cemara"] {
+  --t-img: url("./assets/sinema/natal-cemara.webp");
+  --t-origin: 90% 10%;
+  --t-zoom: 1.05;
+  --t-pan-x: 1%;
+  --t-pan-y: 0.6%;
+  --t-shade: radial-gradient(ellipse 60% 55% at 45% 55%, rgb(0 20 15 / 0.35), transparent 85%);
+  --t-shade-content: linear-gradient(rgb(0 22 16 / 0.42), rgb(0 22 16 / 0.42));
+  --slide-heading: #ffd98a;
+  --slide-accent: #e8b24e;
+  --slide-title-color: #fff2d2;
+}
+.slide[data-theme="vl-natal-cemara"] .slide__decor i:nth-child(1) {
+  background: var(--t-bokeh);
+  background-size: 100cqw 60cqh;
+  -webkit-mask-image: linear-gradient(90deg, #000, transparent 70%);
+  mask-image: linear-gradient(90deg, #000, transparent 70%);
+}
+.slide[data-theme="vl-natal-cemara"] .slide__decor i:nth-child(2) {
+  background: var(--t-dust);
+  background-size: 30cqw 20cqh;
+  filter: sepia(1) saturate(5) hue-rotate(-15deg) brightness(1.2);
+  -webkit-mask-image: radial-gradient(ellipse 40% 45% at 85% 15%, #000, transparent 75%);
+  mask-image: radial-gradient(ellipse 40% 45% at 85% 15%, #000, transparent 75%);
+}
+.slide[data-theme="vl-natal-cemara"] .slide__decor i:nth-child(3) {
+  background: var(--t-snow);
+  background-size: 100cqw 50cqh;
+  opacity: 0.55;
+}
+.slide[data-motion][data-theme="vl-natal-cemara"] .slide__decor i:nth-child(1) {
+  animation: sn-rise 60s linear var(--md) infinite, sn-twinkle 8s ease-in-out var(--md) infinite;
+  --t-tile-y: 60cqh;
+}
+.slide[data-motion][data-theme="vl-natal-cemara"] .slide__decor i:nth-child(2) {
+  animation: sn-twinkle 2.5s ease-in-out var(--md) infinite;
+}
+.slide[data-motion][data-theme="vl-natal-cemara"] .slide__decor i:nth-child(3) {
+  animation: sn-fall 30s linear var(--md) infinite;
+}
+
+/* ---------- 16. Merah Natal (dari gambar referensi pengguna) ---------- */
+.slide[data-theme="vl-natal-merah"] {
+  --t-img: url("./assets/sinema/natal-merah.webp");
+  --t-origin: 50% 0%;
+  --t-zoom: 1.05;
+  --t-pan-x: 0%;
+  --t-pan-y: 0.8%;
+  --t-shade: radial-gradient(ellipse 65% 55% at 50% 55%, rgb(50 0 0 / 0.35), transparent 85%);
+  --t-shade-content: linear-gradient(rgb(45 0 0 / 0.4), rgb(45 0 0 / 0.4));
+  --slide-heading: #ffe08a;
+  --slide-accent: #ffd36b;
+  --slide-title-color: #ffffff;
+}
+.slide[data-theme="vl-natal-merah"] .slide__decor i:nth-child(1) {
+  background: radial-gradient(ellipse 22% 45% at 50% 0%, rgb(255 210 140 / 0.45), transparent 70%);
+  transform-origin: 50% 0%;
+}
+.slide[data-theme="vl-natal-merah"] .slide__decor i:nth-child(2) {
+  background: var(--t-dust);
+  background-size: 50cqw 25cqh;
+  filter: sepia(1) saturate(5) hue-rotate(-15deg) brightness(1.15);
+}
+.slide[data-theme="vl-natal-merah"] .slide__decor i:nth-child(3) {
+  background: var(--t-dust);
+  background-size: 25cqw 15cqh;
+  filter: sepia(1) saturate(4) hue-rotate(-10deg) brightness(1.3);
+  -webkit-mask-image: radial-gradient(ellipse 25% 35% at 5% 5%, #000, transparent 80%), radial-gradient(ellipse 25% 35% at 95% 5%, #000, transparent 80%);
+  mask-image: radial-gradient(ellipse 25% 35% at 5% 5%, #000, transparent 80%), radial-gradient(ellipse 25% 35% at 95% 5%, #000, transparent 80%);
+}
+.slide[data-motion][data-theme="vl-natal-merah"] .slide__decor i:nth-child(1) {
+  animation: sn-pulse 7.5s ease-in-out var(--md) infinite;
+}
+.slide[data-motion][data-theme="vl-natal-merah"] .slide__decor i:nth-child(2) {
+  animation: sn-fall 36s linear var(--md) infinite, sn-twinkle 4s ease-in-out var(--md) infinite;
+  --t-tile-y: 25cqh;
+}
+.slide[data-motion][data-theme="vl-natal-merah"] .slide__decor i:nth-child(3) {
+  animation: sn-twinkle 2s ease-in-out var(--md) infinite;
+}
+
+/* ---------- 17. Bingkai Natal (dari gambar referensi pengguna) ---------- */
+.slide[data-theme="vl-natal-bingkai"] {
+  --t-img: url("./assets/sinema/natal-bingkai.webp");
+  --t-zoom: 1;
+  --t-pan-x: 0%;
+  --t-pan-y: 0%;
+  --t-shade: radial-gradient(ellipse 55% 50% at 50% 50%, rgb(60 0 0 / 0.25), transparent 85%);
+  --t-shade-content: radial-gradient(ellipse 60% 55% at 50% 50%, rgb(55 0 0 / 0.35), transparent 90%);
+  --slide-heading: #ffdf8f;
+  --slide-accent: #f2c35a;
+  --slide-title-color: #ffffff;
+}
+/* Bingkai harus tetap di tempat: gambar tidak digeser; geraknya dari lapisan cahaya dan salju. */
+.slide[data-theme="vl-natal-bingkai"] .slide__decor::before {
+  inset: 0;
+}
+.slide[data-theme="vl-natal-bingkai"] .slide__decor i:nth-child(1) {
+  /* Cahaya yang berdenyut tepat di garis bingkai emas pada gambar. */
+  inset: 2.3% 1.45%;
+  border: 0.55cqh solid rgb(255 226 150 / 0.75);
+  box-shadow: 0 0 2.2cqh rgb(255 205 110 / 0.7), inset 0 0 2.2cqh rgb(255 205 110 / 0.5);
+  opacity: 0.35;
+}
+.slide[data-theme="vl-natal-bingkai"] .slide__decor i:nth-child(2) {
+  background: var(--t-snow);
+  background-size: 100cqw 50cqh;
+  opacity: 0.7;
+}
+.slide[data-theme="vl-natal-bingkai"] .slide__decor i:nth-child(3) {
+  background: var(--t-dust);
+  background-size: 20cqw 14cqh;
+  -webkit-mask-image: radial-gradient(ellipse 22% 30% at 6% 92%, #000, transparent 80%), radial-gradient(ellipse 22% 30% at 94% 92%, #000, transparent 80%);
+  mask-image: radial-gradient(ellipse 22% 30% at 6% 92%, #000, transparent 80%), radial-gradient(ellipse 22% 30% at 94% 92%, #000, transparent 80%);
+}
+.slide[data-motion][data-theme="vl-natal-bingkai"] .slide__decor i:nth-child(1) {
+  animation: sn-pulse 5s ease-in-out var(--md) infinite;
+  --t-lo: 0.2;
+  --t-grow: 1;
+}
+.slide[data-motion][data-theme="vl-natal-bingkai"] .slide__decor i:nth-child(2) {
+  animation: sn-fall 40s linear var(--md) infinite;
+}
+.slide[data-motion][data-theme="vl-natal-bingkai"] .slide__decor i:nth-child(3) {
+  animation: sn-twinkle 2.4s ease-in-out var(--md) infinite;
+}
+
 /* Gerakan dimatikan bila pengguna meminta sistem mengurangi gerak. */
 @media (prefers-reduced-motion: reduce) {
-  .slide:is([data-group="sinema"], [data-group="rohani"]) .slide__decor :is(i),
-  .slide:is([data-group="sinema"], [data-group="rohani"]) .slide__decor::before {
+  .slide:is([data-group="sinema"], [data-group="rohani"], [data-theme^="vl-"]) .slide__decor :is(i),
+  .slide:is([data-group="sinema"], [data-group="rohani"], [data-theme^="vl-"]) .slide__decor::before {
     animation: none !important;
   }
 }

@@ -219,6 +219,9 @@ const CHRISTMAS = extra("natal", [
   ["salju", "Salju Turun", "Salju turun perlahan di atas malam biru dan pohon cemara.", "dark", ["#071a33", "#123b66", "#ffffff"], true],
   ["bintang-betlehem", "Bintang Betlehem", "Bintang besar bersinar dengan cahaya berdenyut dan langit berkelip.", "dark", ["#090720", "#2a1f5c", "#ffd56b"], true],
   ["lampu-natal", "Lampu Natal", "Untaian lampu warna-warni yang berkedip di atas hijau cemara.", "dark", ["#06241a", "#0f4a33", "#ff5a5a"], true],
+  ["vl-natal-cemara", "Cemara Natal", "Ranting cemara berhias bola emas dan lampu kecil yang berkelip, bokeh hangat, dan salju lembut di atas hijau tua.", "dark", ["#062a25", "#0f4d43", "#d9a74a"], true],
+  ["vl-natal-merah", "Merah Natal", "Merah menyala dengan sorot cahaya yang berdenyut, ranting cemara berlampu, dan kilau emas yang turun.", "dark", ["#5a0508", "#c41a1a", "#ffd36b"], true],
+  ["vl-natal-bingkai", "Bingkai Natal", "Merah dengan bingkai emas yang berkilau, kepingan salju, dan salju yang turun perlahan.", "dark", ["#8e0a0f", "#d3151b", "#f2c35a"], true],
 ]);
 
 const NEW_YEAR = extra("tahunbaru", [
@@ -286,6 +289,7 @@ const SINEMA = extra("sinema", [
   ["sinema-garis-emas", "Garis Emas", "Lengkung cahaya emas di atas hitam dengan kilau yang berputar. Mewah untuk ibadah raya.", "dark", ["#050403", "#5a3a0c", "#ffc35c"], true],
   ["sinema-kabut", "Kabut Panggung", "Sorot cahaya dari atas, kabut yang berarak, dan debu cahaya. Suasana konser untuk ibadah pemuda.", "dark", ["#0a1526", "#3c5f8c", "#cfe4ff"], true],
   ["sinema-kristal", "Kristal", "Bingkai kristal hijau zamrud dengan kilatan cahaya. Segar dan berkelas.", "dark", ["#03201c", "#0e7a5e", "#7dffd4"], true],
+  ["vl-aqua", "Aqua Cahaya", "Gradasi toska ke biru dengan cahaya dari atas, gelembung yang naik, dan butiran berkilau. Tenang untuk doa.", "dark", ["#1fc6d6", "#0f6fb3", "#122d8f"], true],
 ]);
 
 /** Video Loop bernuansa Kristen: salib, merpati, kaca patri, kubur kosong, Alkitab, dan salib di langit. */
