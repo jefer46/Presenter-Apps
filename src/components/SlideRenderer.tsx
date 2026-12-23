@@ -96,6 +96,55 @@ function ContentText({
   );
 }
 
+/** "Ulangan 30:13 (TB)" → referensi + terjemahan, untuk lencana ayat di atas slide. */
+export function splitVerseCaption(caption: string): { reference: string; version: string | null } {
+  const m = /^(.*?)\s*\(([^()]+)\)\s*$/.exec(caption.trim());
+  return m && m[1] ? { reference: m[1], version: m[2] } : { reference: caption.trim(), version: null };
+}
+
+function BookIcon({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 64 48" aria-hidden="true">
+      <path d="M32 10c-7-5-17-6-28-4v34c11-2 21-1 28 4 7-5 17-6 28-4V6c-11-2-21-1-28 4Z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M32 10v34" stroke="currentColor" strokeWidth="3" />
+      <path d="M32 0v8M28 3h8" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/**
+ * Slide judul pembacaan Alkitab: ikon kitab, judul besar, garis hias,
+ * referensi sangat besar, dan nama terjemahan. Semua warna dari tema.
+ */
+function ReadingTitle({ text, version, charWidth, scale, animate }: TextProps & { version?: string | null }) {
+  const [first = "", ...rest] = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const heading = first.replace(/^#+\s*/, "");
+  const reference = rest.join(" ");
+  const width = 0.84 * slideWidth();
+  const fit = (chars: number, max: number) => Math.min(max, width / Math.max(chars * charWidth * 1.08, 1));
+  const headingSize = fit(stripInline(heading).length, 10.5 * scale);
+  const refSize = fit(stripInline(reference).length, 15 * scale);
+  return (
+    <div className={animate ? "reading reading--animate" : "reading"}>
+      <BookIcon className="reading__icon" />
+      <div className="reading__heading" style={{ fontSize: `${headingSize.toFixed(2)}cqh` }}>
+        <RichText text={heading} />
+      </div>
+      <div className="reading__divider" aria-hidden="true">
+        <span />
+        <i />
+        <span />
+      </div>
+      {reference && (
+        <div className="reading__ref" style={{ fontSize: `${refSize.toFixed(2)}cqh` }}>
+          <RichText text={reference} />
+        </div>
+      )}
+      {version && <div className="reading__version">{version}</div>}
+    </div>
+  );
+}
+
 function CoverText({ text, charWidth, width, scale, animate }: TextProps & { width: number }) {
   const { kicker, title, subtitle } = parseCoverText(text);
   const size = fitTitle(stripInline(title), charWidth, (width / 100) * slideWidth(), kicker.length + subtitle.length, 15 * scale);
@@ -184,7 +233,9 @@ export function SlideRenderer({
   }
   const outline = textOutlineCss(textStyle);
   if (outline) vars["--slide-outline"] = outline;
-  const kind: SlideLayout = layout ?? "content";
+  // Slide judul pembacaan memakai latar dan hiasan tata letak isi.
+  const reading = layout === "reading";
+  const kind: SlideLayout = reading ? "content" : layout ?? "content";
   const visible = mode !== "black";
   // Mode logo dan hitung mundur juga menampilkan teks (nama gereja, sisa waktu).
   const textMode = mode === "normal" || mode === "logo" || mode === "countdown";
@@ -205,11 +256,19 @@ export function SlideRenderer({
   // sehingga salinan yang sedang ditransisikan tetap selaras.
   const [motionDelay] = useState(() => `${(-((Date.now() / 1000) % 3600)).toFixed(3)}s`);
   const moving = visible && !media && !solid && t.animated && (playback || motion);
+  // Ayat: keterangan (mis. "Ulangan 30:13 (TB)") tampil sebagai lencana di atas slide.
+  const verse = showText && kind === "content" && !reading && !songTitle && caption ? splitVerseCaption(caption) : null;
   const songLayout = showText && kind === "content" && songTitle ? songTitleLayout(songTitle, songCode, cfg?.position === "left" || cfg?.position === "right") : null;
 
   return (
     <div
-      className={showText && kind === "content" && songTitle ? `slide slide--${mode} slide--song` : `slide slide--${mode}`}
+      className={
+        showText && kind === "content" && songTitle && !reading
+          ? `slide slide--${mode} slide--song`
+          : verse
+            ? `slide slide--${mode} slide--verse`
+            : `slide slide--${mode}`
+      }
       data-theme={visible ? t.id : undefined}
       data-layout={kind}
       data-tone={t.tone}
@@ -238,7 +297,16 @@ export function SlideRenderer({
         )
       )}
       {showText &&
-        (kind === "content" ? (
+        (reading ? (
+          <ReadingTitle
+            key={key}
+            text={text}
+            version={caption}
+            charWidth={font ? font.charWidth * 1.1 : t.titleCharWidth}
+            scale={scale * sizeFactor}
+            animate={animate}
+          />
+        ) : kind === "content" ? (
           <ContentText
             key={key}
             text={text}
@@ -268,7 +336,14 @@ export function SlideRenderer({
           <span className="slide__song-name">{songTitle}</span>
         </div>
       )}
-      {textMode && themeText && caption && <div className="slide__caption">{caption}</div>}
+      {verse && (
+        <div className="slide__verse" key={animate ? `verse:${caption}` : undefined}>
+          <BookIcon className="slide__verse-icon" />
+          <span className="slide__verse-ref">{verse.reference}</span>
+          {verse.version && <span className="slide__verse-version">{verse.version}</span>}
+        </div>
+      )}
+      {textMode && themeText && caption && !reading && !verse && <div className="slide__caption">{caption}</div>}
       {elements && <SlideElements elements={elements} playback={playback && !still} sharp={playback || still} />}
       {children}
     </div>

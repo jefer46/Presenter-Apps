@@ -47,7 +47,10 @@ interface Props {
   onClose: () => void;
 }
 
-const LAYOUTS: [SlideLayout, string][] = [
+/** Tiga tata letak template tema (slide judul pembacaan memakai tata letak isi). */
+type TemplateLayout = Exclude<SlideLayout, "reading">;
+
+const LAYOUTS: [TemplateLayout, string][] = [
   ["cover", "Sampul"],
   ["content", "Isi"],
   ["closing", "Penutup"],
@@ -93,7 +96,7 @@ export function ThemePicker({
         cover: { text: coverValue, caption: date },
         content,
         closing: { text: closingValue },
-      }) satisfies Record<SlideLayout, { text: string; caption?: string }>,
+      }) satisfies Record<TemplateLayout, { text: string; caption?: string }>,
     [coverValue, closingValue, content, date],
   );
 
@@ -293,7 +296,7 @@ function ThemeCard({
 }: {
   theme: Theme;
   selected: boolean;
-  samples: Record<SlideLayout, { text: string; caption?: string }>;
+  samples: Record<TemplateLayout, { text: string; caption?: string }>;
   onSelect: () => void;
 }) {
   // Latar bergerak hanya diputar saat kartu disorot, agar daftar tetap ringan.

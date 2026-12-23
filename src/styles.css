@@ -5680,3 +5680,173 @@ div.free-el__input {
 .slide-grid__item {
   scroll-margin-block: 14px;
 }
+
+/* ===================================================================== */
+/* Slide judul pembacaan Alkitab: ikon kitab, judul, garis hias,          */
+/* referensi besar, dan nama terjemahan. Warna mengikuti tema.            */
+/* ===================================================================== */
+.reading {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 88%;
+  text-align: center;
+  line-height: 1.1;
+  text-shadow: var(--slide-shadow);
+}
+.reading__icon {
+  width: 12cqh;
+  height: auto;
+  margin-bottom: 2.6cqh;
+  color: var(--slide-accent, var(--slide-heading));
+  filter: drop-shadow(0 0 1.6cqh color-mix(in srgb, var(--slide-accent, #fff) 55%, transparent));
+}
+.reading__heading {
+  font-family: var(--slide-title-font);
+  font-weight: var(--slide-title-weight, 800);
+  color: var(--slide-heading);
+  letter-spacing: 0.03em;
+  -webkit-text-stroke: var(--slide-outline, 0);
+  text-shadow:
+    var(--slide-shadow),
+    0 0 3cqh color-mix(in srgb, var(--slide-heading) 35%, transparent);
+}
+.reading__divider {
+  display: flex;
+  align-items: center;
+  gap: 2cqh;
+  width: min(62%, 70cqh);
+  margin: 3cqh 0 3.2cqh;
+}
+.reading__divider span {
+  flex: 1;
+  height: 0.45cqh;
+  border-radius: 1cqh;
+  background: linear-gradient(90deg, transparent, var(--slide-accent, var(--slide-heading)));
+}
+.reading__divider span:last-child {
+  background: linear-gradient(90deg, var(--slide-accent, var(--slide-heading)), transparent);
+}
+.reading__divider i {
+  width: 1.9cqh;
+  height: 1.9cqh;
+  transform: rotate(45deg);
+  border: 0.45cqh solid var(--slide-accent, var(--slide-heading));
+  box-shadow: 0 0 1.4cqh color-mix(in srgb, var(--slide-accent, #fff) 60%, transparent);
+}
+.reading__ref {
+  font-family: var(--slide-title-font);
+  font-weight: 800;
+  color: var(--slide-text);
+  letter-spacing: 0.01em;
+  -webkit-text-stroke: var(--slide-outline, 0);
+}
+.reading__version {
+  margin-top: 3.4cqh;
+  padding: 0.9cqh 2.6cqh;
+  border: 0.35cqh solid color-mix(in srgb, var(--slide-accent, var(--slide-text)) 75%, transparent);
+  border-radius: 99cqh;
+  font-family: var(--slide-font);
+  font-size: 3.1cqh;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--slide-caption, var(--slide-text));
+  background: color-mix(in srgb, #000 22%, transparent);
+  text-shadow: none;
+}
+.slide[data-tone="light"] .reading__version {
+  background: color-mix(in srgb, #fff 45%, transparent);
+}
+/* Di proyektor: muncul berurutan dari bawah. */
+.reading--animate > * {
+  animation: reading-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.reading--animate > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+.reading--animate > :nth-child(3) {
+  animation-delay: 0.18s;
+}
+.reading--animate > :nth-child(4) {
+  animation-delay: 0.28s;
+}
+.reading--animate > :nth-child(5) {
+  animation-delay: 0.4s;
+}
+@keyframes reading-in {
+  from {
+    opacity: 0;
+    transform: translateY(2.5cqh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reading--animate > * {
+    animation: none;
+  }
+}
+
+/* ===================================================================== */
+/* Lencana ayat di atas slide Alkitab (mis. "Ulangan 30:13 · TB"):        */
+/* kaca gelap berbingkai warna aksen, berbeda dari kotak judul lagu.      */
+/* ===================================================================== */
+.slide__verse {
+  position: absolute;
+  z-index: 2;
+  top: 4cqh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1.8cqh;
+  max-width: 86%;
+  padding: 1.2cqh 2.8cqh 1.2cqh 2.2cqh;
+  border: 0.32cqh solid color-mix(in srgb, var(--slide-accent, var(--slide-heading)) 70%, transparent);
+  border-radius: 99cqh;
+  font-family: var(--slide-title-font);
+  font-size: 5.6cqh;
+  line-height: 1.1;
+  white-space: nowrap;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.32));
+  backdrop-filter: blur(1cqh);
+  box-shadow:
+    0 0.6cqh 2.4cqh rgb(0 0 0 / 0.35),
+    0 0 2.2cqh color-mix(in srgb, var(--slide-accent, #fff) 28%, transparent);
+}
+.slide__verse-icon {
+  flex: none;
+  width: 1.3em;
+  height: auto;
+  color: var(--slide-accent, var(--slide-heading));
+}
+.slide__verse-ref {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--slide-heading);
+}
+.slide__verse-version {
+  flex: none;
+  padding: 0.18em 0.55em;
+  border-radius: 0.5em;
+  font-family: var(--slide-font);
+  font-size: 0.62em;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #111;
+  background: var(--slide-accent, var(--slide-heading));
+}
+.slide[data-tone="light"]:not([data-media]) .slide__verse {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.65));
+  box-shadow: 0 0.6cqh 2.4cqh rgb(0 0 0 / 0.12);
+}
+.slide[data-tone="light"]:not([data-media]) .slide__verse-version {
+  color: #fff;
+}
+/* Ayat sedikit turun agar tidak tertutup lencana. */
+.slide--verse .slide__text {
+  margin-top: 10cqh;
+}

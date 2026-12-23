@@ -127,3 +127,11 @@ describe("pembacaan Alkitab", () => {
     expect(deck.slides.map((s) => s.index)).toEqual([0, 1]);
   });
 });
+
+describe("lencana ayat", () => {
+  it("splits the reference and the translation", async () => {
+    const { splitVerseCaption } = await import("../components/SlideRenderer");
+    expect(splitVerseCaption("Kitab 30:13 (TB)")).toEqual({ reference: "Kitab 30:13", version: "TB" });
+    expect(splitVerseCaption("Kitab 3:16")).toEqual({ reference: "Kitab 3:16", version: null });
+  });
+});

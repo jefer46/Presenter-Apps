@@ -14,14 +14,14 @@ interface Props {
   /** null = tema baru. */
   theme: CustomTheme | null;
   media: Media[];
-  samples: Record<SlideLayout, { text: string; caption?: string }>;
+  samples: Record<Exclude<SlideLayout, "reading">, { text: string; caption?: string }>;
   onMediaAdded: (media: Media) => void;
   onError: (message: string) => void;
   onSaved: (theme: CustomTheme) => void;
   onClose: () => void;
 }
 
-const LAYOUTS: [SlideLayout, string][] = [
+const LAYOUTS: [Exclude<SlideLayout, "reading">, string][] = [
   ["cover", "Sampul"],
   ["content", "Isi"],
   ["closing", "Penutup"],

@@ -95,7 +95,16 @@ export function songDeck(song: Song): Deck {
  */
 export function withReadingTitle(deck: Deck, heading: string): Deck {
   if (deck.slides.length === 0) return deck;
-  const title: Slide = { index: 0, sectionKey: "", label: heading, text: `# ${heading}\n${deck.title}` };
+  // Teks tetap "# judul" + referensi agar terbaca di layar panggung, remote, dan file .rwp;
+  // tata letak "reading" menampilkannya sebagai slide judul yang khusus.
+  const title: Slide = {
+    index: 0,
+    sectionKey: "",
+    label: heading,
+    text: `# ${heading}\n${deck.title}`,
+    caption: deck.subtitle,
+    layout: "reading",
+  };
   return { ...deck, slides: [title, ...deck.slides.map((s, i) => ({ ...s, index: i + 1 }))] };
 }
 
