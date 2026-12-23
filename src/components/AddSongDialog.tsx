@@ -12,11 +12,13 @@ interface Props {
   onAdd: (song: SongSummary) => void;
   /** Membuka pencarian lirik internet dengan kata kunci yang sudah diketik. */
   onSearchOnline: (query: string) => void;
+  /** Menulis lagu sendiri (tanpa internet / lagu belum ada di database). */
+  onManual: (title: string) => void;
   onClose: () => void;
 }
 
 /** "+ Lagu" di susunan ibadah: cari dari daftar lagu di database, atau langsung dari internet. */
-export function AddSongDialog({ songs, onAdd, onSearchOnline, onClose }: Props) {
+export function AddSongDialog({ songs, onAdd, onSearchOnline, onManual, onClose }: Props) {
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<SongSummary[] | null>(null);
   const [selected, setSelected] = useState(0);
@@ -51,6 +53,9 @@ export function AddSongDialog({ songs, onAdd, onSearchOnline, onClose }: Props) 
         <>
           <button type="button" onClick={() => onSearchOnline(query.trim())} title={t("Cari lirik lagu di internet lalu tambahkan ke ibadah")}>
             <Icon name="search" size={14} /> {t("Cari di internet")}
+          </button>
+          <button type="button" onClick={() => onManual(query.trim())} title={t("Ketik judul dan lirik sendiri, tanpa internet")}>
+            <Icon name="edit" size={14} /> {t("Tulis lagu manual")}
           </button>
           <span className="spacer" />
           <button type="button" onClick={onClose}>
@@ -90,9 +95,14 @@ export function AddSongDialog({ songs, onAdd, onSearchOnline, onClose }: Props) 
       {list.length === 0 ? (
         <div className="add-song__empty">
           <p>{query.trim() ? t("Lagu “{q}” belum ada di database.", { q: query.trim() }) : t("Belum ada lagu di database.")}</p>
-          <button type="button" className="primary" onClick={() => onSearchOnline(query.trim())}>
-            <Icon name="search" size={14} /> {t("Cari di internet")}
-          </button>
+          <div className="row">
+            <button type="button" className="primary" onClick={() => onManual(query.trim())}>
+              <Icon name="edit" size={14} /> {t("Tulis lagu manual")}
+            </button>
+            <button type="button" onClick={() => onSearchOnline(query.trim())}>
+              <Icon name="search" size={14} /> {t("Cari di internet")}
+            </button>
+          </div>
         </div>
       ) : (
         <ul className="add-song__list" role="listbox" aria-label={t("Daftar lagu")}>

@@ -367,6 +367,8 @@ export function OperatorApp() {
   // Pencarian internet dibuka dari "+ Lagu" di susunan ibadah: hasil pilihan langsung masuk ibadah.
   const [lyricsAdd, setLyricsAdd] = useState(false);
   const [addingSong, setAddingSong] = useState(false);
+  // Lagu baru ditulis dari "+ Lagu": disimpan ke daftar lagu lalu ditambahkan ke ibadah.
+  const [newSongForService, setNewSongForService] = useState<{ title: string } | null>(null);
   const appVersion = useAppVersion();
   const [libraryOpen, setLibraryOpen] = useState(false);
 
@@ -880,8 +882,13 @@ export function OperatorApp() {
     const before = editingSong && editingSong !== "new" ? songInputOf(editingSong) : null;
     const saved = await api.saveSong(input);
     setEditingSong(null);
-    selectSong(saved.id);
     setSongsVersion((v) => v + 1);
+    if (newSongForService && !before) {
+      setNewSongForService(null);
+      await addSongToService(saved);
+    } else {
+      selectSong(saved.id);
+    }
     const handle = songHandles.get(saved.id);
     const after = songInputOf(saved);
     if (before) {
@@ -2382,7 +2389,12 @@ export function OperatorApp() {
           preview={songPreview}
           onSave={saveSong}
           onDelete={deleteSong}
-          onClose={() => setEditingSong(null)}
+          onClose={() => {
+            setEditingSong(null);
+            setNewSongForService(null);
+          }}
+          initialTitle={newSongForService?.title}
+          heading={newSongForService ? t("Lagu baru untuk {service}", { service: service?.title ?? "" }) : undefined}
         />
       )}
       {editingItem && (
@@ -2532,6 +2544,12 @@ export function OperatorApp() {
             setAddingSong(false);
             setLyricsAdd(true);
             setLyricsSearch(q);
+          }}
+          onManual={(title) => {
+            setAddingSong(false);
+            // Editor lagu yang sama dengan menu Lagu; setelah disimpan, lagu langsung masuk ibadah.
+            setNewSongForService({ title });
+            setEditingSong("new");
           }}
           onClose={() => setAddingSong(false)}
         />

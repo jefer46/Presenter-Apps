@@ -13,14 +13,18 @@ interface Props {
   onSave: (input: SongInput) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
   onClose: () => void;
+  /** Judul awal lagu baru (mis. kata kunci yang diketik di "+ Lagu"). */
+  initialTitle?: string;
+  /** Teks di judul jendela, mis. "Lagu baru untuk ibadah". */
+  heading?: string;
   /** Membuat slide dari isian, sama seperti saat lagu ditayangkan (untuk pratinjau langsung). */
   preview?: { deckOf: (input: SongInput) => Deck | null; theme: string; scale: number };
 }
 
-function toForm(song: Song | null): SongInput {
+function toForm(song: Song | null, initialTitle = ""): SongInput {
   return {
     id: song?.id,
-    title: song?.title ?? "",
+    title: song?.title ?? initialTitle,
     book: song?.book ?? "",
     number: song?.number ?? "",
     author: song?.author ?? "",
@@ -29,8 +33,8 @@ function toForm(song: Song | null): SongInput {
   };
 }
 
-export function SongEditor({ song, maxLines, onSave, onDelete, onClose, preview }: Props) {
-  const initial = useMemo(() => toForm(song), [song]);
+export function SongEditor({ song, maxLines, onSave, onDelete, onClose, preview, initialTitle, heading }: Props) {
+  const initial = useMemo(() => toForm(song, initialTitle), [song, initialTitle]);
   const [form, setForm] = useState<SongInput>(initial);
   const [saving, setSaving] = useState(false);
   const setLyrics = (lyrics: string) => setForm((f) => ({ ...f, lyrics }));
@@ -84,7 +88,7 @@ export function SongEditor({ song, maxLines, onSave, onDelete, onClose, preview 
         }}
       >
         <header className="panel__header">
-          <h2 id="editor-title">{song ? t("Ubah Lagu") : t("Lagu Baru")}</h2>
+          <h2 id="editor-title">{heading ?? (song ? t("Ubah Lagu") : t("Lagu Baru"))}</h2>
         </header>
 
         <div className="editor__body">

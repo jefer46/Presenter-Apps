@@ -1060,4 +1060,7 @@ export const EN: Record<string, string> = {
   "Gandakan (jadi slide liturgi)": "Duplicate (as a liturgy slide)",
   "Sampul (salinan)": "Cover (copy)",
   "Penutup (salinan)": "Closing (copy)",
+  "Ketik judul dan lirik sendiri, tanpa internet": "Type the title and lyrics yourself, no internet needed",
+  "Tulis lagu manual": "Write song manually",
+  "Lagu baru untuk {service}": "New song for {service}",
 };
