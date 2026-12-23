@@ -36,7 +36,13 @@ interface Props {
   /** Membuka editor sampul atau penutup. */
   onEditSpecial: (key: string) => void;
   onRemoveItem: (index: number) => void;
+  /** Menggandakan butir (salinan tepat di bawahnya). */
+  onDuplicateItem: (index: number) => void;
+  /** Menyalin sampul/penutup menjadi slide liturgi. */
+  onDuplicateSpecial: (key: string) => void;
   onAddText: () => void;
+  /** Membuka dialog tambah lagu (database atau internet). */
+  onAddSong: () => void;
   /** Permintaan membuka formulir dari menu (n bertambah tiap permintaan). */
   formRequest?: { mode: "new" | "duplicate" | "rename"; n: number };
 }
@@ -187,6 +193,7 @@ export function ServicePanel(props: Props) {
               liveKey={liveKey}
               onSelect={props.onSelect}
               onEdit={props.onEditSpecial}
+              onDuplicate={props.onDuplicateSpecial}
             />
             {service.items.map((item, index) => {
               const key = itemKey(item);
@@ -235,6 +242,9 @@ export function ServicePanel(props: Props) {
                     <button type="button" onClick={() => props.onEditItem(item)} title={t("Ubah")}>
                       <Icon name="edit" size={13} />
                     </button>
+                    <button type="button" onClick={() => props.onDuplicateItem(index)} title={t("Gandakan")}>
+                      <Icon name="copy" size={13} />
+                    </button>
                     <button type="button" onClick={() => props.onRemoveItem(index)} title={t("Hapus dari ibadah")}>
                       <Icon name="close" size={13} />
                     </button>
@@ -251,14 +261,18 @@ export function ServicePanel(props: Props) {
               liveKey={liveKey}
               onSelect={props.onSelect}
               onEdit={props.onEditSpecial}
+              onDuplicate={props.onDuplicateSpecial}
             />
           </ol>
           {service.items.length === 0 && (
             <p className="empty">{t("Ibadah ini masih kosong. Tambahkan lagu dari tab Lagu, ayat dari tab Alkitab, atau teks liturgi.")}</p>
           )}
-          <div className="row">
+          <div className="row service__add">
             <button type="button" onClick={props.onAddText}>
               {t("+ Teks liturgi")}
+            </button>
+            <button type="button" onClick={props.onAddSong} title={t("Tambah lagu dari database atau cari di internet")}>
+              {t("+ Lagu")}
             </button>
           </div>
           <div className="row danger-zone">
@@ -305,6 +319,7 @@ function SpecialRow(props: {
   liveKey: string | null;
   onSelect: (key: string) => void;
   onEdit: (key: string) => void;
+  onDuplicate: (key: string) => void;
   dropBefore?: boolean;
 }) {
   const classes = [
@@ -326,6 +341,9 @@ function SpecialRow(props: {
       <span className="item-row__actions">
         <button type="button" onClick={() => props.onEdit(props.rowKey)} title={t("Ubah")}>
           <Icon name="edit" size={13} />
+        </button>
+        <button type="button" onClick={() => props.onDuplicate(props.rowKey)} title={t("Gandakan (jadi slide liturgi)")}>
+          <Icon name="copy" size={13} />
         </button>
       </span>
     </li>

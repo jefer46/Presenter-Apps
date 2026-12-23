@@ -91,7 +91,8 @@ export function songTitleLayout(title: string | null | undefined, code?: string 
   const width = (side ? 0.56 : 0.84) * slideWidth();
   for (const size of [5.6, 5, 4.4, 3.8]) {
     const codeWidth = code ? (code.length * 0.62 + 1.2) * size : 0;
-    const perLine = Math.max(8, Math.floor((width - codeWidth - 1.6 * size) / (0.56 * size)));
+    // 0.62: lebar rata-rata huruf tebal yang lebar (mis. Verdana); lebih aman daripada terlalu sempit.
+    const perLine = Math.max(8, Math.floor((width - codeWidth - 1.6 * size) / (0.62 * size)));
     const lines = wrapCount(text, perLine);
     if (lines === 1 && size === 5.6) return { size, lines };
     if (lines <= 2 && size >= 5) return { size, lines };

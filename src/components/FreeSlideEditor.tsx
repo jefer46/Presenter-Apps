@@ -160,6 +160,10 @@ export function FreeSlideEditor(props: Props) {
   const history = useRef<{ past: SlideLayer[]; future: SlideLayer[] }>({ past: [], future: [] });
   const stageRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
+  // Skala tampilan kanvas: "fit" = seluruh slide muat di layar, atau persen lebar kanvas.
+  const [zoom, setZoom] = useState<number | "fit">("fit");
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [fitPct, setFitPct] = useState(100);
 
   const selected = layer.elements.find((e) => e.id === selectedId) ?? null;
   const changed = JSON.stringify(layer) !== JSON.stringify(props.layer ?? { hideText: false, elements: [] }) || scope !== "slide";
@@ -195,18 +199,17 @@ export function FreeSlideEditor(props: Props) {
     setEditingId(id);
   };
 
-  const addMedia = async () => {
-    let item = props.media.find((m) => !m.missing) ?? null;
-    if (!item) {
-      try {
-        item = await pickAndImportMedia();
-        if (item) props.onMediaAdded(item);
-      } catch (e) {
-        props.onError(String(e));
-        return;
-      }
+  // Gambar/video baru hanya ditambahkan setelah pengguna memilih (dari pustaka atau file).
+  const addMediaById = (mediaId: number) => add({ kind: "media", x: 30, y: 22, w: 40, h: 56, mediaId, fit: "contain" });
+  const addMediaFromFile = async () => {
+    try {
+      const item = await pickAndImportMedia();
+      if (!item) return;
+      props.onMediaAdded(item);
+      addMediaById(item.id);
+    } catch (e) {
+      props.onError(String(e));
     }
-    if (item) add({ kind: "media", x: 30, y: 22, w: 40, h: 56, mediaId: item.id, fit: "contain" });
   };
 
   const addShape = (shape: NonNullable<SlideElement["shape"]>, rounded?: boolean) =>
@@ -338,6 +341,23 @@ export function FreeSlideEditor(props: Props) {
       return { ...prev, elements: dir === "front" ? [...rest, el] : [el, ...rest] };
     });
 
+  /** Pindah ke urutan lapisan tertentu (0 = paling belakang). */
+  const moveTo = (id: string, index: number) =>
+    commit((prev) => {
+      const from = prev.elements.findIndex((e) => e.id === id);
+      if (from < 0) return prev;
+      const to = Math.max(0, Math.min(prev.elements.length - 1, index));
+      if (to === from) return prev;
+      const list = [...prev.elements];
+      const [el] = list.splice(from, 1);
+      list.splice(to, 0, el);
+      return { ...prev, elements: list };
+    });
+  const moveBy = (id: string, delta: number) => {
+    const i = layerRef.current.elements.findIndex((e) => e.id === id);
+    if (i >= 0) moveTo(id, i + delta);
+  };
+
   const undo = () => {
     const prev = history.current.past.pop();
     if (!prev) return;
@@ -415,8 +435,8 @@ export function FreeSlideEditor(props: Props) {
     };
   }, [commit, setLayer]);
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    const typing = (e.target as HTMLElement).closest("input, textarea, select, [contenteditable]");
+  const onKeyDown = (e: KeyboardEvent) => {
+    const typing = (e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]");
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key.toLowerCase() === "z" && !typing) {
       e.preventDefault();
@@ -448,6 +468,86 @@ export function FreeSlideEditor(props: Props) {
       e.preventDefault();
       setEditingId(selected.id);
     }
+  };
+  // Tombol keyboard ditangkap di jendela (bukan hanya saat fokus di dalam dialog),
+  // sehingga Delete langsung menghapus benda yang baru diklik.
+  const keyRef = useRef(onKeyDown);
+  keyRef.current = onKeyDown;
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const before = e.defaultPrevented;
+      keyRef.current(e);
+      if (!before && e.defaultPrevented) e.stopPropagation();
+    };
+    window.addEventListener("keydown", handler, true);
+    return () => window.removeEventListener("keydown", handler, true);
+  }, []);
+
+  // Skala "pas": selebar mungkin tanpa slide melewati tinggi layar.
+  useLayoutEffect(() => {
+    const box = canvasRef.current;
+    if (!box) return;
+    const update = () => {
+      const slide = box.querySelector<HTMLElement>(":scope .slide");
+      const width = box.clientWidth - 20;
+      if (!slide || width <= 0) return;
+      const ratio = slide.offsetWidth / Math.max(1, slide.offsetHeight) || 16 / 9;
+      const top = box.getBoundingClientRect().top;
+      // Sisakan ruang untuk tips dan tombol Simpan di bawah.
+      const room = Math.max(160, window.innerHeight - top - 150);
+      setFitPct(Math.max(10, Math.min(100, Math.floor(((room * ratio) / width) * 100))));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(box);
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+  const zoomPct = zoom === "fit" ? fitPct : zoom;
+
+  // Seret baris lapisan untuk mengubah urutan (memakai pointer, bukan drag HTML).
+  const layerListRef = useRef<HTMLUListElement>(null);
+  const [layerDrag, setLayerDrag] = useState<{ id: string; over: number } | null>(null);
+  const layerDropIndex = (clientY: number): number => {
+    const rows = [...(layerListRef.current?.querySelectorAll<HTMLElement>("[data-layer-row]") ?? [])];
+    let pos = rows.length;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i].getBoundingClientRect();
+      if (clientY < r.top + r.height / 2) {
+        pos = i;
+        break;
+      }
+    }
+    return pos;
+  };
+  const startLayerDrag = (e: ReactPointerEvent, id: string) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    setSelectedId(id);
+    const startY = e.clientY;
+    let active = false;
+    const move = (ev: PointerEvent) => {
+      if (!active && Math.abs(ev.clientY - startY) < 4) return;
+      active = true;
+      setLayerDrag({ id, over: layerDropIndex(ev.clientY) });
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setLayerDrag(null);
+      if (!active) return;
+      // Baris tampil terbalik (atas = paling depan): ubah posisi baris ke urutan lapisan.
+      const n = layerRef.current.elements.length;
+      const rowFrom = n - 1 - layerRef.current.elements.findIndex((x) => x.id === id);
+      let row = layerDropIndex(ev.clientY);
+      if (row > rowFrom) row -= 1;
+      moveTo(id, n - 1 - Math.min(row, n - 1));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
   };
 
   // Media untuk pratinjau di editor.
@@ -493,12 +593,12 @@ export function FreeSlideEditor(props: Props) {
         </>
       }
     >
-      <div className="free-editor__body" onKeyDown={onKeyDown}>
+      <div className="free-editor__body">
         <div className="free-editor__main">
           <div className="free-editor__toolbar" role="toolbar" aria-label={t("Tambah benda")}>
             <span className="free-editor__group-label">{t("Sisipkan")}</span>
             <ToolButton icon="text" label={t("Teks")} title={t("Tambah kotak teks")} onClick={addText} />
-            <ToolButton icon="image" label={t("Gambar/Video")} title={t("Tambah gambar, GIF, atau video")} onClick={() => void addMedia()} />
+            <MediaMenu media={props.media} onPick={addMediaById} onAddFile={() => void addMediaFromFile()} />
             <ShapeMenu onPick={addShape} />
             <span className="free-editor__sep" />
             {hasThemeText && !layer.hideText && (
@@ -518,6 +618,28 @@ export function FreeSlideEditor(props: Props) {
               onClick={() => commit((prev) => ({ ...prev, hideText: !prev.hideText }))}
             />
             <span className="spacer" />
+            <label className="free-zoom" title={t("Skala tampilan slide di editor (tidak mengubah slide)")}>
+              <Icon name="zoom" size={15} />
+              <input
+                type="range"
+                min={10}
+                max={100}
+                step={5}
+                value={zoomPct}
+                aria-label={t("Skala tampilan")}
+                onChange={(e) => setZoom(Number(e.target.value))}
+              />
+              <output>{zoomPct}%</output>
+            </label>
+            <button
+              type="button"
+              className={zoom === "fit" ? "tool-btn is-active" : "tool-btn"}
+              title={t("Seluruh slide muat di layar")}
+              onClick={() => setZoom("fit")}
+            >
+              <span>{t("Pas")}</span>
+            </button>
+            <span className="free-editor__sep" />
             <ToolButton icon="undo" title={t("Urungkan (Ctrl+Z)")} onClick={undo} />
             <ToolButton icon="redo" title={t("Ulangi (Ctrl+Shift+Z)")} onClick={redo} />
           </div>
@@ -536,7 +658,8 @@ export function FreeSlideEditor(props: Props) {
               }
             }}
           />
-          <div className="free-editor__canvas">
+          <div className="free-editor__canvas" ref={canvasRef}>
+            <div className="free-editor__zoom" style={{ width: `${zoomPct}%` }}>
             <SlideRenderer
               theme={props.theme}
               layout={props.slide.layout}
@@ -606,6 +729,7 @@ export function FreeSlideEditor(props: Props) {
                 ))}
               </div>
             </SlideRenderer>
+            </div>
           </div>
           <p className="free-editor__tips">
             <kbd>{t("Klik")}</kbd> {t("pilih")} · <kbd>{t("Klik 2×")}</kbd> {t("ketik")} · <kbd>{t("Seret")}</kbd> {t("pindah")} ·{" "}
@@ -616,27 +740,70 @@ export function FreeSlideEditor(props: Props) {
         <aside className="free-editor__panel">
           <section className="free-section">
             <h4>
-              <Icon name="layers" size={14} /> {t("Benda di slide")}
+              <Icon name="layers" size={14} /> {t("Lapisan (Layer)")}
             </h4>
             {layer.elements.length === 0 && !hasThemeText ? (
-              <p className="free-section__empty">{t("Belum ada benda. Tambahkan dari bilah Sisipkan di atas.")}</p>
+              <p className="free-section__empty">{t("Belum ada lapisan. Tambahkan dari bilah Sisipkan di atas.")}</p>
             ) : (
-              <ul className="free-editor__list">
-                {[...layer.elements].reverse().map((el) => (
-                  <li key={el.id}>
-                    <button
-                      type="button"
-                      className={el.id === selectedId ? "is-active" : undefined}
-                      onClick={() => setSelectedId(el.id)}
-                      onDoubleClick={() => el.kind === "text" && setEditingId(el.id)}
+              <ul className={layerDrag ? "free-editor__list free-layers is-dragging" : "free-editor__list free-layers"} ref={layerListRef}>
+                {[...layer.elements].reverse().map((el, row, rows) => {
+                  const index = rows.length - 1 - row;
+                  return (
+                    <li
+                      key={el.id}
+                      data-layer-row
+                      className={[
+                        layerDrag?.id === el.id && "is-drag-source",
+                        layerDrag && layerDrag.over === row && "is-drop-before",
+                        layerDrag && row === rows.length - 1 && layerDrag.over === rows.length && "is-drop-after",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
                     >
-                      <Icon name={el.kind === "text" ? "text" : el.kind === "media" ? "image" : shapeIcon(el.shape)} size={14} />
-                      <span>{elementName(el)}</span>
-                    </button>
-                  </li>
-                ))}
+                      <span
+                        className="free-layers__grip"
+                        title={t("Seret untuk mengubah urutan lapisan")}
+                        onPointerDown={(e) => startLayerDrag(e, el.id)}
+                      >
+                        <Icon name="grip" size={14} />
+                      </span>
+                      <button
+                        type="button"
+                        className={el.id === selectedId ? "is-active" : undefined}
+                        onClick={() => setSelectedId(el.id)}
+                        onDoubleClick={() => el.kind === "text" && setEditingId(el.id)}
+                      >
+                        <Icon name={el.kind === "text" ? "text" : el.kind === "media" ? "image" : shapeIcon(el.shape)} size={14} />
+                        <span>{elementName(el)}</span>
+                      </button>
+                      <span className="free-layers__tools">
+                        <button
+                          type="button"
+                          title={t("Naikkan lapisan (ke depan)")}
+                          aria-label={t("Naikkan lapisan (ke depan)")}
+                          disabled={index === rows.length - 1}
+                          onClick={() => moveBy(el.id, 1)}
+                        >
+                          <Icon name="up" size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          title={t("Turunkan lapisan (ke belakang)")}
+                          aria-label={t("Turunkan lapisan (ke belakang)")}
+                          disabled={index === 0}
+                          onClick={() => moveBy(el.id, -1)}
+                        >
+                          <Icon name="down" size={13} />
+                        </button>
+                        <button type="button" title={t("Hapus (Delete)")} aria-label={t("Hapus (Delete)")} onClick={() => remove(el.id)}>
+                          <Icon name="trash" size={13} />
+                        </button>
+                      </span>
+                    </li>
+                  );
+                })}
                 {hasThemeText && (
-                  <li>
+                  <li className="free-layers__theme">
                     <button
                       type="button"
                       className="free-editor__theme-row"
@@ -652,7 +819,7 @@ export function FreeSlideEditor(props: Props) {
             )}
             {(layer.elements.length > 0 || layer.hideText) && (
               <button type="button" className="linklike danger-text" onClick={() => commit({ hideText: false, elements: [] })}>
-                {t("Hapus semua benda")}
+                {t("Hapus semua lapisan")}
               </button>
             )}
           </section>
@@ -905,6 +1072,41 @@ function ShapeMenu({ onPick }: { onPick: (shape: NonNullable<SlideElement["shape
               <span>{t(s.label)}</span>
             </button>
           ))}
+        </div>
+      )}
+    </Popover>
+  );
+}
+
+/** "Gambar/Video": pilih dulu dari pustaka media atau dari file; baru setelah itu ditambahkan. */
+function MediaMenu({ media, onPick, onAddFile }: { media: Media[]; onPick: (id: number) => void; onAddFile: () => void }) {
+  return (
+    <Popover
+      className="media-menu"
+      button={(open, toggle) => (
+        <button type="button" className={open ? "tool-btn is-active" : "tool-btn"} aria-expanded={open} title={t("Tambah gambar, GIF, atau video")} onClick={toggle}>
+          <Icon name="image" size={16} />
+          <span>{t("Gambar/Video")}</span>
+          <Icon name="chevronDown" size={12} />
+        </button>
+      )}
+    >
+      {(close) => (
+        <div className="media-menu__body">
+          <p className="media-menu__hint">{t("Pilih gambar, GIF, atau video untuk ditambahkan ke slide.")}</p>
+          <BackgroundPicker
+            media={media}
+            value={null}
+            onChange={(id) => {
+              if (id == null) return;
+              close();
+              onPick(id);
+            }}
+            onAdd={() => {
+              close();
+              onAddFile();
+            }}
+          />
         </div>
       )}
     </Popover>

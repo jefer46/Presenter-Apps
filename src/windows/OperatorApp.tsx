@@ -75,7 +75,7 @@ import { slidesToBody, type Slide, type SlideLook } from "../lib/lyrics";
 import { applySlideBackground, currentBackground, shiftAfterDelete, type BackgroundTarget } from "../lib/slideBackground";
 import { applySlideLayer, currentLayer, resolveLayer, type LayerScope } from "../lib/slideLayer";
 import { FreeSlideEditor } from "../components/FreeSlideEditor";
-import { renameSongTitle } from "../lib/service";
+import { closingText, coverCaption, coverText, renameSongTitle } from "../lib/service";
 import { fitDeck } from "../lib/fit";
 import { isOver, registerDropTarget, useDragState } from "../lib/pointerDrag";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -84,6 +84,8 @@ import { WordImportDialog } from "../components/WordImportDialog";
 import { ServiceLibraryDialog } from "../components/ServiceLibraryDialog";
 import { WorkTabs } from "../components/WorkTabs";
 import { LyricsSearchDialog } from "../components/LyricsSearchDialog";
+import { AddSongDialog } from "../components/AddSongDialog";
+import { useAppVersion } from "../lib/version";
 import { useLogo } from "./OutputApp";
 import { setLanguage, t } from "../lib/i18n";
 
@@ -362,6 +364,10 @@ export function OperatorApp() {
   const [importingBook, setImportingBook] = useState<string | boolean>(false);
   /** Pencarian lirik di internet; nilainya kata kunci awal. */
   const [lyricsSearch, setLyricsSearch] = useState<string | null>(null);
+  // Pencarian internet dibuka dari "+ Lagu" di susunan ibadah: hasil pilihan langsung masuk ibadah.
+  const [lyricsAdd, setLyricsAdd] = useState(false);
+  const [addingSong, setAddingSong] = useState(false);
+  const appVersion = useAppVersion();
   const [libraryOpen, setLibraryOpen] = useState(false);
 
   // ---- Tema
@@ -706,6 +712,7 @@ export function OperatorApp() {
     importingWord ||
     importingBook ||
     lyricsSearch !== null ||
+    addingSong ||
     libraryOpen ||
     pickingTheme ||
     editingCover !== null ||
@@ -1307,6 +1314,31 @@ export function OperatorApp() {
     void saveItems(items, t("Pindahkan butir “{title}”", { title: moved.title }));
   };
 
+  /** Salinan butir disisipkan tepat di bawah aslinya. */
+  const duplicateItem = (index: number) => {
+    if (!service) return;
+    const item = service.items[index];
+    if (!item) return;
+    void insertItem({ ...toItemInput(item), id: null }, index + 1);
+  };
+
+  /** Sampul/penutup disalin menjadi slide liturgi biasa (di bawah sampul / di atas penutup). */
+  const duplicateSpecial = (key: string) => {
+    if (!service) return;
+    const cover = key === COVER_KEY;
+    const caption = cover ? coverCaption(service) : "";
+    const body = [cover ? coverText(service) : closingText(service), caption].filter((s) => s.trim()).join("\n");
+    void insertItem(
+      {
+        kind: "text",
+        title: cover ? t("Sampul (salinan)") : t("Penutup (salinan)"),
+        body,
+        style: (cover ? service.coverStyle : service.closingStyle) ?? null,
+      },
+      cover ? 0 : service.items.length,
+    );
+  };
+
   const removeItem = (index: number) => {
     if (!service) return;
     const items = service.items.map(toItemInput);
@@ -1336,9 +1368,33 @@ export function OperatorApp() {
     }
   };
 
+  /** Lagu pustaka langsung masuk susunan ibadah (tanpa pindah tab). */
+  const addSongToService = async (song: Pick<SongSummary, "id" | "title" | "book" | "number">) => {
+    if (!service) return;
+    await insertItem({
+      kind: "song",
+      title: song.title,
+      subtitle: [song.book, song.number].filter(Boolean).join(" ") || null,
+      body: "",
+      songId: song.id,
+    });
+    setNotice(t("“{title}” ditambahkan ke {service}.", { title: song.title, service: service.title }));
+  };
+
   /** Lagu dari internet: disimpan ke pustaka bila belum ada, lalu langsung dimuat ke slide. */
   const pickOnlineSong = async (input: SongInput, addToService: boolean) => {
     try {
+      if (lyricsAdd) {
+        const result = await api.importSongs([{ ...input, source: input.source ?? "Internet" }]);
+        const id = result.ids[0];
+        if (!id) throw new Error(t("Lagu tidak dapat disimpan."));
+        setSongsVersion((v) => v + 1);
+        const song = await api.getSong(id);
+        setLyricsSearch(null);
+        setLyricsAdd(false);
+        if (song) await addSongToService(song);
+        return;
+      }
       // Lagu dari internet dikelompokkan dalam satu tab "Internet" di pustaka.
       const result = await api.importSongs([{ ...input, source: input.source ?? "Internet" }]);
       const id = result.ids[0];
@@ -2019,7 +2075,10 @@ export function OperatorApp() {
               onEditItem={setEditingItem}
               onEditSpecial={(key) => setEditingCover(key === COVER_KEY ? "cover" : "closing")}
               onRemoveItem={removeItem}
+              onDuplicateItem={duplicateItem}
+              onDuplicateSpecial={duplicateSpecial}
               onAddText={() => setEditingItem({ kind: "text" })}
+              onAddSong={() => setAddingSong(true)}
               formRequest={formRequest}
             />
           </div>
@@ -2309,6 +2368,11 @@ export function OperatorApp() {
           {t("hitam")} · <kbd>C</kbd> {t("kosongkan")} · <kbd>L</kbd> {t("logo")} · <kbd>F1</kbd> {t("bantuan")}
           {liveDeck?.fromService && t(" · di akhir butir, otomatis lanjut ke butir berikutnya")}
         </span>
+        {appVersion && (
+          <span className="statusbar__version" title={t("Versi aplikasi")}>
+            v{appVersion}
+          </span>
+        )}
       </footer>
 
       {editingSong && (
@@ -2439,9 +2503,37 @@ export function OperatorApp() {
         <LyricsSearchDialog
           initialQuery={lyricsSearch}
           serviceTitle={service?.title ?? null}
+          addMode={lyricsAdd}
           onPick={pickOnlineSong}
-          onPickLocal={(id, addToService) => void showLibrarySong(id, addToService)}
-          onClose={() => setLyricsSearch(null)}
+          onPickLocal={(id, addToService) => {
+            if (lyricsAdd) {
+              setLyricsSearch(null);
+              setLyricsAdd(false);
+              void api
+                .getSong(id)
+                .then((song) => song && addSongToService(song))
+                .catch(report);
+            } else void showLibrarySong(id, addToService);
+          }}
+          onClose={() => {
+            setLyricsSearch(null);
+            setLyricsAdd(false);
+          }}
+        />
+      )}
+      {addingSong && (
+        <AddSongDialog
+          songs={songs}
+          onAdd={(song) => {
+            setAddingSong(false);
+            void addSongToService(song).catch(report);
+          }}
+          onSearchOnline={(q) => {
+            setAddingSong(false);
+            setLyricsAdd(true);
+            setLyricsSearch(q);
+          }}
+          onClose={() => setAddingSong(false)}
         />
       )}
       {importingBook && (

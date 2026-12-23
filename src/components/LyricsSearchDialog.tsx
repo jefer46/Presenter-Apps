@@ -14,6 +14,8 @@ interface Props {
   serviceTitle: string | null;
   onPick: (song: SongInput, addToService: boolean) => Promise<void>;
   onPickLocal: (id: number, addToService: boolean) => void;
+  /** Dibuka dari "+ Lagu": tombol utama langsung menambahkan ke ibadah. */
+  addMode?: boolean;
   onClose: () => void;
 }
 
@@ -27,7 +29,7 @@ function highlight(text: string, query: string) {
 }
 
 /** Cari lirik di internet: hasil langsung tampil, pilih untuk memuat ke slide dan menyimpannya. */
-export function LyricsSearchDialog({ initialQuery, serviceTitle, onPick, onPickLocal, onClose }: Props) {
+export function LyricsSearchDialog({ initialQuery, serviceTitle, onPick, onPickLocal, addMode, onClose }: Props) {
   const [query, setQuery] = useState(initialQuery);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [results, setResults] = useState<OnlineSong[]>([]);
@@ -104,14 +106,22 @@ export function LyricsSearchDialog({ initialQuery, serviceTitle, onPick, onPickL
               source: LYRICS_SOURCE,
             })}
           </span>
-          {serviceTitle && (
-            <button type="button" disabled={!current || saving} onClick={() => void pick(true)}>
-              {t("Pilih & tambahkan ke ibadah")}
+          {addMode ? (
+            <button type="button" className="primary" disabled={!current || saving} onClick={() => void pick(true)}>
+              {saving ? t("Menyimpan…") : t("Pilih & tambahkan ke ibadah")}
             </button>
+          ) : (
+            <>
+              {serviceTitle && (
+                <button type="button" disabled={!current || saving} onClick={() => void pick(true)}>
+                  {t("Pilih & tambahkan ke ibadah")}
+                </button>
+              )}
+              <button type="button" className="primary" disabled={!current || saving} onClick={() => void pick(false)}>
+                {saving ? t("Menyimpan…") : t("Pilih")}
+              </button>
+            </>
           )}
-          <button type="button" className="primary" disabled={!current || saving} onClick={() => void pick(false)}>
-            {saving ? t("Menyimpan…") : t("Pilih")}
-          </button>
         </>
       }
     >
@@ -146,9 +156,11 @@ export function LyricsSearchDialog({ initialQuery, serviceTitle, onPick, onPickL
                     {s.title} {songCode(s) && <span className="muted">{songCode(s)}</span>}
                   </span>
                   <span className="lyrics-hit__actions">
-                    <button type="button" onClick={() => onPickLocal(s.id, false)}>
-                      {t("Tampilkan")}
-                    </button>
+                    {!addMode && (
+                      <button type="button" onClick={() => onPickLocal(s.id, false)}>
+                        {t("Tampilkan")}
+                      </button>
+                    )}
                     {serviceTitle && (
                       <button type="button" onClick={() => onPickLocal(s.id, true)}>
                         {t("+ ke Ibadah")}
@@ -176,7 +188,7 @@ export function LyricsSearchDialog({ initialQuery, serviceTitle, onPick, onPickL
                       aria-selected={i === selected}
                       className={`lyrics-hit${i === selected ? " is-selected" : ""}`}
                       onClick={() => setSelected(i)}
-                      onDoubleClick={() => void pick(false)}
+                      onDoubleClick={() => void pick(!!addMode)}
                     >
                       <span className="lyrics-hit__title">{r.title}</span>
                       <span className="lyrics-hit__artist">{r.artist}</span>

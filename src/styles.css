@@ -4374,6 +4374,27 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   }
 }
 
+/* Judul lagu tidak pernah terpotong "…": bila tidak muat (mis. huruf lebar), dibungkus ke baris berikutnya. */
+.slide__song {
+  white-space: normal;
+  /* left:50% menyisakan setengah lebar slide; max-content membuat kotak selebar judul (maks 88%). */
+  width: max-content;
+  max-width: 88%;
+}
+.slide__song .slide__song-name {
+  overflow: visible;
+  text-overflow: clip;
+  text-wrap: balance;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.slide__song .slide__song-code {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
 /* Judul lagu panjang: dibungkus beberapa baris, tidak terpotong. */
 .slide__song--wrap {
   white-space: normal;
@@ -5259,4 +5280,197 @@ div.free-el__input {
   flex: 1;
   min-height: 0;
   height: 100%;
+}
+
+/* Editor bebas: skala kanvas, panel Lapisan, menu Gambar/Video. */
+.free-editor__zoom {
+  margin: 0 auto;
+  min-width: 120px;
+}
+.free-editor .free-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.free-editor .free-zoom input[type="range"] {
+  width: 110px;
+}
+.free-editor .free-zoom output {
+  min-width: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.free-layers li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 8px;
+}
+.free-editor .free-layers li > button {
+  flex: 1;
+  min-width: 0;
+}
+.free-layers__grip {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  align-self: stretch;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+}
+.free-layers.is-dragging,
+.free-layers.is-dragging * {
+  cursor: grabbing;
+}
+.free-layers__tools {
+  display: inline-flex;
+  gap: 1px;
+  opacity: 0.55;
+}
+.free-layers li:hover .free-layers__tools,
+.free-layers li:focus-within .free-layers__tools {
+  opacity: 1;
+}
+.free-editor .free-layers__tools button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  box-shadow: none;
+}
+.free-editor .free-layers__tools button:hover:not(:disabled) {
+  background: var(--panel-3, var(--panel));
+}
+.free-editor .free-layers__tools button:disabled {
+  opacity: 0.3;
+}
+.free-layers li.is-drag-source {
+  opacity: 0.45;
+}
+.free-layers li.is-drop-before::before,
+.free-layers li.is-drop-after::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.free-layers li.is-drop-before::before {
+  top: -2px;
+}
+.free-layers li.is-drop-after::after {
+  bottom: -2px;
+}
+.free-layers__theme {
+  padding-left: 20px;
+}
+.media-menu .popover__panel {
+  width: min(460px, 80vw);
+}
+.media-menu__hint {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.media-menu__body .bg-picker {
+  max-height: 46vh;
+  overflow: auto;
+}
+
+/* Tambah lagu ke ibadah (dari database atau internet). */
+.modal.add-song {
+  width: min(560px, 94vw);
+}
+.add-song .search {
+  width: 100%;
+}
+.add-song__note {
+  margin: 8px 2px;
+  font-size: 12.5px;
+}
+.add-song__list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 52vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+.add-song__list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  box-shadow: none;
+}
+.add-song__list button:hover {
+  background: var(--panel);
+}
+.add-song__list button.is-selected {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.add-song__code {
+  flex: none;
+  min-width: 56px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.add-song__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.add-song__empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 28px 10px;
+  color: var(--muted);
+}
+.add-song .modal__footer .spacer,
+.add-song .spacer {
+  flex: 1;
+}
+.service__add {
+  flex-wrap: wrap;
+}
+
+/* Nomor versi di pojok kanan bilah status. */
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.statusbar > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.statusbar__version {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
 }

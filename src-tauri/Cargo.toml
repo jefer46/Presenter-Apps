@@ -1,6 +1,6 @@
 [package]
 name = "presenter-gereja"
-version = "0.1.0"
+version = "1.0.0"
 description = "Aplikasi presenter untuk ibadah gereja"
 edition = "2021"
 rust-version = "1.85"

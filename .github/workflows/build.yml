@@ -51,6 +51,27 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
+      # Setiap build menaikkan nomor versi: MAJOR.MINOR dari tauri.conf.json, angka
+      # terakhir = nomor build CI. Tag v1.2.3 memakai versi tag itu. Installer baru
+      # selalu lebih tinggi, jadi memasangnya meng-upgrade versi lama.
+      - name: Nomor versi
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            base=$(node -p "require('./src-tauri/tauri.conf.json').version.split('.').slice(0,2).join('.')")
+            version="$base.${{ github.run_number }}"
+          fi
+          node -e "
+            const fs = require('fs');
+            for (const f of ['src-tauri/tauri.conf.json', 'package.json']) {
+              const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+              j.version = process.argv[1];
+              fs.writeFileSync(f, JSON.stringify(j, null, 2) + '\\n');
+            }" "$version"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+          echo "Versi: $version"
       - name: Build installer (.exe dan .msi)
         run: npx tauri build
       # Kuota artefak Actions dipakai bersama semua repo di akun, jadi bisa penuh.
@@ -80,8 +101,8 @@ jobs:
             tag="build-terbaru"
             gh release delete "$tag" --yes --cleanup-tag || true
             gh release create "$tag" "${files[@]}" --prerelease --target "$GITHUB_SHA" \
-              --title "Build terbaru ($GITHUB_REF_NAME)" \
-              --notes "Dibangun otomatis dari commit $GITHUB_SHA. Untuk uji coba; belum ditandatangani (Windows SmartScreen akan memperingatkan)."
+              --title "Build terbaru v$APP_VERSION ($GITHUB_REF_NAME)" \
+              --notes "Versi $APP_VERSION. Dibangun otomatis dari commit $GITHUB_SHA. Untuk uji coba; belum ditandatangani (Windows SmartScreen akan memperingatkan). Pasang di atas versi lama untuk upgrade; data tidak hilang."
           fi
 
   android:

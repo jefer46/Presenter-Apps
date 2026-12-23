@@ -69,6 +69,8 @@ const PATHS = {
   shapes: "M4 13h8v7H4zM16 3.5l4.5 8h-9zM17 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
   up: "M12 19V5M6 11l6-6 6 6",
   down: "M12 5v14M6 13l6 6 6-6",
+  grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
+  zoom: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20M8 10.5h5",
 } as const;
 
 export type IconName = keyof typeof PATHS;

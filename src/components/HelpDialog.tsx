@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Modal } from "./Modal";
 import { t } from "../lib/i18n";
+import { useAppVersion } from "../lib/version";
 
 export type HelpTab = "guide" | "shortcuts" | "about";
 
@@ -60,6 +61,7 @@ const STEPS: [string, string][] = [
 
 export function HelpDialog({ initial, onClose }: { initial: HelpTab; onClose: () => void }) {
   const [tab, setTab] = useState<HelpTab>(initial);
+  const version = useAppVersion();
   return (
     <Modal title={t("Bantuan")} onClose={onClose} className="help">
       <div className="tabs" role="tablist">
@@ -101,7 +103,8 @@ export function HelpDialog({ initial, onClose }: { initial: HelpTab; onClose: ()
       {tab === "about" && (
         <div className="about">
           <p>
-            <strong>RISEN Worship Presenter</strong> {t("versi 0.1.0. Aplikasi presenter ibadah yang ringan dan berjalan tanpa internet.")}
+            <strong>RISEN Worship Presenter</strong> {t("versi {v}.", { v: version ?? "…" })}{" "}
+            {t("Aplikasi presenter ibadah yang ringan dan berjalan tanpa internet.")}
           </p>
           <p className="muted">
             {t("Dibuat dengan Tauri, React, dan SQLite. Huruf tema berlisensi SIL Open Font License. Aplikasi tidak menyertakan teks Alkitab atau lirik berhak cipta: gereja mengimpor bahan miliknya sendiri sesuai lisensi yang dimiliki.")}
