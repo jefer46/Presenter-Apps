@@ -1071,4 +1071,8 @@ export const EN: Record<string, string> = {
   "Nama gereja dan layar logo": "Church name and logo screen",
   "Kendali slide dari ponsel": "Control slides from a phone",
   "Tema gelap/terang dan bahasa": "Dark/light theme and language",
+  "Hapus file “{name}” dari aplikasi": "Delete file “{name}” from the app",
+  "Hapus file ini?": "Delete this file?",
+  "Tambah": "Add",
+  "Tampilan → Tema → Tema Saya → Tambah: pilih gambar/video sendiri, letak teks, warna, dan huruf. Tema bisa diubah (✎) atau dihapus (×) dari kartunya. File unggahan yang tidak dipakai lagi bisa dihapus dengan tombol × di pojok gambarnya.": "View → Theme → My Themes → Add: choose your own image/video, text position, colours and font. Edit (✎) or delete (×) a theme from its card. Uploaded files you no longer need can be deleted with the × in the corner of their thumbnail.",
 };

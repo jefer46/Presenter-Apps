@@ -157,7 +157,7 @@ export function ThemePicker({
                       <li>
                         <button type="button" className="theme-card theme-card--add" onClick={() => setEditingCustom("new")}>
                           <span className="theme-card__plus">＋</span>
-                          <span className="theme-card__name">{t("Buat tema dari gambar…")}</span>
+                          <span className="theme-card__name">{t("Tambah")}</span>
                         </button>
                       </li>
                     )}

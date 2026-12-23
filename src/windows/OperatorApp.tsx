@@ -86,6 +86,7 @@ import { WorkTabs } from "../components/WorkTabs";
 import { LyricsSearchDialog } from "../components/LyricsSearchDialog";
 import { AddSongDialog } from "../components/AddSongDialog";
 import { useAppVersion } from "../lib/version";
+import { onMediaDeleted } from "../lib/mediaEvents";
 import { useLogo } from "./OutputApp";
 import { setLanguage, t } from "../lib/i18n";
 
@@ -305,6 +306,18 @@ export function OperatorApp() {
   const [media, setMedia] = useState<Media[]>([]);
   const [selectedMediaId, setSelectedMediaId] = useState<number | null>(null);
   const refreshMedia = useCallback(() => api.listMedia().then(setMedia).catch(report), [report]);
+  // File unggahan dihapus dari pemilih latar (tema, editor slide, dsb.).
+  const serviceIdRef = useRef<number | null>(null);
+  useEffect(
+    () =>
+      onMediaDeleted((id) => {
+        void refreshMedia();
+        setSelectedMediaId((current) => (current === id ? null : current));
+        const sid = serviceIdRef.current;
+        if (sid !== null) void api.getService(sid).then(setService).catch(report);
+      }),
+    [refreshMedia, report],
+  );
   useEffect(() => {
     void refreshMedia();
   }, [refreshMedia]);
@@ -348,6 +361,7 @@ export function OperatorApp() {
   const [services, setServices] = useState<ServiceSummary[]>([]);
   const [serviceId, setServiceId] = useState<number | null>(() => Number(localStorage.getItem(SERVICE_KEY)) || null);
   const [service, setService] = useState<Service | null>(null);
+  serviceIdRef.current = service?.id ?? null;
   /** Lembar kerja: ibadah yang terbuka sebagai tab. */
   const [openIds, setOpenIds] = useState<number[]>(() => {
     const ids = storedOpenIds();

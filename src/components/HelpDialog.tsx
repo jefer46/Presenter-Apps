@@ -47,7 +47,7 @@ const STEPS: [string, string][] = [
     "Berkas → Impor Tata Ibadah (Word), atau Ibadah Baru lalu tambahkan lagu (tab Lagu), ayat (tab Alkitab), dan teks liturgi.",
   ],
   ["Pilih tema dan latar", "Tampilan → Tema. Pilih salah satu dari 66 tema (klasik, modern, galeri latar, pola, latar bergerak, Natal, Tahun Baru), atau latar foto/video dari tab Media."],
-  ["Tema Saya", "Tampilan → Tema → Tema Saya → Buat tema dari gambar…: pilih gambar/video sendiri, letak teks, warna, dan huruf. Tema bisa diubah (✎) atau dihapus (×) dari kartunya."],
+  ["Tema Saya", "Tampilan → Tema → Tema Saya → Tambah: pilih gambar/video sendiri, letak teks, warna, dan huruf. Tema bisa diubah (✎) atau dihapus (×) dari kartunya. File unggahan yang tidak dipakai lagi bisa dihapus dengan tombol × di pojok gambarnya."],
   [
     "Slide bebas",
     "Tombol ⊞ di pojok slide membuka editor bebas: tambahkan kotak teks, gambar/GIF/video, kotak, lingkaran, dan garis, lalu seret dan ubah ukurannya di mana saja.",
