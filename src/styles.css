@@ -5615,8 +5615,68 @@ div.free-el__input {
   }
 }
 
-/* Tombol ibadah (+ Baru, Import, Salin, Simpan File): pindah baris bila panel sempit. */
+/* Panel kiri: tab (Ibadah/Lagu/Alkitab/Media) tetap di atas, hanya isinya yang digulir. */
+.panel.sidebar {
+  overflow: hidden;
+}
+.sidebar__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-right: -12px;
+  padding-right: 12px;
+}
+/* Pilihan ibadah + tombol Baru/Import/Salin/Simpan File membeku di atas daftar butir. */
+.service__head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0 8px;
+  background: var(--panel);
+  box-shadow: 0 6px 6px -6px rgb(0 0 0 / 0.45);
+}
+.service__head .row {
+  margin-bottom: 0;
+}
+/* Keempat tombol dalam satu baris. */
 .service__actions {
-  flex-wrap: wrap;
-  row-gap: 6px;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.service .service__actions button {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 5px;
+  padding-right: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Butir bacaan Alkitab tanpa slide (Alkitab belum diimpor / ayat tidak ada). */
+.bible-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 560px;
+  margin: 0 auto;
+  text-align: center;
+}
+.bible-missing p {
+  margin: 0;
+}
+.deck-preview .bible-missing {
+  align-items: flex-start;
+  text-align: left;
+  margin: 0;
+}
+
+/* Gulir otomatis ke slide yang tayang menyisakan sedikit ruang di tepi. */
+.slide-grid__item {
+  scroll-margin-block: 14px;
 }

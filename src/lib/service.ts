@@ -94,31 +94,62 @@ export function serviceItemDeck(item: ServiceItem, bible?: Deck): Deck {
 }
 
 /** Mengambil ayat untuk semua butir Alkitab, memakai versi pilihan operator. */
+type BibleContext = {
+  bible: Awaited<ReturnType<typeof api.listBibles>>[number];
+  books: Awaited<ReturnType<typeof api.bibleBooks>>;
+  aliases: Map<string, number>;
+};
+
+/** Alkitab pilihan (atau yang pertama) di komputer ini; null bila belum ada yang diimpor. */
+async function bibleContext(): Promise<BibleContext | null> {
+  const bibles = await api.listBibles();
+  const preferred = Number(localStorage.getItem(PREFERRED_BIBLE_KEY));
+  const bible = bibles.find((b) => b.id === preferred) ?? bibles[0];
+  if (!bible) return null;
+  const books = await api.bibleBooks(bible.id);
+  return { bible, books, aliases: new Map(books.map((b) => [normalizeBookName(b.name), b.book])) };
+}
+
+async function passageDeck(ctx: BibleContext, text: string): Promise<Deck | null> {
+  const parsed = parseReferenceInput(text, ctx.aliases);
+  if (parsed.kind !== "reference") return null;
+  const ref = parsed.reference;
+  const verses = await api.biblePassage({
+    bibleId: ctx.bible.id,
+    book: ref.book,
+    startChapter: ref.startChapter,
+    startVerse: ref.startVerse ?? 1,
+    endChapter: ref.endChapter,
+    endVerse: ref.endVerse ?? 999,
+  });
+  const name = bookDisplayName(ref.book, ctx.bible.language, ctx.books.find((b) => b.book === ref.book)?.name);
+  return bibleDeck(verses, ref, name, ctx.bible.name);
+}
+
+/** Hasil mencari satu referensi (untuk pratinjau di editor bacaan Alkitab). */
+export type BibleLookup =
+  | { status: "ok"; deck: Deck }
+  | { status: "no-bible" }
+  | { status: "invalid" }
+  | { status: "not-found"; bibleName: string };
+
+export async function lookupBibleReference(reference: string): Promise<BibleLookup> {
+  const ctx = await bibleContext();
+  if (!ctx) return { status: "no-bible" };
+  if (parseReferenceInput(reference, ctx.aliases).kind !== "reference") return { status: "invalid" };
+  const deck = await passageDeck(ctx, reference);
+  return deck && deck.slides.length > 0 ? { status: "ok", deck } : { status: "not-found", bibleName: ctx.bible.name };
+}
+
 export async function resolveBibleItems(service: Service): Promise<Map<number, Deck>> {
   const result = new Map<number, Deck>();
   const items = service.items.filter((i) => i.kind === "bible");
   if (items.length === 0) return result;
-  const bibles = await api.listBibles();
-  const preferred = Number(localStorage.getItem(PREFERRED_BIBLE_KEY));
-  const bible = bibles.find((b) => b.id === preferred) ?? bibles[0];
-  if (!bible) return result;
-  const books = await api.bibleBooks(bible.id);
-  const aliases = new Map(books.map((b) => [normalizeBookName(b.name), b.book]));
-
+  const ctx = await bibleContext();
+  if (!ctx) return result;
   for (const item of items) {
-    const parsed = parseReferenceInput(item.body || item.title, aliases);
-    if (parsed.kind !== "reference") continue;
-    const ref = parsed.reference;
-    const verses = await api.biblePassage({
-      bibleId: bible.id,
-      book: ref.book,
-      startChapter: ref.startChapter,
-      startVerse: ref.startVerse ?? 1,
-      endChapter: ref.endChapter,
-      endVerse: ref.endVerse ?? 999,
-    });
-    const name = bookDisplayName(ref.book, bible.language, books.find((b) => b.book === ref.book)?.name);
-    result.set(item.id, bibleDeck(verses, ref, name, bible.name));
+    const deck = await passageDeck(ctx, item.body || item.title);
+    if (deck) result.set(item.id, deck);
   }
   return result;
 }

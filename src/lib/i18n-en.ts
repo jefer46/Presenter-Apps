@@ -1096,4 +1096,11 @@ export const EN: Record<string, string> = {
   "Pindah ke komputer lain": "Move to another computer",
   "Tombol Simpan File (atau Berkas → Simpan Ibadah ke File, Ctrl+Shift+S) menyimpan ibadah ke file .rwp lengkap dengan lirik, ayat, dan foto/video. Di komputer lain, buka lewat Import, Berkas → Buka File Ibadah, atau seret filenya ke jendela. Tema Saya yang tidak ada di komputer itu diganti latar hitam.": "The Save File button (or File → Save Service to File, Ctrl+Shift+S) saves the service to a .rwp file with lyrics, verses and photos/videos. On another computer, open it via Import, File → Open Service File, or drag the file onto the window. My Themes missing on that computer are replaced by a black background.",
   "Belum ada ibadah yang dibuka. Buat baru, buka file ibadah (.rwp), atau impor tata ibadah dari file Word atau PowerPoint.": "No service is open. Create a new one, open a service file (.rwp), or import an order of service from a Word or PowerPoint file.",
+  "Tulis referensi, mis. Yohanes 3:16-18.": "Type a reference, e.g. John 3:16-18.",
+  "Belum ada Alkitab di komputer ini, jadi ayatnya belum bisa ditampilkan. Impor Alkitab (.ewb) sekali saja, atau ketik ayatnya sendiri.": "No Bible is installed on this computer yet, so the verses can't be shown. Import a Bible (.ewb) once, or type the verses yourself.",
+  "Ayat ini tidak ditemukan di Alkitab {name}. Periksa referensinya, atau ketik ayatnya sendiri.": "These verses were not found in the {name} Bible. Check the reference, or type the verses yourself.",
+  "Impor Alkitab (.ewb)…": "Import Bible (.ewb)…",
+  "Ketik ayat sendiri": "Type the verses myself",
+  "Belum ada Alkitab di komputer ini, jadi ayat {ref} belum bisa ditampilkan. Impor Alkitab (.ewb) sekali saja, atau ketik ayatnya sendiri.": "No Bible is installed on this computer yet, so {ref} can't be shown. Import a Bible (.ewb) once, or type the verses yourself.",
+  "Ayat {ref} tidak ditemukan di Alkitab yang terpasang. Klik Ubah untuk memeriksa referensinya, atau ketik ayatnya sendiri.": "{ref} was not found in the installed Bible. Click Edit to check the reference, or type the verses yourself.",
 };

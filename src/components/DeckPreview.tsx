@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { slideLook, type Deck } from "../lib/deck";
 import { t } from "../lib/i18n";
 import { SlideRenderer } from "./SlideRenderer";
@@ -6,10 +7,12 @@ interface Props {
   deck: Deck | null;
   theme: string;
   scale: number;
+  /** Isi pengganti bila belum ada slide (bawaan: ajakan menulis teks). */
+  empty?: ReactNode;
 }
 
 /** Semua slide butir/lagu seperti di proyektor, diperbarui setiap kali teks berubah. */
-export function DeckPreview({ deck, theme, scale }: Props) {
+export function DeckPreview({ deck, theme, scale, empty }: Props) {
   const slides = deck?.slides ?? [];
   return (
     <aside className="deck-preview" aria-label={t("Pratinjau slide")}>
@@ -17,7 +20,7 @@ export function DeckPreview({ deck, theme, scale }: Props) {
         {t("Pratinjau slide")} <small>({slides.length})</small>
       </h3>
       {slides.length === 0 ? (
-        <p className="hint">{t("Belum ada slide. Tulis teks di sebelah kiri.")}</p>
+        (empty ?? <p className="hint">{t("Belum ada slide. Tulis teks di sebelah kiri.")}</p>)
       ) : (
         <ol className="deck-preview__list">
           {slides.map((slide, i) => {

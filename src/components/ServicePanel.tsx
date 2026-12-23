@@ -113,6 +113,8 @@ export function ServicePanel(props: Props) {
 
   return (
     <div className="service">
+      {/* Pilihan ibadah dan tombolnya tetap terlihat (freeze) saat daftar butir digulir. */}
+      <div className="service__head">
       <div className="row">
         <select
           value={service?.id ?? ""}
@@ -154,6 +156,7 @@ export function ServicePanel(props: Props) {
             {t("Simpan File")}
           </button>
         )}
+      </div>
       </div>
 
       {form && (

@@ -66,6 +66,12 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
   (tanpa duplikat), foto/video masuk tab Media, dan ayat tetap tampil walau Alkitab belum dipasang. Tema bawaan selalu
   ada; **Tema Saya** dicocokkan dari namanya, dan bila tidak ada di komputer itu, slide memakai latar **hitam polos**.
 - Butir baru dari **+ Teks liturgi** dan **+ Lagu** selalu masuk tepat di bawah butir terakhir.
+- Slide yang sedang tayang selalu terlihat: daftar slide menggulir sendiri saat maju/mundur (panah, clicker, remote).
+- Panel kiri: tab Ibadah/Lagu/Alkitab/Media, pilihan ibadah, dan tombol **+ Baru · Import · Salin · Simpan File**
+  (satu baris) tetap di atas saat daftar butir digulir.
+- Butir **bacaan Alkitab** tanpa slide menjelaskan sebabnya: bila Alkitab belum diimpor di komputer itu, ada tombol
+  **Impor Alkitab (.ewb)…** dan **Ketik ayat sendiri** (butir dijadikan teks liturgi). Editor bacaan Alkitab
+  menampilkan pratinjau ayat langsung dari Alkitab yang terpasang.
 - **Pustaka Tata Ibadah** (`Ctrl+L`, tombol rak buku di samping daftar ibadah, atau menu `▾` di tab): daftar tata ibadah
   hasil import lengkap dengan nama file asal, tanggal, jumlah butir, dan waktu impor. Cari, buka di tab, atau hapus satu
   per satu maupun banyak sekaligus (centang, lalu **Hapus yang dipilih**). Penghapusan bisa diurungkan.

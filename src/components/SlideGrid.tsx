@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { Slide } from "../lib/lyrics";
 import { SlideRenderer } from "./SlideRenderer";
 import { sectionGroup } from "../lib/lyrics";
@@ -9,7 +10,7 @@ interface Props {
   slides: Slide[];
   liveIndex: number | null;
   onShow: (index: number) => void;
-  emptyText?: string;
+  emptyText?: import("react").ReactNode;
   theme?: string | null;
   background?: import("../lib/types").LiveMedia | null;
   textStyle?: import("../lib/types").SlideStyle | null;
@@ -22,11 +23,19 @@ interface Props {
 }
 
 export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada slide."), theme, background, textStyle, onEdit, onDelete, onFreeEdit }: Props) {
+  const gridRef = useRef<HTMLOListElement>(null);
+  // Slide yang sedang tayang selalu terlihat: gulir otomatis saat maju/mundur
+  // (panah, clicker, remote) bila slide itu di luar bagian yang terlihat.
+  useEffect(() => {
+    if (liveIndex === null) return;
+    const card = gridRef.current?.querySelector<HTMLElement>(".slide-card.is-live");
+    card?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  }, [liveIndex, slides.length]);
   if (slides.length === 0) {
-    return <p className="empty">{emptyText}</p>;
+    return typeof emptyText === "string" ? <p className="empty">{emptyText}</p> : <div className="empty">{emptyText}</div>;
   }
   return (
-    <ol className="slide-grid">
+    <ol className="slide-grid" ref={gridRef}>
       {slides.map((slide) => (
         <li key={slide.index} className="slide-grid__item">
           <button

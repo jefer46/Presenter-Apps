@@ -4,6 +4,7 @@ import { DeckPreview } from "./DeckPreview";
 import { getLyricLines } from "../lib/deck";
 import { buildSlides, unknownSequenceKeys } from "../lib/lyrics";
 import { parseReferenceInput } from "../lib/reference";
+import { lookupBibleReference, type BibleLookup } from "../lib/service";
 import type { Media, ServiceItem, ServiceItemInput, ServiceItemKind } from "../lib/types";
 import { BackgroundPicker } from "./BackgroundPicker";
 import { SlideStyleFields } from "./SlideStyleFields";
@@ -18,12 +19,14 @@ interface Props {
   onSave: (input: ServiceItemInput) => void;
   onClose: () => void;
   /** Membuat slide dari isian, sama seperti di susunan ibadah (untuk pratinjau langsung). */
-  preview?: { deckOf: (input: ServiceItemInput) => Deck | null; theme: string; scale: number };
+  preview?: { deckOf: (input: ServiceItemInput, bibleDeck?: Deck | null) => Deck | null; theme: string; scale: number };
+  /** Tombol "Impor Alkitab" bila komputer ini belum punya Alkitab. */
+  onImportBible?: () => void;
 }
 
 const TITLES: Record<ServiceItemKind, string> = { text: "Teks liturgi", song: "Lagu", bible: "Bacaan Alkitab" };
 
-export function ServiceItemEditor({ item, media, onSave, onClose, preview }: Props) {
+export function ServiceItemEditor({ item, media, onSave, onClose, preview, onImportBible }: Props) {
   const existing = "id" in item ? item : null;
   const [form, setForm] = useState<ServiceItemInput>({
     id: existing?.id ?? null,
@@ -50,8 +53,63 @@ export function ServiceItemEditor({ item, media, onSave, onClose, preview }: Pro
   const unknown = form.kind === "song" && form.body.trim() ? unknownSequenceKeys(form.body, form.sequence) : [];
   const valid = form.title.trim() !== "" && (form.kind !== "bible" || reference?.kind === "reference");
 
+  // Bacaan Alkitab: ayat dicari langsung dari Alkitab di komputer ini setiap kali referensi berubah.
+  const [lookup, setLookup] = useState<BibleLookup | null>(null);
+  const bibleRef = form.kind === "bible" ? form.body.trim() : "";
+  useEffect(() => {
+    if (!bibleRef) {
+      setLookup(null);
+      return;
+    }
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      lookupBibleReference(bibleRef)
+        .then((result) => alive && setLookup(result))
+        .catch(() => alive && setLookup({ status: "no-bible" }));
+    }, 250);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [bibleRef]);
+
   const deckOf = preview?.deckOf;
-  const previewDeck = useMemo(() => (deckOf ? deckOf(form) : null), [deckOf, form]);
+  const bibleDeck = lookup?.status === "ok" ? lookup.deck : null;
+  const previewDeck = useMemo(
+    () => (deckOf ? (form.kind === "bible" ? (bibleDeck ? deckOf(form, bibleDeck) : null) : deckOf(form)) : null),
+    [deckOf, form, bibleDeck],
+  );
+
+  /** Belum ada Alkitab / ayat tidak ada: ketik ayatnya sendiri sebagai teks liturgi. */
+  const typeVersesManually = () =>
+    setForm((f) => ({ ...f, kind: "text", subtitle: f.subtitle?.trim() ? f.subtitle : f.body, body: "" }));
+
+  const bibleEmpty =
+    form.kind !== "bible" ? undefined : (
+      <div className="hint bible-missing">
+        {!bibleRef || !lookup ? (
+          <p>{t("Tulis referensi, mis. Yohanes 3:16-18.")}</p>
+        ) : lookup.status === "no-bible" ? (
+          <p>{t("Belum ada Alkitab di komputer ini, jadi ayatnya belum bisa ditampilkan. Impor Alkitab (.ewb) sekali saja, atau ketik ayatnya sendiri.")}</p>
+        ) : lookup.status === "invalid" ? (
+          <p>{t("Referensi tidak dikenali.")}</p>
+        ) : lookup.status === "not-found" ? (
+          <p>{t("Ayat ini tidak ditemukan di Alkitab {name}. Periksa referensinya, atau ketik ayatnya sendiri.", { name: lookup.bibleName })}</p>
+        ) : null}
+        {lookup && (lookup.status === "no-bible" || lookup.status === "not-found") && (
+          <div className="row">
+            {lookup.status === "no-bible" && onImportBible && (
+              <button type="button" className="primary" onClick={onImportBible}>
+                {t("Impor Alkitab (.ewb)…")}
+              </button>
+            )}
+            <button type="button" onClick={typeVersesManually}>
+              {t("Ketik ayat sendiri")}
+            </button>
+          </div>
+        )}
+      </div>
+    );
 
   const save = () => valid && onSave({ ...form, title: form.title.trim() });
 
@@ -162,7 +220,7 @@ export function ServiceItemEditor({ item, media, onSave, onClose, preview }: Pro
             />
           </div>
         </div>
-        {preview && <DeckPreview deck={previewDeck} theme={preview.theme} scale={preview.scale} />}
+        {preview && <DeckPreview deck={previewDeck} theme={preview.theme} scale={preview.scale} empty={bibleEmpty} />}
         </div>
         <footer className="editor__footer">
           <span className="spacer" />

@@ -372,6 +372,8 @@ export function OperatorApp() {
   /** Butir terpilih terakhir per tab, agar pilihan kembali saat pindah tab. */
   const tabSelection = useRef(new Map<number, string | null>());
   const [bibleItems, setBibleItems] = useState<Map<number, Deck>>(new Map());
+  /** Jumlah Alkitab terpasang (null = belum diketahui), untuk pesan butir bacaan tanpa slide. */
+  const [bibleCount, setBibleCount] = useState<number | null>(null);
   /** Butir terpilih: "item:12", atau kunci sampul/penutup. */
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const selectedItemId = itemIdOf(selectedKey);
@@ -396,7 +398,7 @@ export function OperatorApp() {
   // Pratinjau langsung di editor butir/lagu: dibuat persis seperti saat ditayangkan.
   const itemPreview = useMemo(() => {
     if (!service) return undefined;
-    const deckOf = (input: ServiceItemInput): Deck | null => {
+    const deckOf = (input: ServiceItemInput, bibleDeck?: Deck | null): Deck | null => {
       const base = service.items.find((i) => i.id === input.id);
       const item: ServiceItem = {
         slideBackgrounds: base?.slideBackgrounds ?? null,
@@ -412,8 +414,12 @@ export function OperatorApp() {
         song: base?.song ?? null,
         style: input.style ?? null,
       };
-      // Ayat hanya tersedia untuk referensi yang sudah tersimpan.
-      const bible = base && base.body === input.body ? bibleItems : new Map<number, Deck>();
+      // Ayat dari editor (dicari langsung), atau yang sudah tersimpan untuk referensi yang sama.
+      const bible = bibleDeck
+        ? new Map([[item.id, bibleDeck]])
+        : base && base.body === input.body
+          ? bibleItems
+          : new Map<number, Deck>();
       return buildServiceDecks({ ...service, items: [item] }, bible, mediaById, defaultTheme, settings.textScale)[1] ?? null;
     };
     return { deckOf, theme: service.theme ?? defaultTheme, scale: settings.textScale };
@@ -574,6 +580,17 @@ export function OperatorApp() {
       cancelled = true;
     };
   }, [serviceId, songsVersion, report]);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .listBibles()
+      .then((list) => alive && setBibleCount(list.length))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [biblesVersion]);
 
   // Ayat untuk butir Alkitab diambil dari Alkitab yang diimpor.
   useEffect(() => {
@@ -1676,6 +1693,50 @@ export function OperatorApp() {
   /** Butir ibadah terpilih yang slidenya bisa dihapus/diubah satu per satu (teks dan lagu). */
   const slideEditableItem =
     previewKind === "service" ? service?.items.find((i) => i.id === selectedItemId && i.kind !== "bible") ?? null : null;
+  const selectedBibleItem =
+    previewKind === "service" ? service?.items.find((i) => i.id === selectedItemId && i.kind === "bible") ?? null : null;
+
+  /** Butir bacaan tanpa slide: alasan yang jelas dan jalan keluarnya. */
+  const bibleItemEmpty = selectedBibleItem ? (
+    <div className="bible-missing">
+      <p>
+        {bibleCount === 0
+          ? t("Belum ada Alkitab di komputer ini, jadi ayat {ref} belum bisa ditampilkan. Impor Alkitab (.ewb) sekali saja, atau ketik ayatnya sendiri.", {
+              ref: selectedBibleItem.body || selectedBibleItem.title,
+            })
+          : t("Ayat {ref} tidak ditemukan di Alkitab yang terpasang. Klik Ubah untuk memeriksa referensinya, atau ketik ayatnya sendiri.", {
+              ref: selectedBibleItem.body || selectedBibleItem.title,
+            })}
+      </p>
+      <div className="row">
+        {bibleCount === 0 && (
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              setTab("bible");
+              setBibleImportRequest((n) => n + 1);
+            }}
+          >
+            {t("Impor Alkitab (.ewb)…")}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() =>
+            setEditingItem({
+              ...selectedBibleItem,
+              kind: "text",
+              subtitle: selectedBibleItem.subtitle?.trim() ? selectedBibleItem.subtitle : selectedBibleItem.body,
+              body: "",
+            })
+          }
+        >
+          {t("Ketik ayat sendiri")}
+        </button>
+      </div>
+    </div>
+  ) : null;
 
   /** Menyimpan butir dengan isi yang disusun ulang dari slide yang tersisa/diubah. */
   const saveItemSlides = (
@@ -2358,7 +2419,9 @@ export function OperatorApp() {
                 emptyText={
                   previewKind === "bible"
                     ? t("Ayat tidak ditemukan di versi ini.")
-                    : previewKind === "service"
+                    : bibleItemEmpty
+                      ? bibleItemEmpty
+                      : previewKind === "service"
                       ? t("Butir ini belum punya slide. Klik Ubah untuk mengisi, atau impor Alkitab untuk butir bacaan.")
                       : t("Lagu ini belum memiliki lirik.")
                 }
@@ -2539,7 +2602,18 @@ export function OperatorApp() {
         />
       )}
       {editingItem && (
-        <ServiceItemEditor item={editingItem} media={media} onSave={saveItem} onClose={() => setEditingItem(null)} preview={itemPreview} />
+        <ServiceItemEditor
+          item={editingItem}
+          media={media}
+          onSave={saveItem}
+          onClose={() => setEditingItem(null)}
+          preview={itemPreview}
+          onImportBible={() => {
+            setEditingItem(null);
+            setTab("bible");
+            setBibleImportRequest((n) => n + 1);
+          }}
+        />
       )}
       {editingSlide !== null && slideEditableItem && preview?.slides[editingSlide] && (
         <SlideTextEditor
