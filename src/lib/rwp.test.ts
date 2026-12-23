@@ -115,3 +115,15 @@ describe("file ibadah .rwp", () => {
     expect(rwpFileName({ title: "", date: null })).toBe("Ibadah.rwp");
   });
 });
+
+describe("pembacaan Alkitab", () => {
+  it("starts with a title slide, then the verses", async () => {
+    const { withReadingTitle } = await import("./deck");
+    const deck = withReadingTitle(
+      { key: "k", title: "Kitab 1:1–2", slides: [{ index: 0, sectionKey: "1:1", label: "1:1", text: "Ayat uji" }] },
+      "Pembacaan Alkitab",
+    );
+    expect(deck.slides.map((s) => s.text)).toEqual(["# Pembacaan Alkitab\nKitab 1:1–2", "Ayat uji"]);
+    expect(deck.slides.map((s) => s.index)).toEqual([0, 1]);
+  });
+});

@@ -3,7 +3,7 @@
 
 import { api } from "./api";
 import { bookDisplayName, normalizeBookName } from "./bibleBooks";
-import { getLyricLines, bibleDeck, songCodeOf, songDisplayTitle, withSongTitle, type Deck } from "./deck";
+import { getLyricLines, bibleDeck, songCodeOf, songDisplayTitle, withReadingTitle, withSongTitle, type Deck } from "./deck";
 import { buildSlides } from "./lyrics";
 import { parseReferenceInput } from "./reference";
 import { DEFAULT_CLOSING_TEXT, autoCoverText } from "./themes";
@@ -123,7 +123,7 @@ async function passageDeck(ctx: BibleContext, text: string): Promise<Deck | null
     endVerse: ref.endVerse ?? 999,
   });
   const name = bookDisplayName(ref.book, ctx.bible.language, ctx.books.find((b) => b.book === ref.book)?.name);
-  return bibleDeck(verses, ref, name, ctx.bible.name);
+  return withReadingTitle(bibleDeck(verses, ref, name, ctx.bible.name), t("Pembacaan Alkitab"));
 }
 
 /** Hasil mencari satu referensi (untuk pratinjau di editor bacaan Alkitab). */
@@ -139,6 +139,11 @@ export async function lookupBibleReference(reference: string): Promise<BibleLook
   if (parseReferenceInput(reference, ctx.aliases).kind !== "reference") return { status: "invalid" };
   const deck = await passageDeck(ctx, reference);
   return deck && deck.slides.length > 0 ? { status: "ok", deck } : { status: "not-found", bibleName: ctx.bible.name };
+}
+
+/** Isi awal "Ketik ayat sendiri": slide judul Pembacaan Alkitab + referensi, lalu ayat. */
+export function readingTextTemplate(reference: string): string {
+  return `# ${t("Pembacaan Alkitab")}\n${reference.trim()}\n\n`;
 }
 
 export async function resolveBibleItems(service: Service): Promise<Map<number, Deck>> {

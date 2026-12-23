@@ -1103,4 +1103,5 @@ export const EN: Record<string, string> = {
   "Ketik ayat sendiri": "Type the verses myself",
   "Belum ada Alkitab di komputer ini, jadi ayat {ref} belum bisa ditampilkan. Impor Alkitab (.ewb) sekali saja, atau ketik ayatnya sendiri.": "No Bible is installed on this computer yet, so {ref} can't be shown. Import a Bible (.ewb) once, or type the verses yourself.",
   "Ayat {ref} tidak ditemukan di Alkitab yang terpasang. Klik Ubah untuk memeriksa referensinya, atau ketik ayatnya sendiri.": "{ref} was not found in the installed Bible. Click Edit to check the reference, or type the verses yourself.",
+  "Pembacaan Alkitab": "Bible Reading",
 };

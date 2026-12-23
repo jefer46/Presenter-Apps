@@ -89,6 +89,16 @@ export function songDeck(song: Song): Deck {
 }
 
 /** Satu ayat per slide; ayat panjang dipecah menjadi beberapa slide. */
+/**
+ * Bacaan Alkitab dalam ibadah: slide pertama berisi judul ("Pembacaan Alkitab")
+ * dengan referensinya di bawah, baru setelah itu slide ayat.
+ */
+export function withReadingTitle(deck: Deck, heading: string): Deck {
+  if (deck.slides.length === 0) return deck;
+  const title: Slide = { index: 0, sectionKey: "", label: heading, text: `# ${heading}\n${deck.title}` };
+  return { ...deck, slides: [title, ...deck.slides.map((s, i) => ({ ...s, index: i + 1 }))] };
+}
+
 export function bibleDeck(
   verses: VerseRow[],
   ref: Reference,

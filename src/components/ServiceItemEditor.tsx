@@ -4,7 +4,7 @@ import { DeckPreview } from "./DeckPreview";
 import { getLyricLines } from "../lib/deck";
 import { buildSlides, unknownSequenceKeys } from "../lib/lyrics";
 import { parseReferenceInput } from "../lib/reference";
-import { lookupBibleReference, type BibleLookup } from "../lib/service";
+import { lookupBibleReference, readingTextTemplate, type BibleLookup } from "../lib/service";
 import type { Media, ServiceItem, ServiceItemInput, ServiceItemKind } from "../lib/types";
 import { BackgroundPicker } from "./BackgroundPicker";
 import { SlideStyleFields } from "./SlideStyleFields";
@@ -82,7 +82,7 @@ export function ServiceItemEditor({ item, media, onSave, onClose, preview, onImp
 
   /** Belum ada Alkitab / ayat tidak ada: ketik ayatnya sendiri sebagai teks liturgi. */
   const typeVersesManually = () =>
-    setForm((f) => ({ ...f, kind: "text", subtitle: f.subtitle?.trim() ? f.subtitle : f.body, body: "" }));
+    setForm((f) => ({ ...f, kind: "text", subtitle: f.subtitle?.trim() ? f.subtitle : f.body, body: readingTextTemplate(f.body || f.title) }));
 
   const bibleEmpty =
     form.kind !== "bible" ? undefined : (

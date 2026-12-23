@@ -27,6 +27,7 @@ import {
   coverDeck,
   itemKey,
   nextSunday,
+  readingTextTemplate,
   resolveBibleItems,
   serviceItemDeck,
   toItemInput,
@@ -1728,7 +1729,7 @@ export function OperatorApp() {
               ...selectedBibleItem,
               kind: "text",
               subtitle: selectedBibleItem.subtitle?.trim() ? selectedBibleItem.subtitle : selectedBibleItem.body,
-              body: "",
+              body: readingTextTemplate(selectedBibleItem.body || selectedBibleItem.title),
             })
           }
         >

@@ -66,6 +66,7 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
   (tanpa duplikat), foto/video masuk tab Media, dan ayat tetap tampil walau Alkitab belum dipasang. Tema bawaan selalu
   ada; **Tema Saya** dicocokkan dari namanya, dan bila tidak ada di komputer itu, slide memakai latar **hitam polos**.
 - Butir baru dari **+ Teks liturgi** dan **+ Lagu** selalu masuk tepat di bawah butir terakhir.
+- **Bacaan Alkitab** dalam ibadah dimulai dengan slide judul *Pembacaan Alkitab* dan referensinya di bawah, lalu slide ayat.
 - Slide yang sedang tayang selalu terlihat: daftar slide menggulir sendiri saat maju/mundur (panah, clicker, remote).
 - Panel kiri: tab Ibadah/Lagu/Alkitab/Media, pilihan ibadah, dan tombol **+ Baru · Import · Salin · Simpan File**
   (satu baris) tetap di atas saat daftar butir digulir.
