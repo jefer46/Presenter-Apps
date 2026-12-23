@@ -18,7 +18,24 @@ interface Props {
   /** Membuka editor layar Logo (dialog pengaturan ditutup). */
   onEditLogo: () => void;
   onMediaAdded: (media: Media) => void;
+  /** Bagian yang dibuka (menu Pengaturan → …). */
+  section?: SettingsSection;
 }
+
+/** Pengaturan ditampilkan per bagian, supaya tidak terlalu banyak sekaligus. */
+export type SettingsSection = "display" | "app" | "slide" | "message" | "props" | "remote" | "church";
+
+export const SETTINGS_SECTIONS: { id: SettingsSection; label: string; hint: string }[] = [
+  { id: "display", label: "Layar proyektor", hint: "Monitor, Extend/Duplicate, layar panggung" },
+  { id: "slide", label: "Teks dan slide", hint: "Ukuran huruf, baris lirik, rasio, transisi" },
+  { id: "message", label: "Pesan di layar", hint: "Gaya, ukuran, dan kecepatan pesan berjalan" },
+  { id: "props", label: "Props di pojok layar", hint: "Logo kecil dan jam di pojok" },
+  { id: "church", label: "Gereja dan logo", hint: "Nama gereja dan layar logo" },
+  { id: "remote", label: "Remote HP (Android)", hint: "Kendali slide dari ponsel" },
+  { id: "app", label: "Tampilan aplikasi", hint: "Tema gelap/terang dan bahasa" },
+];
+
+let lastSection: SettingsSection = "display";
 
 const MESSAGE_STYLE_LABELS: Record<MessageStyle, string> = {
   red: "Merah (peringatan)",
@@ -56,7 +73,18 @@ const UNIFORM_SIZES: { value: number; name: string }[] = [
   { value: 9, name: "Maksimal" },
 ];
 
-export function SettingsDialog({ settings, media, onError, onClose, onTransitions, onEditLogo, onMediaAdded }: Props) {
+export function SettingsDialog({ settings, media, onError, onClose, onTransitions, onEditLogo, onMediaAdded, section: initialSection }: Props) {
+  const [section, setSectionState] = useState<SettingsSection>(initialSection ?? lastSection);
+  const setSection = (next: SettingsSection) => {
+    lastSection = next;
+    setSectionState(next);
+  };
+  useEffect(() => {
+    if (initialSection) {
+      lastSection = initialSection;
+      setSectionState(initialSection);
+    }
+  }, [initialSection]);
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const [status, setStatus] = useState<DisplayStatus | null>(null);
   const [churchName, setChurchName] = useState(settings.churchName);
@@ -98,6 +126,23 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
 
   return (
     <Modal title={t("Pengaturan")} onClose={onClose} className="settings">
+      <div className="settings__layout">
+      <nav className="settings__nav" aria-label={t("Bagian pengaturan")}>
+        {SETTINGS_SECTIONS.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            className={x.id === section ? "settings__nav-item is-active" : "settings__nav-item"}
+            aria-current={x.id === section ? "page" : undefined}
+            onClick={() => setSection(x.id)}
+          >
+            <strong>{t(x.label)}</strong>
+            <small>{t(x.hint)}</small>
+          </button>
+        ))}
+      </nav>
+      <div className="settings__page" key={section}>
+      {section === "display" && (
       <section className="settings__section">
         <h3>{t("Layar proyektor")}</h3>
         <div className={status?.extended ? "display-status display-status--ok" : "display-status"}>
@@ -186,7 +231,9 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
           </button>
         )}
       </section>
+      )}
 
+      {section === "app" && (
       <section className="settings__section">
         <h3>{t("Tampilan aplikasi")}</h3>
         <div className="settings__grid">
@@ -215,7 +262,9 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
           </label>
         </div>
       </section>
+      )}
 
+      {section === "slide" && (
       <section className="settings__section">
         <h3>{t("Teks dan slide")}</h3>
         <div className="settings__grid settings__grid--3">
@@ -373,7 +422,9 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
           </small>
         </div>
       </section>
+      )}
 
+      {section === "message" && (
       <section className="settings__section">
         <h3>{t("Pesan di layar")}</h3>
         <div className="settings__grid settings__grid--3">
@@ -438,7 +489,9 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
           </div>
         </div>
       </section>
+      )}
 
+      {section === "props" && (
       <section className="settings__section">
         <h3>{t("Props di pojok layar")}</h3>
         <div className="settings__grid settings__grid--3">
@@ -497,9 +550,11 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
         </div>
         <small className="hint">{t("Nyalakan logo atau jam dari baris Lapisan di panel Live.")}</small>
       </section>
+      )}
 
-      <RemoteSettings settings={settings} onError={onError} />
+      {section === "remote" && <RemoteSettings settings={settings} onError={onError} />}
 
+      {section === "church" && (
       <section className="settings__section">
         <h3>{t("Gereja dan logo")}</h3>
         <div className="settings__grid">
@@ -556,6 +611,9 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
           </div>
         </div>
       </section>
+      )}
+      </div>
+      </div>
     </Modal>
   );
 }

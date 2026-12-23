@@ -2,7 +2,7 @@
 
 Aplikasi presenter untuk ibadah gereja: susunan ibadah, lirik lagu, ayat Alkitab, liturgi, dan media.
 Ringan, **offline-first**, dan bisa dipakai relawan tanpa pelatihan. Antarmuka tersedia dalam
-**Bahasa Indonesia dan English** (Alat → Pengaturan → Bahasa / Language).
+**Bahasa Indonesia dan English** (menu Pengaturan → Tampilan Aplikasi dan Bahasa).
 
 Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLite** (rusqlite, bundled).
 
@@ -94,7 +94,7 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 
 - Kendalikan slide dari ponsel lewat Wi-Fi yang sama: berikutnya/sebelumnya (juga lewat tombol volume), Hitam,
   Kosongkan, Logo, lihat slide berikutnya, dan lompat ke butir mana pun di susunan ibadah.
-- Aktifkan di **Alat → Pengaturan → Remote HP**. Komputer menampilkan PIN 6 angka dan alamatnya (mis. `http://192.168.1.10:8765`).
+- Aktifkan di **Pengaturan → Remote HP (Android)**. Komputer menampilkan PIN 6 angka dan alamatnya (mis. `http://192.168.1.10:8765`).
 - Pasang **RISEN-Remote.apk** dari halaman Releases. Aplikasi mencari komputer secara otomatis; bisa juga memasukkan alamat manual.
   Tanpa APK, alamat yang sama bisa dibuka di Chrome ponsel.
 - Saat pertama kali diaktifkan, Windows Firewall akan bertanya: izinkan untuk jaringan **Private**.

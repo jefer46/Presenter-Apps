@@ -58,7 +58,7 @@ import { LiveView } from "../components/LiveView";
 import { MediaPanel } from "../components/MediaPanel";
 import { MediaPreview } from "../components/MediaPreview";
 import { MessageDialog } from "../components/MessageDialog";
-import { SettingsDialog } from "../components/SettingsDialog";
+import { SettingsDialog, type SettingsSection } from "../components/SettingsDialog";
 import { TransitionDialog } from "../components/TransitionDialog";
 import { ServiceItemEditor } from "../components/ServiceItemEditor";
 import { ServicePanel } from "../components/ServicePanel";
@@ -313,6 +313,8 @@ export function OperatorApp() {
 
   // ---- Dialog dan permintaan dari menu
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Bagian pengaturan yang dibuka dari menu (undefined = bagian terakhir dilihat).
+  const [settingsSection, setSettingsSection] = useState<SettingsSection | undefined>(undefined);
   const [logoEditorOpen, setLogoEditorOpen] = useState(false);
   const [transitionsOpen, setTransitionsOpen] = useState(false);
   const [countdownOpen, setCountdownOpen] = useState(false);
@@ -1851,8 +1853,18 @@ export function OperatorApp() {
       case "view.theme":
         setPickingTheme(true);
         break;
-      case "tools.settings":
+      case "settings.display":
+      case "settings.slide":
+      case "settings.message":
+      case "settings.props":
+      case "settings.church":
+      case "settings.remote":
+      case "settings.app":
+        setSettingsSection(id.slice("settings.".length) as SettingsSection);
         setSettingsOpen(true);
+        break;
+      case "settings.transition":
+        setTransitionsOpen(true);
         break;
       case "view.transition":
         setTransitionsOpen(true);
@@ -1932,12 +1944,23 @@ export function OperatorApp() {
         <button
           type="button"
           className={display?.extended ? "chip display-chip is-ok" : "chip display-chip"}
-          onClick={() => setSettingsOpen(true)}
+          onClick={() => {
+            setSettingsSection("display");
+            setSettingsOpen(true);
+          }}
           title={t("Pengaturan layar proyektor")}
         >
           <span className="dot" /> {displayLabel}
         </button>
-        <button type="button" className="ghost tb" onClick={() => setSettingsOpen(true)} title={t("Pengaturan (Ctrl+,)")}>
+        <button
+          type="button"
+          className="ghost tb"
+          onClick={() => {
+            setSettingsSection(undefined);
+            setSettingsOpen(true);
+          }}
+          title={t("Pengaturan (Ctrl+,)")}
+        >
           <Icon name="settings" size={18} /> <span className="tb__label">{t("Pengaturan")}</span>
         </button>
         <button
@@ -2571,6 +2594,7 @@ export function OperatorApp() {
           settings={settings}
           media={media}
           onError={report}
+          section={settingsSection}
           onClose={() => setSettingsOpen(false)}
           onTransitions={() => {
             setSettingsOpen(false);

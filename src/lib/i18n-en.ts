@@ -127,8 +127,8 @@ export const EN: Record<string, string> = {
   "Tab Ibadah / Lagu / Alkitab / Media": "Service / Songs / Bible / Media tab",
   "Simpan (di editor)": "Save (in editors)",
   "Hubungkan proyektor": "Connect the projector",
-  "Di Windows tekan Win+P dan pilih Extend (Perluas). Proyektor langsung tampil layar penuh di monitor kedua, kendali tetap di laptop. Atur di Alat → Pengaturan.":
-    "On Windows press Win+P and choose Extend. The projector opens full screen on the second monitor while you keep control on the laptop. Configure it in Tools → Settings.",
+  "Di Windows tekan Win+P dan pilih Extend (Perluas). Proyektor langsung tampil layar penuh di monitor kedua, kendali tetap di laptop. Atur di menu Pengaturan → Layar Proyektor.":
+    "On Windows press Win+P and choose Extend. The projector opens full screen on the second monitor while you keep control on the laptop. Configure it in Settings → Projector Screen.",
   "Siapkan Alkitab": "Set up the Bible",
   "Berkas → Impor Alkitab, pilih file .ewb EasyWorship milik gereja (sekali saja).":
     "File → Import Bible, choose your church's EasyWorship .ewb file (only once).",
@@ -1063,4 +1063,12 @@ export const EN: Record<string, string> = {
   "Ketik judul dan lirik sendiri, tanpa internet": "Type the title and lyrics yourself, no internet needed",
   "Tulis lagu manual": "Write song manually",
   "Lagu baru untuk {service}": "New song for {service}",
+  "Bagian pengaturan": "Settings sections",
+  "Monitor, Extend/Duplicate, layar panggung": "Monitors, Extend/Duplicate, stage display",
+  "Ukuran huruf, baris lirik, rasio, transisi": "Font size, lyric lines, aspect ratio, transitions",
+  "Gaya, ukuran, dan kecepatan pesan berjalan": "Style, size and speed of the scrolling message",
+  "Logo kecil dan jam di pojok": "Small logo and clock in the corner",
+  "Nama gereja dan layar logo": "Church name and logo screen",
+  "Kendali slide dari ponsel": "Control slides from a phone",
+  "Tema gelap/terang dan bahasa": "Dark/light theme and language",
 };

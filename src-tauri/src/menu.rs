@@ -47,10 +47,16 @@ fn english(text: &str) -> &str {
         "Cari Lirik di Internet…" => "Search Lyrics Online…",
         "Tab Berikutnya" => "Next Tab",
         "Tab Sebelumnya" => "Previous Tab",
-        "Alat" => "Tools",
         "Urungkan" => "Undo",
         "Ulangi" => "Redo",
-        "Pengaturan…" => "Settings…",
+        "Pengaturan" => "Settings",
+        "Layar Proyektor…" => "Projector Screen…",
+        "Teks dan Slide…" => "Text and Slides…",
+        "Transisi Slide…" => "Slide Transitions…",
+        "Props di Pojok Layar…" => "Corner Props…",
+        "Gereja dan Logo…" => "Church and Logo…",
+        "Remote HP (Android)…" => "Phone Remote (Android)…",
+        "Tampilan Aplikasi dan Bahasa…" => "App Appearance and Language…",
         "Bantuan" => "Help",
         "Panduan Singkat" => "Quick Guide",
         "Pintasan Keyboard" => "Keyboard Shortcuts",
@@ -141,8 +147,17 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>>
         .item(&item("view.transition", "Transisi…", Some("CmdOrCtrl+Shift+T"))?)
         .build()?;
 
-    let tools = SubmenuBuilder::new(app, tr("Alat"))
-        .item(&item("tools.settings", "Pengaturan…", Some("CmdOrCtrl+,"))?)
+    // Menu Pengaturan: setiap item membuka satu bagian pengaturan saja.
+    let tools = SubmenuBuilder::new(app, tr("Pengaturan"))
+        .item(&item("settings.display", "Layar Proyektor…", Some("CmdOrCtrl+,"))?)
+        .item(&item("settings.slide", "Teks dan Slide…", None)?)
+        .item(&item("settings.transition", "Transisi Slide…", None)?)
+        .item(&item("settings.message", "Pesan di Layar…", None)?)
+        .item(&item("settings.props", "Props di Pojok Layar…", None)?)
+        .item(&item("settings.church", "Gereja dan Logo…", None)?)
+        .item(&item("settings.remote", "Remote HP (Android)…", None)?)
+        .separator()
+        .item(&item("settings.app", "Tampilan Aplikasi dan Bahasa…", None)?)
         .build()?;
 
     let help = SubmenuBuilder::new(app, tr("Bantuan"))

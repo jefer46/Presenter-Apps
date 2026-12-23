@@ -39,7 +39,7 @@ const SHORTCUTS: [string, string][] = [
 const STEPS: [string, string][] = [
   [
     "Hubungkan proyektor",
-    "Di Windows tekan Win+P dan pilih Extend (Perluas). Proyektor langsung tampil layar penuh di monitor kedua, kendali tetap di laptop. Atur di Alat → Pengaturan.",
+    "Di Windows tekan Win+P dan pilih Extend (Perluas). Proyektor langsung tampil layar penuh di monitor kedua, kendali tetap di laptop. Atur di menu Pengaturan → Layar Proyektor.",
   ],
   ["Siapkan Alkitab", "Berkas → Impor Alkitab, pilih file .ewb EasyWorship milik gereja (sekali saja)."],
   [
