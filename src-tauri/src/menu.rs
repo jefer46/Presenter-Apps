@@ -19,6 +19,8 @@ fn english(text: &str) -> &str {
         "Import Tata Ibadah (Word / PowerPoint)…" => "Import Order of Service (Word / PowerPoint)…",
         "Tab Baru" => "New Tab",
         "Pustaka Tata Ibadah…" => "Order of Service Library…",
+        "Buka File Ibadah (.rwp)…" => "Open Service File (.rwp)…",
+        "Simpan Ibadah ke File (.rwp)…" => "Save Service to File (.rwp)…",
         "Import Lagu (PDF / Word)…" => "Import Songs (PDF / Word)…",
         "Impor Alkitab (EasyWorship .ewb)…" => "Import Bible (EasyWorship .ewb)…",
         "Impor Foto / Video…" => "Import Photo / Video…",
@@ -95,6 +97,8 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>>
         .separator()
         .item(&item("import.word", "Import Tata Ibadah (Word / PowerPoint)…", Some("CmdOrCtrl+O"))?)
         .item(&item("library.services", "Pustaka Tata Ibadah…", Some("CmdOrCtrl+L"))?)
+        .item(&item("service.openFile", "Buka File Ibadah (.rwp)…", None)?)
+        .item(&item("service.saveFile", "Simpan Ibadah ke File (.rwp)…", Some("CmdOrCtrl+Shift+S"))?)
         .item(&item("songs.online", "Cari Lirik di Internet…", Some("CmdOrCtrl+Shift+F"))?)
         .item(&item("import.songbook", "Import Lagu (PDF / Word)…", None)?)
         .item(&item("import.bible", "Impor Alkitab (EasyWorship .ewb)…", None)?)

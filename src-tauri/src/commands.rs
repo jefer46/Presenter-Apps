@@ -516,6 +516,62 @@ pub async fn media_import(db: State<'_, Db>, dir: State<'_, MediaDir>, path: Str
     media::get(&guard, &folder, pending.id)?.ok_or_else(|| Error::Invalid("Media hilang setelah impor".into()))
 }
 
+// ---------- File ibadah .rwp ----------
+
+/// Menyimpan ibadah ke file .rwp beserta foto/video yang dipakainya.
+#[tauri::command]
+pub async fn rwp_save(db: State<'_, Db>, dir: State<'_, MediaDir>, path: String, document: String, media_ids: Vec<i64>) -> Result<()> {
+    let files = crate::rwp::media_files(&conn(&db), media_dir(&dir), &media_ids)?;
+    crate::rwp::write(std::path::Path::new(&path), &document, &files)
+}
+
+/// Media dari file .rwp yang sudah disalin ke pustaka: id lama → media baru.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RwpMedia {
+    old_id: i64,
+    media: Media,
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RwpOpened {
+    document: String,
+    media: Vec<RwpMedia>,
+    /// Jumlah media yang tidak bisa dibuka (rusak atau formatnya tidak didukung).
+    skipped: usize,
+}
+
+/// Membuka file .rwp: dokumen dikembalikan ke frontend, media disalin ke pustaka.
+#[tauri::command]
+pub async fn rwp_open(db: State<'_, Db>, dir: State<'_, MediaDir>, path: String) -> Result<RwpOpened> {
+    let src = std::path::PathBuf::from(&path);
+    let folder = media_dir(&dir).to_path_buf();
+    let opened = crate::rwp::read(&src)?;
+    let mut media = Vec::new();
+    let mut skipped = 0;
+    for entry in &opened.media {
+        let Some((kind, ext)) = crate::rwp::media_kind(&entry.file) else {
+            skipped += 1;
+            continue;
+        };
+        let (pending, _) = media::begin_named(&conn(&db), &entry.name, kind, &ext)?;
+        // Disalin di luar kunci database (video bisa besar).
+        if crate::rwp::extract(&src, &entry.file, kind.max_bytes(), &folder.join(&pending.file)).is_err() {
+            media::abort_import(&conn(&db), &folder, &pending);
+            skipped += 1;
+            continue;
+        }
+        let guard = conn(&db);
+        media::finish_import(&guard, &pending)?;
+        let _ = media::update(&guard, pending.id, &entry.name, entry.dim.clamp(0, 90));
+        if let Some(m) = media::get(&guard, &folder, pending.id)? {
+            media.push(RwpMedia { old_id: entry.id, media: m });
+        }
+    }
+    Ok(RwpOpened { document: opened.document, media, skipped })
+}
+
 #[tauri::command]
 pub fn media_update(db: State<'_, Db>, id: i64, name: String, dim: i64) -> Result<()> {
     media::update(&conn(&db), id, &name, dim)

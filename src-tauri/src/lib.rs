@@ -11,6 +11,7 @@ mod live;
 mod media;
 mod pptx;
 mod remote;
+mod rwp;
 mod menu;
 mod service;
 mod settings;
@@ -61,6 +62,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::songs_search,
+            commands::rwp_save,
+            commands::rwp_open,
             commands::song_get,
             commands::song_save,
             commands::song_delete,

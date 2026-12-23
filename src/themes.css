@@ -843,3 +843,20 @@
 .slide[data-theme="geometri"][data-layout="closing"] .slide__cover {
   margin-bottom: 14cqh;
 }
+
+/* ===================================================================== */
+/* Hitam Polos: latar hitam, teks putih. Juga pengganti Tema Saya yang   */
+/* tidak ada di komputer ini (ibadah dibuka dari file .rwp).             */
+/* ===================================================================== */
+
+.slide[data-theme="hitam"] {
+  --slide-bg: #000000;
+  --slide-text: #ffffff;
+  --slide-heading: #ffffff;
+  --slide-people: #ffe08a;
+  --slide-caption: #c9c9c9;
+  --slide-accent: #d8d8d8;
+  --slide-font: "Montserrat", "Segoe UI", sans-serif;
+  --slide-title-font: "Montserrat", "Segoe UI", sans-serif;
+  --slide-title-weight: 800;
+}

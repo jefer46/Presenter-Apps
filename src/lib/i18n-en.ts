@@ -136,8 +136,8 @@ export const EN: Record<string, string> = {
   "Berkas → Impor Tata Ibadah (Word), atau Ibadah Baru lalu tambahkan lagu (tab Lagu), ayat (tab Alkitab), dan teks liturgi.":
     "File → Import Order of Service (Word), or New Service and then add songs (Songs tab), verses (Bible tab) and liturgy text.",
   "Pilih tema dan latar": "Choose a theme and background",
-  "Tampilan → Tema. Pilih salah satu dari 66 tema (klasik, modern, galeri latar, pola, latar bergerak, Natal, Tahun Baru), atau latar foto/video dari tab Media.":
-    "View → Theme. Pick one of 66 themes (classic, modern, background gallery, patterns, moving backgrounds, Christmas, New Year), or a photo/video background from the Media tab.",
+  "Tampilan → Tema. Pilih salah satu dari 84 tema (klasik, modern, galeri latar, pola, latar bergerak, Natal, Tahun Baru), atau latar foto/video dari tab Media.":
+    "View → Theme. Pick one of 84 themes (classic, modern, background gallery, patterns, moving backgrounds, Christmas, New Year), or a photo/video background from the Media tab.",
   "Saat ibadah": "During the service",
   "Klik Sampul lalu tekan panah kanan/clicker untuk maju. Panel Berikutnya menampilkan slide selanjutnya. B = hitam, L = logo.":
     "Click Cover, then press the right arrow/clicker to advance. The Next panel shows the upcoming slide. B = black, L = logo.",
@@ -1075,4 +1075,25 @@ export const EN: Record<string, string> = {
   "Hapus file ini?": "Delete this file?",
   "Tambah": "Add",
   "Tampilan → Tema → Tema Saya → Tambah: pilih gambar/video sendiri, letak teks, warna, dan huruf. Tema bisa diubah (✎) atau dihapus (×) dari kartunya. File unggahan yang tidak dipakai lagi bisa dihapus dengan tombol × di pojok gambarnya.": "View → Theme → My Themes → Add: choose your own image/video, text position, colours and font. Edit (✎) or delete (×) a theme from its card. Uploaded files you no longer need can be deleted with the × in the corner of their thumbnail.",
+  "Buka file ibadah (.rwp) atau impor dari Word/PowerPoint": "Open a service file (.rwp) or import from Word/PowerPoint",
+  "Simpan ibadah ini ke file .rwp untuk dibuka di komputer lain (Ctrl+Shift+S)": "Save this service to a .rwp file to open it on another computer (Ctrl+Shift+S)",
+  "Simpan File": "Save File",
+  "File ibadah RISEN → buka di tab baru": "RISEN service file → open in a new tab",
+  "File ibadah, Word, atau PowerPoint": "Service file, Word or PowerPoint",
+  "File ibadah RISEN": "RISEN service file",
+  "Buka ibadah yang ingin disimpan dulu.": "Open the service you want to save first.",
+  "Simpan ibadah ke file": "Save service to file",
+  "Ibadah tersimpan di “{name}”. Tema Saya “{theme}” tidak ikut di file: di komputer yang tidak punya tema itu, latarnya hitam.": "Service saved to “{name}”. My Theme “{theme}” is not included in the file: on computers without that theme the background is black.",
+  "Ibadah tersimpan di “{name}” (dengan {n} foto/video). Buka file ini di komputer lain lewat Import atau Berkas → Buka File Ibadah.": "Service saved to “{name}” (with {n} photos/videos). Open it on another computer via Import or File → Open Service File.",
+  "Isi file ibadah rusak.": "The service file is damaged.",
+  "File ibadah “{name}” dibuka di tab baru.": "Service file “{name}” opened in a new tab.",
+  "Tema “{theme}” tidak ada di komputer ini, jadi latarnya hitam. Pilih tema lain lewat tombol Tema bila perlu.": "Theme “{theme}” is not on this computer, so the background is black. Choose another theme with the Theme button if needed.",
+  "{n} foto/video tidak bisa dibuka dan diganti latar tema.": "{n} photos/videos could not be opened and were replaced by the theme background.",
+  "Buka file ibadah": "Open service file",
+  "Latar hitam polos dengan teks putih. Paling hemat dan selalu terbaca; dipakai juga bila tema dari file ibadah tidak ada di komputer ini.": "Plain black background with white text. Lightest and always readable; also used when a service file's theme is not on this computer.",
+  "Hitam Polos": "Plain Black",
+  "Simpan ibadah ke file .rwp (untuk komputer lain)": "Save service to a .rwp file (for another computer)",
+  "Pindah ke komputer lain": "Move to another computer",
+  "Tombol Simpan File (atau Berkas → Simpan Ibadah ke File, Ctrl+Shift+S) menyimpan ibadah ke file .rwp lengkap dengan lirik, ayat, dan foto/video. Di komputer lain, buka lewat Import, Berkas → Buka File Ibadah, atau seret filenya ke jendela. Tema Saya yang tidak ada di komputer itu diganti latar hitam.": "The Save File button (or File → Save Service to File, Ctrl+Shift+S) saves the service to a .rwp file with lyrics, verses and photos/videos. On another computer, open it via Import, File → Open Service File, or drag the file onto the window. My Themes missing on that computer are replaced by a black background.",
+  "Belum ada ibadah yang dibuka. Buat baru, buka file ibadah (.rwp), atau impor tata ibadah dari file Word atau PowerPoint.": "No service is open. Create a new one, open a service file (.rwp), or import an order of service from a Word or PowerPoint file.",
 };

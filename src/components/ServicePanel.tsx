@@ -43,6 +43,8 @@ interface Props {
   onAddText: () => void;
   /** Membuka dialog tambah lagu (database atau internet). */
   onAddSong: () => void;
+  /** Menyimpan ibadah ke file .rwp. */
+  onSaveFile: () => void;
   /** Permintaan membuka formulir dari menu (n bertambah tiap permintaan). */
   formRequest?: { mode: "new" | "duplicate" | "rename"; n: number };
 }
@@ -51,6 +53,12 @@ type FormMode = "new" | "duplicate" | "rename" | null;
 
 export function ServicePanel(props: Props) {
   const { services, service, selectedKey, liveKey, slideCounts } = props;
+  // Butir yang baru ditambahkan/dipilih selalu terlihat di daftar (tanpa menggulir sendiri).
+  const itemCount = service?.items.length ?? 0;
+  useEffect(() => {
+    const row = listRef.current?.querySelector<HTMLElement>("li.is-selected");
+    row?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedKey, itemCount]);
   const [form, setForm] = useState<FormMode>(null);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
@@ -129,16 +137,21 @@ export function ServicePanel(props: Props) {
           <Icon name="library" />
         </button>
       </div>
-      <div className="row">
+      <div className="row service__actions">
         <button type="button" onClick={() => openForm("new")}>
           {t("+ Baru")}
         </button>
-        <button type="button" className="primary" onClick={props.onImport} title={t("Impor tata ibadah dari file Word atau PowerPoint")}>
+        <button type="button" className="primary" onClick={props.onImport} title={t("Buka file ibadah (.rwp) atau impor dari Word/PowerPoint")}>
           {t("Import")}
         </button>
         {service && (
           <button type="button" onClick={() => openForm("duplicate")} title={t("Salin untuk minggu berikutnya")}>
             {t("Salin")}
+          </button>
+        )}
+        {service && (
+          <button type="button" onClick={props.onSaveFile} title={t("Simpan ibadah ini ke file .rwp untuk dibuka di komputer lain (Ctrl+Shift+S)")}>
+            {t("Simpan File")}
           </button>
         )}
       </div>
@@ -171,7 +184,7 @@ export function ServicePanel(props: Props) {
       )}
 
       {!service ? (
-        <p className="empty">{t("Belum ada ibadah yang dibuka. Buat baru atau impor tata ibadah dari file Word atau PowerPoint.")}</p>
+        <p className="empty">{t("Belum ada ibadah yang dibuka. Buat baru, buka file ibadah (.rwp), atau impor tata ibadah dari file Word atau PowerPoint.")}</p>
       ) : (
         <>
           <p className="muted service__date">

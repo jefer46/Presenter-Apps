@@ -24,6 +24,7 @@ const SHORTCUTS: [string, string][] = [
   ["Ctrl+Shift+Z  Ctrl+Y", "Ulangi"],
   ["Ctrl+O", "Impor tata ibadah Word"],
   ["Ctrl+O", "Import tata ibadah (Word / PowerPoint)"],
+  ["Ctrl+Shift+S", "Simpan ibadah ke file .rwp (untuk komputer lain)"],
   ["Ctrl+T", "Tab baru"],
   ["Ctrl+Shift+F", "Cari lirik di internet"],
   ["Ctrl+Shift+M", "Impor foto/video"],
@@ -46,7 +47,7 @@ const STEPS: [string, string][] = [
     "Siapkan ibadah",
     "Berkas → Impor Tata Ibadah (Word), atau Ibadah Baru lalu tambahkan lagu (tab Lagu), ayat (tab Alkitab), dan teks liturgi.",
   ],
-  ["Pilih tema dan latar", "Tampilan → Tema. Pilih salah satu dari 66 tema (klasik, modern, galeri latar, pola, latar bergerak, Natal, Tahun Baru), atau latar foto/video dari tab Media."],
+  ["Pilih tema dan latar", "Tampilan → Tema. Pilih salah satu dari 84 tema (klasik, modern, galeri latar, pola, latar bergerak, Natal, Tahun Baru), atau latar foto/video dari tab Media."],
   ["Tema Saya", "Tampilan → Tema → Tema Saya → Tambah: pilih gambar/video sendiri, letak teks, warna, dan huruf. Tema bisa diubah (✎) atau dihapus (×) dari kartunya. File unggahan yang tidak dipakai lagi bisa dihapus dengan tombol × di pojok gambarnya."],
   [
     "Slide bebas",
@@ -55,6 +56,10 @@ const STEPS: [string, string][] = [
   [
     "Saat ibadah",
     "Klik Sampul lalu tekan panah kanan/clicker untuk maju. Panel Berikutnya menampilkan slide selanjutnya. B = hitam, L = logo.",
+  ],
+  [
+    "Pindah ke komputer lain",
+    "Tombol Simpan File (atau Berkas → Simpan Ibadah ke File, Ctrl+Shift+S) menyimpan ibadah ke file .rwp lengkap dengan lirik, ayat, dan foto/video. Di komputer lain, buka lewat Import, Berkas → Buka File Ibadah, atau seret filenya ke jendela. Tema Saya yang tidak ada di komputer itu diganti latar hitam.",
   ],
   ["Simpan cadangan", "Berkas → Cadangkan Data secara berkala ke flashdisk."],
 ];

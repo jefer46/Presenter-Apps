@@ -13,3 +13,6 @@ dist/
 *.pdf
 *.docx
 *.pptx
+
+# File ibadah pengguna (.rwp)
+*.rwp

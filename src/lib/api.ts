@@ -109,6 +109,11 @@ export const api = {
   setMediaThumb: (id: number, jpeg: Uint8Array) => invoke<void>("media_set_thumb", { id, jpeg: Array.from(jpeg) }),
   deleteMedia: (id: number) => invoke<void>("media_delete", { id }),
 
+  /** File ibadah .rwp (lihat src/lib/rwp.ts). */
+  saveRwp: (path: string, document: string, mediaIds: number[]) => invoke<void>("rwp_save", { path, document, mediaIds }),
+  openRwp: (path: string) =>
+    invoke<{ document: string; media: { oldId: number; media: Media }[]; skipped: number }>("rwp_open", { path }),
+
   listCustomThemes: () => invoke<CustomTheme[]>("custom_themes_list"),
   saveCustomTheme: (theme: { id?: number | null; name: string; config: CustomThemeConfig }) =>
     invoke<CustomTheme>("custom_theme_save", { theme }),

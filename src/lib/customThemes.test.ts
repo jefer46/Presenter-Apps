@@ -33,7 +33,9 @@ describe("Tema Saya", () => {
     expect(customLook("saya-7")?.cover?.dim).toBe(30);
     expect(customLook("saya-8")?.cover).toBeNull();
     expect(allThemes()[0].id).toBe("saya-7");
-    expect(themeById("saya-99").id).toBe("samudra");
+    // Tema Saya yang tidak ada (mis. ibadah dari komputer lain): latar hitam polos.
+    expect(themeById("saya-99").id).toBe("hitam");
+    expect(themeById("tidak-ada").id).toBe("samudra");
   });
 
   it("keeps the preview theme next to the saved ones", () => {

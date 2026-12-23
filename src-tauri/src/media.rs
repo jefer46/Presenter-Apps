@@ -39,7 +39,7 @@ impl MediaKind {
         }
     }
 
-    fn max_bytes(self) -> u64 {
+    pub fn max_bytes(self) -> u64 {
         match self {
             MediaKind::Image => 64 * 1024 * 1024,
             MediaKind::Video => 4 * 1024 * 1024 * 1024,
@@ -117,13 +117,14 @@ pub fn begin_import(conn: &Connection, src: &Path) -> Result<(Pending, MediaKind
     if size > kind.max_bytes() {
         return Err(Error::Invalid("File terlalu besar".into()));
     }
-    let name = src
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("Media")
-        .chars()
-        .take(120)
-        .collect::<String>();
+    let name = src.file_stem().and_then(|s| s.to_str()).unwrap_or("Media");
+    begin_named(conn, name, kind, &ext)
+}
+
+/// Membuat baris media yang filenya akan disalin (mis. dari file ibadah .rwp).
+pub fn begin_named(conn: &Connection, name: &str, kind: MediaKind, ext: &str) -> Result<(Pending, MediaKind)> {
+    let name = name.trim().chars().take(120).collect::<String>();
+    let name = if name.is_empty() { "Media".to_string() } else { name };
     let nonce = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())

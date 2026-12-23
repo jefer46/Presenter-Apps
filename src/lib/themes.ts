@@ -163,6 +163,16 @@ const CLASSIC: readonly Omit<Theme, "group">[] = [
     titleCharWidth: 0.66,
     coverWidth: 48,
   },
+  {
+    id: "hitam",
+    name: "Hitam Polos",
+    description: "Latar hitam polos dengan teks putih. Paling hemat dan selalu terbaca; dipakai juga bila tema dari file ibadah tidak ada di komputer ini.",
+    tone: "dark",
+    swatch: ["#000000", "#1a1a1a", "#ffffff"],
+    charWidth: 0.6,
+    titleCharWidth: 0.66,
+    coverWidth: 80,
+  },
 ];
 
 type Extra = [id: string, name: string, description: string, tone: Theme["tone"], swatch: Theme["swatch"], animated?: boolean];
@@ -318,6 +328,9 @@ export const THEMES: readonly Theme[] = [
 
 export const DEFAULT_THEME_ID = "samudra";
 
+/** Latar hitam polos: pengganti Tema Saya yang tidak ada (mis. ibadah dari komputer lain). */
+export const BLACK_THEME_ID = "hitam";
+
 /** Tema bawaan operator, dipakai untuk lagu/Alkitab di luar susunan ibadah. */
 export const THEME_KEY = "presenter.themeId";
 
@@ -325,6 +338,8 @@ export function themeById(id: string | null | undefined): Theme {
   return (
     THEMES.find((t) => t.id === id) ??
     customDefs.find((t) => t.id === id) ??
+    // Tema Saya yang tidak ada di komputer ini (dihapus, atau ibadah dari file .rwp): latar hitam.
+    (id?.startsWith("saya-") ? THEMES.find((t) => t.id === BLACK_THEME_ID) : undefined) ??
     THEMES.find((t) => t.id === DEFAULT_THEME_ID)!
   );
 }

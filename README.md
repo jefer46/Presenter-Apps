@@ -58,7 +58,14 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
   huruf, warna, tepi, sudut, serta keburaman. Teks tema bisa disembunyikan atau dijadikan kotak teks yang bisa digeser.
   Ada garis bantu tengah/tepi, urungkan di dalam editor, dan pilihan terapkan ke slide ini saja atau semua slide butir itu.
 - **Huruf per butir**: di editor butir, pilih jenis huruf, ukuran, dan warna teks khusus untuk butir itu.
-- Satu tombol **Import** (`Ctrl+O`) menerima Word dan PowerPoint.
+- Satu tombol **Import** (`Ctrl+O`) menerima Word, PowerPoint, dan file ibadah **.rwp**.
+- **File ibadah .rwp** (untuk dibuka di komputer lain): tombol **Simpan File** di panel Ibadah, atau
+  Berkas → *Simpan Ibadah ke File (.rwp)…* (`Ctrl+Shift+S`). File berisi seluruh susunan ibadah, gaya dan editor bebas,
+  lirik lagu, teks ayat, serta foto/video unggahan yang dipakai. Buka di komputer lain lewat **Import**,
+  Berkas → *Buka File Ibadah (.rwp)…*, atau seret filenya ke jendela: ibadah terbuka di tab baru, lagu masuk daftar lagu
+  (tanpa duplikat), foto/video masuk tab Media, dan ayat tetap tampil walau Alkitab belum dipasang. Tema bawaan selalu
+  ada; **Tema Saya** dicocokkan dari namanya, dan bila tidak ada di komputer itu, slide memakai latar **hitam polos**.
+- Butir baru dari **+ Teks liturgi** dan **+ Lagu** selalu masuk tepat di bawah butir terakhir.
 - **Pustaka Tata Ibadah** (`Ctrl+L`, tombol rak buku di samping daftar ibadah, atau menu `▾` di tab): daftar tata ibadah
   hasil import lengkap dengan nama file asal, tanggal, jumlah butir, dan waktu impor. Cari, buka di tab, atau hapus satu
   per satu maupun banyak sekaligus (centang, lalu **Hapus yang dipilih**). Penghapusan bisa diurungkan.
@@ -70,10 +77,10 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 
 **Tampilan**
 
-- **66 tema**, masing-masing dengan tata letak **Sampul**, **Isi**, dan **Penutup**:
-  10 klasik, 10 modern (bingkai emas dan judul kuas, lengkung bercahaya, kaca buram, gradien mesh, lampu panggung, dan lainnya),
+- **84 tema**, masing-masing dengan tata letak **Sampul**, **Isi**, dan **Penutup**:
+  11 klasik (termasuk Hitam Polos), 10 modern (bingkai emas dan judul kuas, lengkung bercahaya, kaca buram, gradien mesh, lampu panggung, dan lainnya),
   14 galeri latar (bokeh, partikel kosmik, nebula, garis gelombang, salib dan merpati, malam Natal, nada pujian, langit dan awan; digambar ulang dengan CSS/SVG), 10 pola dan grafik, 10 latar bergerak (looping), 6 Video Loop modern dan 8 Video Loop Rohani (gambar dibuat dengan Canva, digerakkan dengan CSS: zoom pelan, sinar berputar, awan/kabut berarak, partikel; berulang mulus tanpa file video), 9 Natal (3 biasa, 6 bergerak, termasuk 3 dari gambar Canva), dan 6 Tahun Baru (3 biasa, 3 bergerak).
-- **Tema Saya**: buat tema sendiri dari gambar/video (mis. latar yang diunduh gereja). Tampilan → Tema → Tema Saya → *Buat tema dari gambar…*:
+- **Tema Saya**: buat tema sendiri dari gambar/video (mis. latar yang diunduh gereja). Tampilan → Tema → Tema Saya → *Tambah*:
   pilih latar sampul/penutup dan latar isi, gelapkan latar, letak teks (kiri/tengah/kanan, atas/tengah/bawah), warna teks/judul/aksen, huruf, dan bayangan.
   Tema tersimpan di database dan tampil sama di operator, proyektor, dan panggung; bisa diubah (✎) atau dihapus (×) dari kartunya.
 - **Pengaturan transisi** (Tampilan → Transisi…): efek dan durasi untuk teks, pergantian slide, dan latar.

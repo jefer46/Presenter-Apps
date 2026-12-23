@@ -87,6 +87,7 @@ import { LyricsSearchDialog } from "../components/LyricsSearchDialog";
 import { AddSongDialog } from "../components/AddSongDialog";
 import { useAppVersion } from "../lib/version";
 import { onMediaDeleted } from "../lib/mediaEvents";
+import { buildRwpDocument, restoreService, rwpFileName, serviceMediaIds, RWP_EXTENSION, type RwpDocument } from "../lib/rwp";
 import { useLogo } from "./OutputApp";
 import { setLanguage, t } from "../lib/i18n";
 
@@ -225,12 +226,12 @@ function useUiTheme(choice: "dark" | "light" | "system"): "dark" | "light" {
   return resolved;
 }
 
-type DroppedKind = "media" | "pptx" | "docx" | "pdf" | "ewb";
+type DroppedKind = "media" | "pptx" | "docx" | "pdf" | "ewb" | "rwp";
 
 function fileKind(path: string): DroppedKind | null {
   const ext = path.split(".").pop()?.toLowerCase() ?? "";
   if (IMAGE_EXTENSIONS.includes(ext) || VIDEO_EXTENSIONS.includes(ext)) return "media";
-  return (["pptx", "docx", "pdf", "ewb"] as const).find((k) => k === ext) ?? null;
+  return (["pptx", "docx", "pdf", "ewb", "rwp"] as const).find((k) => k === ext) ?? null;
 }
 
 /** Keterangan di lapisan "Lepaskan untuk impor" sesuai jenis file yang diseret. */
@@ -239,6 +240,7 @@ function dropDescription(paths: string[], tab: Tab): string {
   if (kinds.size === 1 && kinds.has(null)) return t("Jenis file ini tidak didukung.");
   const parts: string[] = [];
   if (kinds.has("docx")) parts.push(tab === "songs" ? t("Word → lagu ke pustaka") : t("Word → tata ibadah"));
+  if (kinds.has("rwp")) parts.push(t("File ibadah RISEN → buka di tab baru"));
   if (kinds.has("pptx")) parts.push(t("PowerPoint → ibadah baru"));
   if (kinds.has("pdf")) parts.push(t("PDF → buku lagu"));
   if (kinds.has("ewb")) parts.push(t("Alkitab EasyWorship"));
@@ -1056,15 +1058,103 @@ export function OperatorApp() {
     const path = await openDialog({
       title: t("Import tata ibadah"),
       filters: [
-        { name: t("Word atau PowerPoint"), extensions: ["docx", "pptx"] },
+        { name: t("File ibadah, Word, atau PowerPoint"), extensions: ["rwp", "docx", "pptx"] },
+        { name: t("File ibadah RISEN"), extensions: ["rwp"] },
         { name: t("Dokumen Word"), extensions: ["docx"] },
         { name: "PowerPoint", extensions: ["pptx"] },
       ],
     }).catch(report);
     if (typeof path !== "string") return;
-    if (/\.pptx$/i.test(path)) void openPptx(path);
+    if (/\.rwp$/i.test(path)) void openRwpFile(path);
+    else if (/\.pptx$/i.test(path)) void openPptx(path);
     else if (/\.docx$/i.test(path)) setImportingWord(path);
     else report(t("Pilih file Word (.docx) atau PowerPoint (.pptx)."));
+  };
+
+  // ---- File ibadah .rwp (untuk dibuka di komputer lain)
+  const saveRwpFile = async () => {
+    if (!service) {
+      setNotice(t("Buka ibadah yang ingin disimpan dulu."));
+      return;
+    }
+    const path = await saveDialog({
+      title: t("Simpan ibadah ke file"),
+      defaultPath: rwpFileName(service),
+      filters: [{ name: t("File ibadah RISEN"), extensions: [RWP_EXTENSION] }],
+    });
+    if (!path) return;
+    const file = /\.rwp$/i.test(path) ? path : `${path}.${RWP_EXTENSION}`;
+    const doc = buildRwpDocument(service, { bibleDecks: bibleItems, customThemes, appVersion });
+    const mediaIds = serviceMediaIds(service);
+    await api.saveRwp(file, JSON.stringify(doc), mediaIds);
+    const name = file.split(/[\\/]/).pop() ?? file;
+    setNotice(
+      doc.theme.custom
+        ? t("Ibadah tersimpan di “{name}”. Tema Saya “{theme}” tidak ikut di file: di komputer yang tidak punya tema itu, latarnya hitam.", {
+            name,
+            theme: doc.theme.name ?? "",
+          })
+        : t("Ibadah tersimpan di “{name}” (dengan {n} foto/video). Buka file ini di komputer lain lewat Import atau Berkas → Buka File Ibadah.", {
+            name,
+            n: mediaIds.length,
+          }),
+    );
+  };
+
+  const openRwpFile = async (path: string) => {
+    try {
+      const opened = await api.openRwp(path);
+      for (const { media: m } of opened.media) {
+        await makeThumbnail(m)
+          .then((jpeg) => api.setMediaThumb(m.id, jpeg))
+          .catch(() => undefined);
+      }
+      if (opened.media.length > 0) void refreshMedia();
+      const doc = JSON.parse(opened.document) as RwpDocument;
+      if (!doc.service || !Array.isArray(doc.service.items)) throw new Error(t("Isi file ibadah rusak."));
+      doc.songs = Array.isArray(doc.songs) ? doc.songs : [];
+
+      // Lagu masuk daftar lagu komputer ini (tanpa duplikat).
+      const songs = new Map<number, { id: number; sameLyrics: boolean }>();
+      const valid = doc.songs.filter((s) => s && typeof s.id === "number" && s.title?.trim() && s.lyrics?.trim());
+      if (valid.length > 0) {
+        const imported = await api.importSongs(valid.map(({ id: _id, ...song }) => ({ ...song, source: null })));
+        setSongsVersion((v) => v + 1);
+        for (let i = 0; i < valid.length; i++) {
+          const localId = imported.ids[i];
+          if (!localId) continue;
+          const local = await api.getSong(localId).catch(() => null);
+          const norm = (text: string | undefined | null) => (text ?? "").replace(/\s+/g, " ").trim();
+          songs.set(valid[i].id, { id: localId, sameLyrics: !!local && norm(local.lyrics) === norm(valid[i].lyrics) });
+        }
+      }
+      const hasBible = (await api.listBibles().catch(() => [])).length > 0;
+      const { service: input, themeMissing } = restoreService(doc, {
+        media: new Map(opened.media.map((m) => [m.oldId, m.media.id])),
+        songs,
+        customThemes,
+        hasBible,
+      });
+      const name = path.split(/[\\/]/).pop() ?? path;
+      openService(await api.saveService({ ...input, source: name }));
+      const notes = [t("File ibadah “{name}” dibuka di tab baru.", { name })];
+      if (themeMissing) {
+        notes.push(t("Tema “{theme}” tidak ada di komputer ini, jadi latarnya hitam. Pilih tema lain lewat tombol Tema bila perlu.", { theme: doc.theme?.name ?? doc.service.theme ?? "" }));
+      }
+      if (opened.skipped > 0) notes.push(t("{n} foto/video tidak bisa dibuka dan diganti latar tema.", { n: opened.skipped }));
+      setNotice(notes.join(" "));
+    } catch (e) {
+      report(e);
+    }
+  };
+
+  const openRwpDialog = async () => {
+    const path = await openDialog({
+      title: t("Buka file ibadah"),
+      multiple: false,
+      filters: [{ name: t("File ibadah RISEN"), extensions: [RWP_EXTENSION] }],
+    });
+    if (typeof path === "string") await openRwpFile(path);
   };
 
   const openPptx = async (path: string) => {
@@ -1391,16 +1481,19 @@ export function OperatorApp() {
     }
   };
 
-  /** Lagu pustaka langsung masuk susunan ibadah (tanpa pindah tab). */
+  /** "+ Lagu": lagu masuk susunan ibadah tepat di bawah butir terakhir (di atas penutup). */
   const addSongToService = async (song: Pick<SongSummary, "id" | "title" | "book" | "number">) => {
     if (!service) return;
-    await insertItem({
-      kind: "song",
-      title: song.title,
-      subtitle: [song.book, song.number].filter(Boolean).join(" ") || null,
-      body: "",
-      songId: song.id,
-    });
+    await insertItem(
+      {
+        kind: "song",
+        title: song.title,
+        subtitle: [song.book, song.number].filter(Boolean).join(" ") || null,
+        body: "",
+        songId: song.id,
+      },
+      Number.POSITIVE_INFINITY,
+    );
     setNotice(t("“{title}” ditambahkan ke {service}.", { title: song.title, service: service.title }));
   };
 
@@ -1467,7 +1560,8 @@ export function OperatorApp() {
         if (saved && liveDeck?.fromService) refreshLive(buildServiceDecks(saved, bibleItems, mediaById, defaultTheme, settings.textScale));
       })();
     } else {
-      void insertItem(input);
+      // "+ Teks liturgi": selalu tepat di bawah butir terakhir (di atas penutup).
+      void insertItem(input, Number.POSITIVE_INFINITY);
     }
   };
 
@@ -1490,6 +1584,9 @@ export function OperatorApp() {
     const doc = others.find((p) => fileKind(p) !== null);
     if (!doc) return;
     switch (fileKind(doc)) {
+      case "rwp":
+        void openRwpFile(doc);
+        break;
       case "pptx":
         void openPptx(doc);
         break;
@@ -1831,6 +1928,12 @@ export function OperatorApp() {
       case "data.backup":
         run(backup());
         break;
+      case "service.saveFile":
+        run(saveRwpFile());
+        break;
+      case "service.openFile":
+        run(openRwpDialog());
+        break;
       case "data.restore":
         run(restore());
         break;
@@ -2123,6 +2226,7 @@ export function OperatorApp() {
               onDuplicateSpecial={duplicateSpecial}
               onAddText={() => setEditingItem({ kind: "text" })}
               onAddSong={() => setAddingSong(true)}
+              onSaveFile={() => void saveRwpFile().catch(report)}
               formRequest={formRequest}
             />
           </div>
