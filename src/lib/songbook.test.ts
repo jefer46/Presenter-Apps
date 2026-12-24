@@ -65,3 +65,39 @@ describe("parseSongbook", () => {
     expect(songs[2].lyrics).toBe("[V1]\nBaris tunggal lagu ketiga.");
   });
 });
+
+describe("bait dengan nomor sebaris (format \"Bait 2. …\")", () => {
+  const lines = [
+    "KJ. 900 Lagu Contoh Uji (KJ900.abc )",
+    "Bait 1. Baris pertama bait satu,",
+    "baris kedua bait satu.",
+    "Bait 2. Baris pertama bait dua,",
+    "baris kedua bait dua.",
+    "Reff:",
+    "baris reff satu,",
+    "baris reff dua.",
+    "Bait 3. Baris pertama bait tiga.",
+    "Referensi Ayat:",
+    "Bait 1: Mzm 1:1-2; Yes 2:3",
+    "Bait 2: Yoh 3:16",
+    "Dikutip dari contoh.co",
+  ];
+
+  it("memisahkan bait dan membuang rujukan ayat serta baris sumber", () => {
+    const [song] = parseSongbook(lines);
+    expect(song.number).toBe("900");
+    expect(song.lyrics).toBe(
+      [
+        "[V1]\nBaris pertama bait satu,\nbaris kedua bait satu.",
+        "[V2]\nBaris pertama bait dua,\nbaris kedua bait dua.",
+        "[C]\nbaris reff satu,\nbaris reff dua.",
+        "[V3]\nBaris pertama bait tiga.",
+      ].join("\n\n"),
+    );
+  });
+
+  it("nomor yang tidak urut tetap dianggap lirik", () => {
+    const [song] = parseSongbook(["KJ. 901 Lagu Lain", "Bait 1. Satu", "3. bukan bait baru", "Bait 2. Dua"]);
+    expect(song.lyrics).toBe("[V1]\nSatu\n3. bukan bait baru\n\n[V2]\nDua");
+  });
+});

@@ -241,3 +241,44 @@ describe("simbol peran P / J / P+J", () => {
     expect(item.body).toContain("P: Tuhan memberkati engkau.");
   });
 });
+
+describe("lagu dengan nomor bait diketik manual", () => {
+  it("memisahkan bait, juga bila antarbait ada baris kosong", () => {
+    const draft = parseLiturgy([
+      heading("NYANYIAN"),
+      p("Menyanyi KJ. No. 999. LAGU UJI"),
+      p("1. Baris satu bait satu,"),
+      p("baris dua bait satu."),
+      blank(),
+      p("2. Baris satu bait dua,"),
+      p("baris dua bait dua."),
+      blank(),
+      p("Bait 3. Baris satu bait tiga."),
+      blank(),
+      heading("DOA"),
+      p("P\tMari berdoa."),
+    ]);
+    const song = draft.items.find((i) => i.kind === "song")!;
+    expect(song.body).toBe(
+      "[V1]\nBaris satu bait satu,\nbaris dua bait satu.\n\n[V2]\nBaris satu bait dua,\nbaris dua bait dua.\n\n[V3]\nBaris satu bait tiga.",
+    );
+    expect(draft.items.some((i) => i.kind === "text" && i.body.includes("Mari berdoa."))).toBe(true);
+  });
+
+  it("penomoran Word dengan baris kosong antarbait tetap satu lagu", () => {
+    const draft = parseLiturgy([
+      p("Menyanyi NKB 1 Lagu Uji Dua"),
+      p("Bait satu.", { numbered: true }),
+      blank(),
+      p("Bait dua.", { numbered: true }),
+      blank(),
+      p("P\tSesudah lagu."),
+    ]);
+    const song = draft.items.find((i) => i.kind === "song")!;
+    expect(song.body).toBe("[V1]\nBait satu.\n\n[V2]\nBait dua.");
+  });
+
+  it("buildLyrics: angka yang tidak urut tetap lirik", () => {
+    expect(buildLyrics([{ text: "1. Satu", numbered: false }, { text: "3. tiga", numbered: false }]).lyrics).toBe("[V1]\nSatu\n3. tiga");
+  });
+});

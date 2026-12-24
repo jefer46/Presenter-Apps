@@ -49,6 +49,8 @@ const SONG_PREFIX = /^(menyanyi(?:kan)?|nyanyian|lagu|pujian)\b\s*[:\-–]?\s*(.
 const SONG_CODE = /^([A-Za-z]{2,6})\.?\s*(?:No\.?\s*)?(\d+[a-zA-Z]?)(?:\s*:\s*(\d[\d,\s\-–]*))?\s*[.,\-–:]?\s*(.*)$/;
 const REFRAIN_START = /^(refrein|reff?|refrain|chorus)\s*[:.]\s*/i;
 const REFRAIN_END = /[\s,.;]+(refrein|reff?)\.?$/i;
+/** Nomor bait yang diketik sendiri di awal baris: "2. Teks…", "Bait 2. Teks…", "2) Teks…". */
+const TYPED_VERSE = /^(?:(?:bait|ayat|verse)\s*)?(\d{1,2})\s*[.:)]\s+(\S.*)$/i;
 const QUOTED = /^["“”'‘’](.+?)["“”'‘’]$/;
 const MONTHS = [
   "januari", "februari", "maret", "april", "mei", "juni",
@@ -151,9 +153,16 @@ export function buildLyrics(lines: { text: string; numbered: boolean }[]): { lyr
   let skippingRepeat = false;
   const current = () => sections[sections.length - 1];
 
-  for (const { text: raw, numbered } of lines) {
+  for (const { text: raw, numbered: listed } of lines) {
     let text = clean(raw);
     if (!text) continue;
+    let numbered = listed;
+    // Nomor bait yang diketik manual (bukan penomoran Word) juga membuka bait baru, asal urut.
+    const typed = TYPED_VERSE.exec(text);
+    if (typed && Number(typed[1]) === verse + 1) {
+      text = typed[2];
+      numbered = true;
+    }
     const refrain = REFRAIN_START.exec(text);
     if (refrain) {
       text = text.slice(refrain[0].length).trim();
@@ -345,12 +354,31 @@ export function parseLiturgy(paragraphs: DocParagraph[]): ServiceDraft {
     });
   };
 
-  /** Baris lirik setelah judul lagu: sampai baris kosong, judul bagian, lagu lain, atau baris P/J. */
+  /**
+   * Baris lirik setelah judul lagu: sampai baris kosong, judul bagian, lagu lain, atau baris P/J.
+   * Baris kosong yang diikuti bait bernomor berikutnya (penomoran Word atau "2. …") tidak mengakhiri lagu.
+   */
   const collectLyrics = () => {
     const lines: { text: string; numbered: boolean }[] = [];
+    let verses = 0;
     while (i + 1 < paragraphs.length) {
       const next = paragraphs[i + 1];
       const text = clean(next.text);
+      if (!text && lines.length) {
+        let j = i + 1;
+        while (j < paragraphs.length && !clean(paragraphs[j].text)) j++;
+        const after = paragraphs[j];
+        const typed = after ? TYPED_VERSE.exec(clean(after.text)) : null;
+        const nextVerse = after && !parseHeading(after) && !parseSongLine(clean(after.text)) && !speakerOf(after.text) && (
+          (after.numbered && lines.some((l) => l.numbered)) || (typed && Number(typed[1]) === Math.max(verses, 1) + 1)
+        );
+        if (!nextVerse) break;
+        i = j - 1;
+        continue;
+      }
+      const typedHere = TYPED_VERSE.exec(text);
+      if (typedHere && Number(typedHere[1]) === verses + 1) verses += 1;
+      else if (next.numbered) verses += 1;
       if (!text || parseHeading(next) || parseSongLine(text) || speakerOf(next.text)) break;
       lines.push({ text: next.text, numbered: next.numbered });
       i++;

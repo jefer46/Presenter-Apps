@@ -16,6 +16,14 @@ const BOOKS = "NNBT|KJ|NKB|PKJ|KPRI|GB|PPK|NJ|KK|DSL";
 /** "NNBT 1 PUJILAH DIA", "KJ No. 10 - Judul", "NKB 207. Judul". */
 const HEADER = new RegExp(`^(${BOOKS})\\.?\\s*(?:No\\.?\\s*)?(\\d{1,4}[a-z]?)\\s*[.:\\-–]?\\s+(\\S.*)$`, "i");
 const VERSE_NUMBER = /^(\d{1,2})\s*[.)]?$/;
+/** Nomor bait di awal baris lirik: "Bait 2. Teks…", "2. Teks…", "Ayat 3: Teks…". */
+const VERSE_INLINE = /^(?:(?:bait|ayat|verse)\s*)?(\d{1,2})\s*[.:)]\s+(\S.*)$/i;
+/** Awal daftar rujukan ayat di akhir lagu (KJ): sisanya bukan lirik. */
+const REFERENCES = /^(referensi|rujukan|dasar|nas)\s+(ayat|alkitab)\b/i;
+/** Baris sumber/situs, mis. "Dikutip dari contoh.co". */
+const SOURCE = /\b[\w-]+\.(org|com|net|id|co)\b|https?:|www\./i;
+/** Rujukan ayat saja, mis. "Mzm 89:7; Yes 40:25". */
+const ONLY_REFERENCES = /^(?:[1-3]?\s*[A-Za-z.]+\s+\d+\s*:\s*[\d\-–,\s]+[;,]?\s*)+$/;
 const VERSION = /^versi\s*(\d+)\s*$/i;
 const REFRAIN_ONLY = /^(refrein|reff?|refrain|chorus)\s*[:.]?\s*$/i;
 const REFRAIN_INLINE = /^(refrein|reff?|refrain|chorus)\s*[:.]\s*\S/i;
@@ -97,6 +105,25 @@ export function parseSongbook(lines: string[]): BookSong[] {
         provisional = false;
         phase = "lyrics";
       }
+      continue;
+    }
+
+    if (REFERENCES.test(line)) {
+      phase = "skip";
+      continue;
+    }
+    if (SOURCE.test(line)) continue;
+
+    const inline = VERSE_INLINE.exec(line);
+    if (inline && Number(inline[1]) === verse + 1 && !ONLY_REFERENCES.test(inline[2])) {
+      if (verse === 0 && provisional) current.lines = [];
+      provisional = false;
+      verse += 1;
+      phase = "lyrics";
+      const rest = inline[2];
+      const refrain = REFRAIN_ONLY.test(rest) || REFRAIN_INLINE.test(rest);
+      current.lines.push({ text: REFRAIN_ONLY.test(rest) ? "Reff:" : rest, numbered: !refrain });
+      numberedNext = false;
       continue;
     }
 
