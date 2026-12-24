@@ -198,7 +198,7 @@ export function ServiceItemEditor({ item, media, onSave, onClose, preview, onImp
                   ) : (
                     <>
                       <code># JUDUL</code> = {t("judul bagian")}, <code>P:</code> / <code>J:</code> / <code>P+J:</code> ={" "}
-                      {t("pemimpin / jemaat / bersama. Baris kosong = slide baru.")}{" "}
+                      {t("pemimpin / jemaat / bersama. Baris kosong = slide baru. Shift+Enter = jarak baris di slide yang sama.")}{" "}
                     </>
                   )}
                   {t("Jumlah slide:")} <strong>{slideCount}</strong>

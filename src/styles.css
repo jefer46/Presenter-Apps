@@ -5850,3 +5850,95 @@ div.free-el__input {
 .slide--verse .slide__text {
   margin-top: 10cqh;
 }
+
+/* Tombol + di butir terpilih: tambah lagu / teks liturgi tepat di bawahnya. */
+.add-here {
+  position: relative;
+  display: inline-flex;
+}
+/* Menu terbuka di atas baris-baris berikutnya. */
+.item-row:has(.add-here__menu) {
+  z-index: 6;
+}
+.item-row__actions .add-here__toggle {
+  color: var(--accent);
+}
+.item-row__actions .add-here__toggle.is-open {
+  background: var(--panel-2);
+}
+.add-here__menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: -4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--border-soft, var(--border));
+  border-radius: 10px;
+  background: var(--panel-3, var(--panel));
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.45);
+}
+.add-here__label {
+  padding: 2px 8px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.item-row__actions .add-here__menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* Nomor urut butir di daftar ibadah (sampul/penutup tanpa nomor, tetap sejajar). */
+.item-row__num {
+  flex: none;
+  min-width: 18px;
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--muted);
+}
+.item-row.is-selected .item-row__num {
+  color: var(--accent);
+}
+
+/* Baris jarak (Shift+Enter) di editor teks: tampak kosong, diberi tanda samar. */
+.rte__line--spacer::after {
+  content: "↵";
+  margin-left: 2px;
+  font-size: 0.8em;
+  color: var(--muted);
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Butir yang sedang tayang di daftar kiri: hijau, agar terlihat jelas di antara butir lain. */
+.item-row.is-live,
+.item-row.is-live.is-selected {
+  border-color: color-mix(in srgb, var(--ok) 70%, transparent);
+  background: color-mix(in srgb, var(--ok) 16%, var(--panel));
+  box-shadow: inset 4px 0 0 var(--ok), 0 0 14px color-mix(in srgb, var(--ok) 22%, transparent);
+}
+.item-row.is-live:hover {
+  background: color-mix(in srgb, var(--ok) 22%, var(--panel));
+}
+.item-row.is-live .item-row__num,
+.item-row.is-live .item-row__title {
+  color: var(--ok);
+  font-weight: 700;
+}
+:root[data-ui="light"] .item-row.is-live .item-row__title {
+  color: color-mix(in srgb, var(--ok) 80%, #000);
+}

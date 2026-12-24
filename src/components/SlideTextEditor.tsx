@@ -117,7 +117,7 @@ export function SlideTextEditor(props: Props) {
             />
           </div>
           <small className="hint">
-            {t("Baris kosong = slide baru. Kosongkan semua teks untuk menghapus slide.")}
+            {t("Baris kosong = slide baru. Shift+Enter = jarak baris (tetap di slide ini). Kosongkan semua teks untuk menghapus slide.")}
             {props.isSong && <> {t("Perubahan hanya untuk ibadah ini; lagu di pustaka tidak berubah.")}</>}
           </small>
         </div>

@@ -4,7 +4,7 @@
 
 import { prefixLength } from "./formatEdit";
 import type { InlineStyle } from "./richText";
-import { lineText, type RichChar, type RichLine } from "./richDoc";
+import { lineText, SPACER, type RichChar, type RichLine } from "./richDoc";
 
 const SECTION_TAG = /^\s*\[[^\]]*\]\s*$/;
 
@@ -41,7 +41,8 @@ export function renderDoc(root: HTMLElement, lines: RichLine[]): void {
     const div = doc.createElement("div");
     div.className = "rte__line";
     const text = lineText(line);
-    if (SECTION_TAG.test(text)) div.classList.add("rte__line--tag");
+    if (text === SPACER) div.classList.add("rte__line--spacer");
+    else if (SECTION_TAG.test(text)) div.classList.add("rte__line--tag");
     else if (text.startsWith("# ")) div.classList.add("rte__line--heading");
     else if (prefixLength(text) > 0) div.classList.add("rte__line--role");
     if (!line.length) {

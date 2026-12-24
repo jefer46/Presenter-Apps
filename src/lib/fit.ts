@@ -4,7 +4,7 @@
 
 import { defaultSlideFont, fontByName, minFontCqh, slideWidth, uniformFontCqh } from "./display";
 import type { Deck } from "./deck";
-import type { Slide } from "./lyrics";
+import { isSpacerLine, type Slide } from "./lyrics";
 import { splitRole, type RoleKind } from "./roles";
 import { splitLongText } from "./text";
 import { splitInline, stripInline } from "./richText";
@@ -206,7 +206,22 @@ export function splitToFit(text: string, opts: FitOptions): string[] {
     if (candidate.every((g) => fits(g, opts))) break;
   }
   // Kelompok yang masih terlalu panjang (satu baris sangat panjang) dipecah lagi.
-  return groups.flatMap((g) => (fits(g, opts) ? [g] : g.includes("\n") ? splitToFit(g, opts) : splitLine(g, opts)));
+  const out = groups.flatMap((g) => (fits(g, opts) ? [g] : g.includes("\n") ? splitToFit(g, opts) : splitLine(g, opts)));
+  return trimSpacers(out);
+}
+
+/** Baris jarak (Shift+Enter) di batas antar-pecahan tidak berguna: dibuang, termasuk pecahan yang hanya berisi jarak. */
+function trimSpacers(parts: string[]): string[] {
+  const trimmed = parts.map((part, i) => {
+    const lines = part.split("\n");
+    let a = 0;
+    let b = lines.length;
+    if (i > 0) while (a < b && isSpacerLine(lines[a])) a++;
+    if (i < parts.length - 1) while (b > a && isSpacerLine(lines[b - 1])) b--;
+    return lines.slice(a, b).join("\n");
+  });
+  const kept = trimmed.filter((p) => p.split("\n").some((l) => !isSpacerLine(l)));
+  return kept.length ? kept : parts;
 }
 
 /**

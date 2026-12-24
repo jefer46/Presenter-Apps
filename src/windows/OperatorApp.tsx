@@ -388,6 +388,11 @@ export function OperatorApp() {
   // Pencarian internet dibuka dari "+ Lagu" di susunan ibadah: hasil pilihan langsung masuk ibadah.
   const [lyricsAdd, setLyricsAdd] = useState(false);
   const [addingSong, setAddingSong] = useState(false);
+  /**
+   * Posisi butir baru dari tombol + di sebuah butir (tepat di bawahnya);
+   * null = tombol bawah daftar (di bawah butir terakhir).
+   */
+  const insertAtRef = useRef<number | null>(null);
   // Lagu baru ditulis dari "+ Lagu": disimpan ke daftar lagu lalu ditambahkan ke ibadah.
   const [newSongForService, setNewSongForService] = useState<{ title: string } | null>(null);
   const appVersion = useAppVersion();
@@ -1499,9 +1504,11 @@ export function OperatorApp() {
     }
   };
 
-  /** "+ Lagu": lagu masuk susunan ibadah tepat di bawah butir terakhir (di atas penutup). */
+  /** "+ Lagu": lagu masuk di bawah butir yang dipilih lewat tombol +, atau di bawah butir terakhir. */
   const addSongToService = async (song: Pick<SongSummary, "id" | "title" | "book" | "number">) => {
     if (!service) return;
+    const at = insertAtRef.current ?? Number.POSITIVE_INFINITY;
+    insertAtRef.current = null;
     await insertItem(
       {
         kind: "song",
@@ -1510,7 +1517,7 @@ export function OperatorApp() {
         body: "",
         songId: song.id,
       },
-      Number.POSITIVE_INFINITY,
+      at,
     );
     setNotice(t("“{title}” ditambahkan ke {service}.", { title: song.title, service: service.title }));
   };
@@ -1579,7 +1586,9 @@ export function OperatorApp() {
       })();
     } else {
       // "+ Teks liturgi": selalu tepat di bawah butir terakhir (di atas penutup).
-      void insertItem(input, Number.POSITIVE_INFINITY);
+      const at = insertAtRef.current ?? Number.POSITIVE_INFINITY;
+      insertAtRef.current = null;
+      void insertItem(input, at);
     }
   };
 
@@ -2286,8 +2295,14 @@ export function OperatorApp() {
               onRemoveItem={removeItem}
               onDuplicateItem={duplicateItem}
               onDuplicateSpecial={duplicateSpecial}
-              onAddText={() => setEditingItem({ kind: "text" })}
-              onAddSong={() => setAddingSong(true)}
+              onAddText={(at) => {
+                insertAtRef.current = at ?? null;
+                setEditingItem({ kind: "text" });
+              }}
+              onAddSong={(at) => {
+                insertAtRef.current = at ?? null;
+                setAddingSong(true);
+              }}
               onSaveFile={() => void saveRwpFile().catch(report)}
               formRequest={formRequest}
             />
@@ -2597,6 +2612,7 @@ export function OperatorApp() {
           onClose={() => {
             setEditingSong(null);
             setNewSongForService(null);
+            insertAtRef.current = null;
           }}
           initialTitle={newSongForService?.title}
           heading={newSongForService ? t("Lagu baru untuk {service}", { service: service?.title ?? "" }) : undefined}
@@ -2607,7 +2623,10 @@ export function OperatorApp() {
           item={editingItem}
           media={media}
           onSave={saveItem}
-          onClose={() => setEditingItem(null)}
+          onClose={() => {
+            setEditingItem(null);
+            insertAtRef.current = null;
+          }}
           preview={itemPreview}
           onImportBible={() => {
             setEditingItem(null);
@@ -2746,6 +2765,7 @@ export function OperatorApp() {
           onClose={() => {
             setLyricsSearch(null);
             setLyricsAdd(false);
+            insertAtRef.current = null;
           }}
         />
       )}
@@ -2767,7 +2787,10 @@ export function OperatorApp() {
             setNewSongForService({ title });
             setEditingSong("new");
           }}
-          onClose={() => setAddingSong(false)}
+          onClose={() => {
+            setAddingSong(false);
+            insertAtRef.current = null;
+          }}
         />
       )}
       {importingBook && (

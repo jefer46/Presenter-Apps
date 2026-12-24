@@ -125,7 +125,7 @@ export function SongEditor({ song, maxLines, onSave, onDelete, onClose, preview,
             <span>{t("Lirik")}</span>
             <RichTextEditor ariaLabel={t("Lirik")} value={form.lyrics} onChange={setLyrics} rows={16} />
             <small>
-              {t("Tulis penanda bagian seperti")} <code>[V1]</code>, <code>[C]</code>, <code>[B]</code>{t(". Baris kosong memisahkan slide. Jumlah slide:")} <strong>{slideCount}</strong>
+              {t("Tulis penanda bagian seperti")} <code>[V1]</code>, <code>[C]</code>, <code>[B]</code>{t(". Baris kosong memisahkan slide; Shift+Enter menambah jarak baris di slide yang sama. Jumlah slide:")} <strong>{slideCount}</strong>
             </small>
           </div>
         </div>

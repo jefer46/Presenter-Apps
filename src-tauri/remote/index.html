@@ -67,6 +67,24 @@
       .error { color: #ff9ea2; min-height: 1.3em; }
       .footer-actions { display: flex; justify-content: center; gap: 10px; }
       .footer-actions button { background: transparent; color: var(--muted); font-size: 13px; padding: 8px 12px; }
+      .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+      .slides button { scroll-margin-block: 80px; }
+      /* Tablet (mis. Huawei MatePad) dan HP mendatar: kontrol di kiri, susunan ibadah di kanan. */
+      @media (min-width: 760px) {
+        main { max-width: 1400px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr); align-items: start; gap: 18px; padding: 18px 22px 24px; }
+        .col--control { position: sticky; top: 76px; }
+        .list-card { max-height: calc(100vh - 150px); overflow-y: auto; overscroll-behavior: contain; }
+        .slide-text { font-size: 22px; min-height: 5em; }
+        .slide-text.small { font-size: 16px; }
+        .nav button { padding: 34px 12px; font-size: 26px; }
+        .modes button { padding: 18px 12px; font-size: 17px; }
+        .item > button { padding: 14px 16px; font-size: 16px; }
+        .slides button { font-size: 15px; padding: 12px 14px; }
+      }
+      @media (min-width: 760px) and (max-height: 560px) {
+        .slide-text { min-height: 3em; }
+        .nav button { padding: 20px 12px; }
+      }
     </style>
   </head>
   <body>
@@ -92,6 +110,7 @@
         <span id="conn" class="dot" title=""></span>
       </header>
       <main>
+        <div class="col col--control">
         <div class="card live" id="live-card">
           <h3><span data-t="Tampil sekarang">Tampil sekarang</span><span id="mode-badge" class="badge" hidden></span></h3>
           <div id="live-text" class="slide-text">—</div>
@@ -110,13 +129,16 @@
           <h3 data-t="Berikutnya">Berikutnya</h3>
           <div id="next-text" class="slide-text small">—</div>
         </div>
-        <div class="card">
+        </div>
+        <div class="col col--list">
+        <div class="card list-card">
           <h3 data-t="Susunan ibadah">Susunan ibadah</h3>
           <div id="items" class="items"><p class="muted" data-t="noService">Belum ada ibadah dibuka di komputer.</p></div>
         </div>
         <div class="footer-actions">
           <button id="logout" type="button" data-t="Keluar">Keluar</button>
           <button id="forget-2" type="button" hidden data-t="Ganti komputer">Ganti komputer</button>
+        </div>
         </div>
       </main>
     </section>

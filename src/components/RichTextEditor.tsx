@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { FormatCommand } from "../lib/formatEdit";
-import { activeStyle, docFromMarkup, formatDoc, locate, markupFromDoc, offsetOf, plainOf, replaceRange, styleAt, type RichLine } from "../lib/richDoc";
+import { activeStyle, docFromMarkup, formatDoc, locate, markupFromDoc, offsetOf, plainOf, replaceRange, softBreak, styleAt, tidySpacers, type RichLine } from "../lib/richDoc";
 import { domToOffset, offsetToDom, readDoc, renderDoc } from "../lib/richDom";
 import { stripInline, type InlineStyle } from "../lib/richText";
 import { FormatToolbar } from "./FormatToolbar";
@@ -111,6 +111,7 @@ export function RichTextEditor({
     (doc: RichLine[], start: number, end: number, kind: EditKind) => {
       const root = rootRef.current;
       if (!root) return;
+      ({ doc, start, end } = tidySpacers(doc, start, end));
       const markup = markupFromDoc(doc);
       docRef.current = docFromMarkup(markup);
       renderDoc(root, docRef.current);
@@ -297,10 +298,18 @@ export function RichTextEditor({
           return;
         }
         case "insertParagraph":
-        case "insertLineBreak":
           e.preventDefault();
           insert("\n", "break");
           return;
+        case "insertLineBreak": {
+          // Shift+Enter: baris jarak di slide yang sama (Enter + baris kosong = slide baru).
+          e.preventDefault();
+          const sel = readSelection();
+          pending.current = null;
+          const r = softBreak(docRef.current, sel.start, sel.end);
+          commit(r.doc, r.caret, r.caret, "break");
+          return;
+        }
         case "insertFromPaste":
         case "insertFromDrop":
         case "insertFromYank": {

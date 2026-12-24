@@ -69,6 +69,38 @@ export function isOver(el: HTMLElement | null, s: DragState | null): boolean {
   return s.x >= r.left && s.x <= r.right && s.y >= r.top && s.y <= r.bottom;
 }
 
+/** Jarak dari tepi atas/bawah area gulir (px) yang memicu gulir otomatis saat menyeret. */
+const EDGE = 56;
+/** Kecepatan gulir terbesar (px per 16 ms), tepat di tepi. */
+const MAX_SPEED = 22;
+
+function scrollableAt(x: number, y: number): HTMLElement | null {
+  let el = document.elementFromPoint(x, y) as HTMLElement | null;
+  while (el && el !== document.body) {
+    const style = getComputedStyle(el);
+    if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 1) return el;
+    el = el.parentElement;
+  }
+  return null;
+}
+
+/**
+ * Kecepatan gulir otomatis untuk pointer di (x, y): negatif = ke atas.
+ * Bagian yang membeku di atas (elemen [data-sticky]) tidak dihitung sebagai area daftar.
+ */
+function edgeSpeed(el: HTMLElement, y: number): number {
+  const r = el.getBoundingClientRect();
+  let top = r.top;
+  for (const s of el.querySelectorAll<HTMLElement>("[data-sticky]")) {
+    const sr = s.getBoundingClientRect();
+    if (sr.height > 0 && sr.top <= top + 4) top = Math.max(top, sr.bottom);
+  }
+  if (y < top + EDGE && el.scrollTop > 0) return -MAX_SPEED * Math.min(1, (top + EDGE - y) / EDGE);
+  if (y > r.bottom - EDGE && el.scrollTop + el.clientHeight < el.scrollHeight)
+    return MAX_SPEED * Math.min(1, (y - (r.bottom - EDGE)) / EDGE);
+  return 0;
+}
+
 export function beginDrag(e: React.PointerEvent, payload: DragPayload) {
   if (e.button !== 0 || state) return;
   const startX = e.clientX;
@@ -77,6 +109,28 @@ export function beginDrag(e: React.PointerEvent, payload: DragPayload) {
   let ghost: HTMLDivElement | null = null;
   let hoverEl: HTMLElement | null = null;
   let hoverTimer = 0;
+  // Gulir otomatis: berjalan tiap 16 ms selama pointer di dekat tepi daftar, walau pointer diam.
+  // Timer, bukan requestAnimationFrame: di WebKitGTK rAF bisa berhenti saat hanya isi gulir yang berubah.
+  let scrollFrame = 0;
+  let lastX = startX;
+  let lastY = startY;
+  // Daftar terakhir di bawah pointer: tetap digulir walau pointer keluar melewati tepinya.
+  let scroller: HTMLElement | null = null;
+  const autoScroll = () => {
+    scrollFrame = 0;
+    if (!active) return;
+    scroller = scrollableAt(lastX, lastY) ?? scroller;
+    const el = scroller;
+    const r = el?.getBoundingClientRect();
+    const inColumn = !!r && lastX >= r.left && lastX <= r.right;
+    const speed = el && inColumn ? edgeSpeed(el, lastY) : 0;
+    if (!el || speed === 0) return;
+    el.scrollTop += speed;
+    // Isi di bawah pointer bergeser: perbarui posisi agar penanda jatuh ikut pindah.
+    state = { payload, x: lastX, y: lastY };
+    emit();
+    scrollFrame = window.setTimeout(autoScroll, 16);
+  };
 
   const move = (ev: PointerEvent) => {
     if (!active) {
@@ -91,6 +145,9 @@ export function beginDrag(e: React.PointerEvent, payload: DragPayload) {
     ev.preventDefault();
     if (ghost) ghost.style.transform = `translate(${ev.clientX + 14}px, ${ev.clientY + 10}px)`;
     state = { payload, x: ev.clientX, y: ev.clientY };
+    lastX = ev.clientX;
+    lastY = ev.clientY;
+    if (!scrollFrame) scrollFrame = window.setTimeout(autoScroll, 16);
     const hit = targetAt(ev.clientX, ev.clientY, payload);
     const el = hit && hit[1].onHover ? hit[0] : null;
     if (el !== hoverEl) {
@@ -110,6 +167,8 @@ export function beginDrag(e: React.PointerEvent, payload: DragPayload) {
     window.removeEventListener("pointercancel", cancel);
     window.removeEventListener("keydown", key);
     window.clearTimeout(hoverTimer);
+    if (scrollFrame) window.clearTimeout(scrollFrame);
+    scrollFrame = 0;
     if (!active) return;
     ghost?.remove();
     document.body.classList.remove("is-dragging");

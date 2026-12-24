@@ -40,9 +40,10 @@ interface Props {
   onDuplicateItem: (index: number) => void;
   /** Menyalin sampul/penutup menjadi slide liturgi. */
   onDuplicateSpecial: (key: string) => void;
-  onAddText: () => void;
-  /** Membuka dialog tambah lagu (database atau internet). */
-  onAddSong: () => void;
+  /** Tambah teks liturgi; `at` = posisi sisip (tombol + di butir), tanpa nilai = di bawah butir terakhir. */
+  onAddText: (at?: number) => void;
+  /** Membuka dialog tambah lagu (database atau internet); `at` seperti onAddText. */
+  onAddSong: (at?: number) => void;
   /** Menyimpan ibadah ke file .rwp. */
   onSaveFile: () => void;
   /** Permintaan membuka formulir dari menu (n bertambah tiap permintaan). */
@@ -114,7 +115,7 @@ export function ServicePanel(props: Props) {
   return (
     <div className="service">
       {/* Pilihan ibadah dan tombolnya tetap terlihat (freeze) saat daftar butir digulir. */}
-      <div className="service__head">
+      <div className="service__head" data-sticky>
       <div className="row">
         <select
           value={service?.id ?? ""}
@@ -210,6 +211,8 @@ export function ServicePanel(props: Props) {
               onSelect={props.onSelect}
               onEdit={props.onEditSpecial}
               onDuplicate={props.onDuplicateSpecial}
+              onAddSong={() => props.onAddSong(0)}
+              onAddText={() => props.onAddText(0)}
             />
             {service.items.map((item, index) => {
               const key = itemKey(item);
@@ -231,6 +234,9 @@ export function ServicePanel(props: Props) {
                     onClick={() => props.onSelect(key)}
                     onPointerDown={(e) => beginDrag(e, { kind: "item", index, title: item.title || t("(tanpa judul)") })}
                   >
+                    <span className="item-row__num" aria-label={t("Butir {n}", { n: index + 1 })}>
+                      {index + 1}
+                    </span>
                     <span className={`badge badge--${item.kind}`}>{t(KIND_LABEL[item.kind])}</span>
                     <span className="item-row__text">
                       <span className="item-row__title">{item.title || t("(tanpa judul)")}</span>
@@ -244,6 +250,7 @@ export function ServicePanel(props: Props) {
                     </span>
                   </button>
                   <span className="item-row__actions">
+                    <AddHereMenu onSong={() => props.onAddSong(index + 1)} onText={() => props.onAddText(index + 1)} />
                     <button type="button" onClick={() => props.onMoveItem(index, -1)} disabled={index === 0} title={t("Naik")}>
                       <Icon name="up" size={13} />
                     </button>
@@ -284,10 +291,10 @@ export function ServicePanel(props: Props) {
             <p className="empty">{t("Ibadah ini masih kosong. Tambahkan lagu dari tab Lagu, ayat dari tab Alkitab, atau teks liturgi.")}</p>
           )}
           <div className="row service__add">
-            <button type="button" onClick={props.onAddText}>
+            <button type="button" onClick={() => props.onAddText()}>
               {t("+ Teks liturgi")}
             </button>
-            <button type="button" onClick={props.onAddSong} title={t("Tambah lagu dari database atau cari di internet")}>
+            <button type="button" onClick={() => props.onAddSong()} title={t("Tambah lagu dari database atau cari di internet")}>
               {t("+ Lagu")}
             </button>
           </div>
@@ -337,6 +344,9 @@ function SpecialRow(props: {
   onEdit: (key: string) => void;
   onDuplicate: (key: string) => void;
   dropBefore?: boolean;
+  /** Tombol + (hanya sampul): tambah butir tepat di bawahnya. */
+  onAddSong?: () => void;
+  onAddText?: () => void;
 }) {
   const classes = [
     "item-row item-row--special",
@@ -349,12 +359,14 @@ function SpecialRow(props: {
   return (
     <li className={classes}>
       <button type="button" className="item-row__main" onClick={() => props.onSelect(props.rowKey)}>
+        <span className="item-row__num item-row__num--special" aria-hidden="true" />
         <span className="badge badge--special">{props.label}</span>
         <span className="item-row__text">
           <span className="item-row__title">{props.title}</span>
         </span>
       </button>
       <span className="item-row__actions">
+        {props.onAddSong && props.onAddText && <AddHereMenu onSong={props.onAddSong} onText={props.onAddText} />}
         <button type="button" onClick={() => props.onEdit(props.rowKey)} title={t("Ubah")}>
           <Icon name="edit" size={13} />
         </button>
@@ -363,6 +375,54 @@ function SpecialRow(props: {
         </button>
       </span>
     </li>
+  );
+}
+
+/** Tombol + di butir: pilih tambah lagu atau teks liturgi, yang masuk tepat di bawah butir ini. */
+function AddHereMenu({ onSong, onText }: { onSong: () => void; onText: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("pointerdown", close, true);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointerdown", close, true);
+      window.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  const pick = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+  return (
+    <span className="add-here" ref={ref}>
+      <button
+        type="button"
+        className={open ? "add-here__toggle is-open" : "add-here__toggle"}
+        onClick={() => setOpen((o) => !o)}
+        title={t("Tambah butir di bawah ini")}
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        <Icon name="plus" size={13} />
+      </button>
+      {open && (
+        <span className="add-here__menu" role="menu">
+          <span className="add-here__label">{t("Tambah di bawah butir ini")}</span>
+          <button type="button" role="menuitem" onClick={pick(onSong)}>
+            <Icon name="music" size={14} /> {t("Lagu")}
+          </button>
+          <button type="button" role="menuitem" onClick={pick(onText)}>
+            <Icon name="text" size={14} /> {t("Teks liturgi")}
+          </button>
+        </span>
+      )}
+    </span>
   );
 }
 

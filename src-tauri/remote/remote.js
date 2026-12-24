@@ -42,6 +42,7 @@ let version = null;
 let state = null;
 let open = new Set();
 let lastLiveKey = null;
+let lastLiveSpot = null;
 let polling = false;
 
 function applyLang() {
@@ -185,6 +186,13 @@ function render() {
       wrap.append(list);
     }
     items.append(wrap);
+  }
+  // Slide yang sedang tampil digulir ke tampilan bila berganti (penting di daftar panjang tablet).
+  const liveSpot = `${svc.liveKey}#${svc.liveIndex}`;
+  if (liveSpot !== lastLiveSpot) {
+    lastLiveSpot = liveSpot;
+    // Hanya di tata letak tablet (daftar bergulir sendiri); di HP halaman tidak boleh melompat.
+    if (window.matchMedia("(min-width: 760px)").matches) items.querySelector(".slides button.is-live")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 }
 

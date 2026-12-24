@@ -3,6 +3,14 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- HP dan tablet (mis. Huawei MatePad), tegak maupun mendatar, termasuk layar terbagi. -->
+    <supports-screens
+        android:smallScreens="true"
+        android:normalScreens="true"
+        android:largeScreens="true"
+        android:xlargeScreens="true"
+        android:anyDensity="true" />
+
     <!-- Remote berbicara dengan komputer di jaringan lokal lewat http biasa. -->
     <application
         android:allowBackup="false"
@@ -12,7 +20,9 @@
         android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:resizeableActivity="true"
+            android:screenOrientation="unspecified"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

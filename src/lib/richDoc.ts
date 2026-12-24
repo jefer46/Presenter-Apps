@@ -155,3 +155,67 @@ export function activeStyle(doc: RichLine[], start: number, end: number): Inline
 export function docsEqual(a: RichLine[], b: RichLine[]): boolean {
   return a.length === b.length && a.every((line, i) => line.length === b[i].length && line.every((c, j) => c.ch === b[i][j].ch && sameStyle(c.style, b[i][j].style)));
 }
+
+/**
+ * Isi baris jarak (Shift+Enter): baris yang tampak kosong tetapi bukan pemisah
+ * slide. Spasi lebar-nol tidak dibuang trim(), jadi parseSections menganggapnya
+ * baris biasa dan slide tidak terpecah; di layar ia memakan tinggi satu baris.
+ */
+export const SPACER = "\u200b";
+
+/** Baris kosong sungguhan (pemisah slide), bukan baris jarak. */
+function isBlank(line: RichLine): boolean {
+  return line.every((c) => c.ch !== SPACER && /\s/.test(c.ch));
+}
+
+/**
+ * Shift+Enter: baris baru di dalam slide yang sama. Baris yang tertinggal kosong
+ * dan baris kursor yang kosong diisi baris jarak, sehingga Shift+Enter berulang
+ * terus mendorong teks ke bawah tanpa membuat slide baru.
+ */
+export function softBreak(doc: RichLine[], start: number, end: number): { doc: RichLine[]; caret: number } {
+  const r = replaceRange(doc, start, end, "\n", {});
+  const out = r.doc.map((line) => line.slice());
+  let caret = r.caret;
+  const { line } = locate(out, caret);
+  if (line > 0 && isBlank(out[line - 1])) {
+    out[line - 1] = [{ ch: SPACER, style: {} }];
+    caret = offsetOf(out, line, 0);
+  }
+  // Kursor tetap di depan penanda; begitu diketik, penanda dibuang tidySpacers().
+  if (isBlank(out[line])) out[line] = [{ ch: SPACER, style: {} }, ...out[line]];
+  return { doc: out, caret };
+}
+
+/** Membuang penanda baris jarak dari baris yang sudah berisi teks, dengan posisi pilihan disesuaikan. */
+export function tidySpacers(doc: RichLine[], start: number, end: number): { doc: RichLine[]; start: number; end: number } {
+  let pos = 0;
+  let a = start;
+  let b = end;
+  let changed = false;
+  const out = doc.map((line) => {
+    const hasText = line.some((c) => c.ch !== SPACER && !/\s/.test(c.ch));
+    const spacers = line.filter((c) => c.ch === SPACER).length;
+    // Baris jarak cukup satu penanda; baris berisi teks tidak butuh penanda.
+    const keep = hasText ? 0 : Math.min(spacers, 1);
+    if (spacers === keep) {
+      pos += line.length + 1;
+      return line;
+    }
+    changed = true;
+    const next: RichLine = [];
+    let kept = 0;
+    line.forEach((c, i) => {
+      if (c.ch === SPACER && kept++ >= keep) {
+        const at = pos + i;
+        if (start > at) a--;
+        if (end > at) b--;
+        return;
+      }
+      next.push(c);
+    });
+    pos += line.length + 1;
+    return next;
+  });
+  return changed ? { doc: out, start: a, end: b } : { doc, start, end };
+}

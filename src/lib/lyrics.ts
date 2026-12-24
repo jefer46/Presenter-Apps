@@ -108,6 +108,11 @@ function normalizeKey(key: string): string {
  * Memecah lirik menjadi bagian. `maxLines` > 0 memecah slide yang terlalu
  * panjang agar teks tetap besar dan terbaca dari belakang ruangan.
  */
+/** Baris jarak dari Shift+Enter (lihat SPACER di richDoc.ts): tampak kosong, tetap di slide yang sama. */
+export function isSpacerLine(line: string): boolean {
+  return line.includes("\u200b") && line.replace(/\u200b/g, "").trim() === "";
+}
+
 export function parseSections(lyrics: string, maxLines = 0): Section[] {
   const sections: Section[] = [];
   let current: Section | null = null;
@@ -119,15 +124,24 @@ export function parseSections(lyrics: string, maxLines = 0): Section[] {
       current = { key: "", label: "", slides: [] };
       sections.push(current);
     }
+    // Baris jarak (Shift+Enter) tidak dihitung sebagai baris lirik.
+    const real = buffer.flatMap((line, i) => (isSpacerLine(line) ? [] : [i]));
+    if (!real.length) {
+      buffer = [];
+      return;
+    }
     // Dibagi merata: 5 baris dengan batas 4 menjadi 3 + 2, bukan 4 + 1.
-    const parts = maxLines > 0 ? Math.ceil(buffer.length / maxLines) : 1;
-    const base = Math.floor(buffer.length / parts);
-    const extra = buffer.length % parts;
-    let start = 0;
+    const parts = maxLines > 0 ? Math.ceil(real.length / maxLines) : 1;
+    const base = Math.floor(real.length / parts);
+    const extra = real.length % parts;
+    let used = 0;
     for (let i = 0; i < parts; i++) {
       const size = base + (i < extra ? 1 : 0);
-      current.slides.push(buffer.slice(start, start + size).join("\n"));
-      start += size;
+      // Baris jarak di awal slide pertama dan akhir slide terakhir tetap; yang jatuh di batas pecahan dibuang.
+      const from = i === 0 ? 0 : real[used];
+      const to = i === parts - 1 ? buffer.length : real[used + size - 1] + 1;
+      current.slides.push(buffer.slice(from, to).join("\n"));
+      used += size;
     }
     buffer = [];
   };

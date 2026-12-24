@@ -1104,4 +1104,10 @@ export const EN: Record<string, string> = {
   "Belum ada Alkitab di komputer ini, jadi ayat {ref} belum bisa ditampilkan. Impor Alkitab (.ewb) sekali saja, atau ketik ayatnya sendiri.": "No Bible is installed on this computer yet, so {ref} can't be shown. Import a Bible (.ewb) once, or type the verses yourself.",
   "Ayat {ref} tidak ditemukan di Alkitab yang terpasang. Klik Ubah untuk memeriksa referensinya, atau ketik ayatnya sendiri.": "{ref} was not found in the installed Bible. Click Edit to check the reference, or type the verses yourself.",
   "Pembacaan Alkitab": "Bible Reading",
+  ". Baris kosong memisahkan slide; Shift+Enter menambah jarak baris di slide yang sama. Jumlah slide:": ". A blank line separates slides; Shift+Enter adds line spacing within the same slide. Slide count:",
+  "Baris kosong = slide baru. Shift+Enter = jarak baris (tetap di slide ini). Kosongkan semua teks untuk menghapus slide.": "Blank line = new slide. Shift+Enter = line spacing (stays on this slide). Clear all text to delete the slide.",
+  "pemimpin / jemaat / bersama. Baris kosong = slide baru. Shift+Enter = jarak baris di slide yang sama.": "leader / congregation / together. Blank line = new slide. Shift+Enter = line spacing within the same slide.",
+  "Tambah butir di bawah ini": "Add an item below this one",
+  "Tambah di bawah butir ini": "Add below this item",
+  "Butir {n}": "Item {n}",
 };
