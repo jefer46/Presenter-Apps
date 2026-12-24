@@ -382,8 +382,18 @@ function ServiceCard({
   );
 }
 
-function ServicesForm({ section, onChange }: { section: Extract<WartaSection, { kind: "services" }>; onChange: (s: WartaSection) => void }) {
+function ServicesForm({
+  section,
+  onChange,
+  onFocus,
+}: {
+  section: Extract<WartaSection, { kind: "services" }>;
+  onChange: (s: WartaSection) => void;
+  /** Ibadah yang sedang dibuka: pratinjau menuju slidenya. */
+  onFocus: (id: string | null) => void;
+}) {
   const [openId, setOpenId] = useState<string | null>(section.services[0]?.id ?? null);
+  useEffect(() => onFocus(openId), [openId, onFocus]);
   const names = useMemo(() => knownServiceNames(), []);
   const used = new Set(section.services.map((s) => s.name.trim()));
   const suggestions = names.filter((n) => !used.has(n)).slice(0, 12);
@@ -821,6 +831,16 @@ export function WartaEditor({ item, churchName, serviceDate, onSave, onClose }: 
   const setSection = (s: WartaSection) => change({ ...doc, sections: doc.sections.map((x) => (x.id === s.id ? s : x)) });
   const section = doc.sections.find((s) => s.id === selected) ?? null;
   const sectionSlides = plan.filter((p) => p.sectionId === selected);
+  // Ibadah yang sedang diisi: slidenya ditandai dan digulir ke atas pratinjau.
+  const [focusService, setFocusService] = useState<string | null>(null);
+  const prevRef = useRef<HTMLElement>(null);
+  const focusShown = sectionSlides.some((p) => p.serviceId && p.serviceId === focusService);
+  useEffect(() => {
+    if (!focusShown) return;
+    const el = prevRef.current?.querySelector<HTMLElement>(".warta-ed__thumb.is-focus");
+    const box = prevRef.current;
+    if (el && box) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 34, behavior: "smooth" });
+  }, [focusService, focusShown, selected]);
   const moveSection = (i: number, d: -1 | 1) => {
     const list = [...doc.sections];
     const j = i + d;
@@ -844,7 +864,7 @@ export function WartaEditor({ item, churchName, serviceDate, onSave, onClose }: 
   };
 
   let form: ReactNode = <p className="warta-hint warta-hint--muted">{t("Pilih bagian di sebelah kiri, atau tambah bagian baru.")}</p>;
-  if (section?.kind === "services") form = <ServicesForm key={section.id} section={section} onChange={setSection} />;
+  if (section?.kind === "services") form = <ServicesForm key={section.id} section={section} onChange={setSection} onFocus={setFocusService} />;
   else if (section?.kind === "table") form = <TableForm key={section.id} section={section} onChange={setSection} />;
   else if (section?.kind === "cover") form = <CoverForm section={section} doc={doc} onChange={setSection} onDate={(date) => change({ ...doc, date })} />;
   else if (section?.kind === "announce") form = <AnnounceForm section={section} onChange={setSection} />;
@@ -933,14 +953,14 @@ export function WartaEditor({ item, churchName, serviceDate, onSave, onClose }: 
             )}
           </nav>
           <section className="warta-ed__form">{form}</section>
-          <aside className="warta-ed__prev">
+          <aside className="warta-ed__prev" ref={prevRef}>
             <div className="warta-ed__prev-head">
               <span>{t("Pratinjau")}</span>
               <span>{t("bagian ini: {n} slide · total {m}", { n: sectionSlides.length, m: plan.length })}</span>
             </div>
             {sectionSlides.length === 0 && <p className="warta-hint warta-hint--muted">{t("Bagian ini belum punya slide (disembunyikan atau masih kosong).")}</p>}
             {sectionSlides.map((p, i) => (
-              <div key={i} className="warta-ed__thumb">
+              <div key={i} className={focusShown && p.serviceId === focusService ? "warta-ed__thumb is-focus" : "warta-ed__thumb"}>
                 <SlideRenderer layout="warta" text={JSON.stringify(p.page)} />
                 <span>{p.label}</span>
               </div>

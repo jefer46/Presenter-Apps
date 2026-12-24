@@ -500,6 +500,8 @@ export function servicePage(s: WartaService, theme: WartaTheme): WartaPage {
 
 export interface WartaSlidePlan {
   sectionId: string;
+  /** Id ibadah (bagian jadwal) — dipakai editor untuk menandai slide yang sedang diisi. */
+  serviceId?: string;
   label: string;
   page: WartaPage;
 }
@@ -515,7 +517,7 @@ export function wartaPlan(doc: WartaDoc): WartaSlidePlan[] {
         page: { k: "cover", theme: doc.theme, logo: wartaLogo, title: s.title.trim() || "WARTA JEMAAT", date: longDate(doc.date), church: s.church.trim() },
       });
     } else if (s.kind === "services") {
-      s.services.forEach((v) => out.push({ sectionId: s.id, label: v.name.trim() || s.label, page: servicePage(v, doc.theme) }));
+      s.services.forEach((v) => out.push({ sectionId: s.id, serviceId: v.id, label: v.name.trim() || s.label, page: servicePage(v, doc.theme) }));
     } else if (s.kind === "table") {
       const pages = tablePages(s.table, doc.theme, doc.rowsPerSlide);
       pages.forEach((p, i) => out.push({ sectionId: s.id, label: `${s.label}${pages.length > 1 ? ` (${i + 1}/${pages.length})` : ""}`, page: p }));

@@ -1039,6 +1039,14 @@
 .warta-ed__thumb .slide {
   outline: 1px solid var(--border);
 }
+.warta-ed__thumb.is-focus .slide {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.warta-ed__thumb.is-focus > span {
+  color: var(--accent);
+  font-weight: 600;
+}
 
 .warta-secs {
   border-right: 1px solid var(--border);
