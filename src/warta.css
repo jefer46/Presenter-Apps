@@ -95,6 +95,23 @@
   margin-top: 2.4cqh;
 }
 
+/* Lambang bawaan bila logo gereja belum diunggah. */
+.warta__logo--emblem {
+  aspect-ratio: 1;
+  color: var(--w-mid);
+  flex: none;
+}
+.slide.warta[data-warta="kaca"] .warta__logo--emblem,
+.slide.warta[data-warta="ombak"] .warta__logo--emblem {
+  color: #ffffff;
+}
+.slide.warta[data-warta="kartu"] .warta__logo--emblem {
+  color: #264653;
+}
+.slide.warta[data-warta="mini"] .warta__logo--emblem {
+  color: #111111;
+}
+
 /* Bingkai judul: kotak lurus dengan garis di bawahnya. */
 .warta__ribbon {
   margin-top: 2.4cqh;

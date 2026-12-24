@@ -11,9 +11,16 @@ interface Props {
   children?: ReactNode;
 }
 
+/** Logo gereja dari pengaturan; bila belum diunggah, lambang bawaan (lingkaran + salib) berwarna desain. */
 function Logo({ path }: { path?: string | null }) {
-  if (!path) return null;
-  return <img className="warta__logo" src={mediaUrl(path)} alt="" draggable={false} />;
+  if (path) return <img className="warta__logo" src={mediaUrl(path)} alt="" draggable={false} />;
+  return (
+    <svg className="warta__logo warta__logo--emblem" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" strokeWidth="7" />
+      <circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" strokeWidth="2" opacity="0.55" />
+      <path d="M45 24h10v17h15v10H55v25H45V51H30V41h15z" fill="currentColor" />
+    </svg>
+  );
 }
 
 function Ribbon({ text }: { text: string }) {
