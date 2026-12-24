@@ -3,6 +3,7 @@ import { applyDisplay } from "./display";
 import { DEFAULT_SETTINGS } from "./settings";
 import {
   CONTENT_MAX_SIZE,
+  stylePosture,
   carryRoles,
   contentHeight,
   contentMaxSize,
@@ -139,5 +140,18 @@ describe("judul lagu", () => {
     expect(long.lines).toBeGreaterThan(1);
     expect(long.lines).toBeLessThanOrEqual(3);
     expect(contentHeight(false, long)).toBeLessThan(contentHeight(false, songTitleLayout("Amin")));
+  });
+});
+
+describe("keterangan sikap jemaat", () => {
+  it("ditulis dalam kurung dan miring", () => {
+    expect(stylePosture("Jemaat berdiri")).toBe("*(Jemaat berdiri)*");
+    expect(stylePosture("(Jemaat duduk)")).toBe("*(Jemaat duduk)*");
+    expect(stylePosture("Umat dimohon berdiri.")).toBe("*(Umat dimohon berdiri)*");
+    expect(stylePosture("*(Jemaat berdiri)*")).toBe("*(Jemaat berdiri)*");
+    expect(stylePosture("TAHBISAN (Jemaat berdiri)")).toBe("TAHBISAN *(Jemaat berdiri)*");
+    expect(parseLine("# DOA (Jemaat duduk)")).toEqual({ text: "DOA *(Jemaat duduk)*", heading: true });
+    // Kalimat biasa yang kebetulan memuat kata itu tidak diubah.
+    expect(stylePosture("Seluruh jemaat berdiri memuji Tuhan")).toBe("Seluruh jemaat berdiri memuji Tuhan");
   });
 });

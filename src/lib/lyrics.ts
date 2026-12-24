@@ -157,7 +157,8 @@ export function parseSections(lyrics: string, maxLines = 0): Section[] {
       current = { key, label: sectionLabel(key), slides: [] };
       sections.push(current);
     } else if (rawLine.trim() === "") {
-      flush();
+      // Slide khusus (khotbah, puji-pujian) selalu satu slide: baris kosong tidak memecah.
+      if (!(current && layoutOfSection(current.key))) flush();
     } else {
       buffer.push(rawLine.trim());
     }

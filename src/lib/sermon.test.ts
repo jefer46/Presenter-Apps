@@ -78,3 +78,23 @@ describe("impor Word: khotbah dan puji-pujian", () => {
     expect(items.some((i) => i.title === "Khotbah (lanjutan)")).toBe(false);
   });
 });
+
+describe("khotbah selalu satu slide", () => {
+  it("baris kosong tidak memecah slide khotbah", () => {
+    const body = "[Khotbah]\n# KHOTBAH\nAyat: Contoh 1:1-2\n\nTema: Tema contoh yang cukup panjang\n\nPelayan Firman: Pdt. Contoh A";
+    const slides = buildSlides(body, null, 2);
+    expect(slides).toHaveLength(1);
+    expect(parseSermon(slides[0].text)).toEqual({
+      heading: "KHOTBAH",
+      reference: "Contoh 1:1-2",
+      theme: "Tema contoh yang cukup panjang",
+      preacher: "Pdt. Contoh A",
+    });
+  });
+
+  it("tema yang ditulis lebih dari satu baris disambung", () => {
+    const f = parseSermon("# KHOTBAH\nAyat: Contoh 2:3\nTema: Baris pertama tema\nbaris kedua tema\nPelayan Firman: Pdt. Contoh B");
+    expect(f.theme).toBe("Baris pertama tema baris kedua tema");
+    expect(f.preacher).toBe("Pdt. Contoh B");
+  });
+});

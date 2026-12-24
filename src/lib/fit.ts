@@ -19,11 +19,26 @@ export interface Line {
   heading?: boolean;
 }
 
+// Keterangan sikap jemaat, mis. "Jemaat berdiri", "Umat dimohon duduk".
+const POSTURE = String.raw`(?:jemaat|umat)\s+(?:(?:di)?mohon\s+|diminta\s+|silakan\s+)?(?:berdiri|duduk)`;
+const POSTURE_LINE = new RegExp(String.raw`^\*?\(?\s*(${POSTURE})\s*\)?\.?\*?$`, "i");
+const POSTURE_INLINE = new RegExp(String.raw`(\*?)\(\s*(${POSTURE})\s*\)(\*?)`, "gi");
+
+/**
+ * Keterangan sikap jemaat tampil dalam kurung dan miring: "Jemaat berdiri" →
+ * "*(Jemaat berdiri)*". Hanya tampilan; teks yang tersimpan tidak diubah.
+ */
+export function stylePosture(text: string): string {
+  const whole = POSTURE_LINE.exec(text.trim());
+  if (whole) return `*(${whole[1]})*`;
+  return text.replace(POSTURE_INLINE, (m, open: string, note: string, close: string) => (open && close ? m : `*(${note})*`));
+}
+
 export function parseLine(raw: string): Line {
-  if (raw.startsWith("# ")) return { text: raw.slice(2), heading: true };
+  if (raw.startsWith("# ")) return { text: stylePosture(raw.slice(2)), heading: true };
   const r = splitRole(raw);
   if (r) return { text: r.text, role: r.role, roleKind: r.kind, people: r.kind !== "leader" };
-  return { text: raw };
+  return { text: stylePosture(raw) };
 }
 
 /** Tinggi teks (cqh) bila semua baris ditulis dengan ukuran `size`, termasuk baris yang membungkus. */

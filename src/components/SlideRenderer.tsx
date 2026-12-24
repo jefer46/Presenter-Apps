@@ -180,13 +180,14 @@ function NotesIcon({ className }: { className: string }) {
 }
 
 /**
- * Slide khotbah: "KHOTBAH" di paling atas, lalu referensi ayat, tema (besar,
- * bertanda kutip), dan nama pelayan firman. Semua warna dari tema.
+ * Slide khotbah: "KHOTBAH" di paling atas, lalu referensi ayat, tema (besar;
+ * hurufnya mengecil bila teks panjang), dan nama pelayan firman — selalu satu slide.
  */
 function SermonTitle({ text, charWidth, scale, animate }: TextProps) {
   const f = parseSermon(text);
   const width = 0.8 * slideWidth();
   const refSize = Math.min(5.4 * scale, fitRows(f.reference, charWidth, width * 0.8, 1, 5.4 * scale));
+  // Ruang tema cukup untuk 3 baris (4 tanpa pelayan firman); teks panjang memperkecil huruf.
   const themeSize = fitRows(f.theme, charWidth * 1.04, width, f.preacher ? 3 : 4, 8.6 * scale);
   return (
     <div className={animate ? "sermon reading--animate" : "sermon"}>
@@ -209,9 +210,7 @@ function SermonTitle({ text, charWidth, scale, animate }: TextProps) {
           <div className="sermon__theme-wrap">
             <span className="sermon__label">{t("Tema")}</span>
             <div className="sermon__theme" style={{ fontSize: `${themeSize.toFixed(2)}cqh` }}>
-              <span className="sermon__quote" aria-hidden="true">“</span>
               <RichText text={f.theme} />
-              <span className="sermon__quote" aria-hidden="true">”</span>
             </div>
           </div>
         )}

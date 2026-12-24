@@ -50,17 +50,27 @@ function contentLines(text: string): string[] {
 export function parseSermon(text: string): SermonFields {
   const out: SermonFields = { heading: "", reference: "", theme: "", preacher: "" };
   const loose: string[] = [];
+  // Tema panjang yang ditulis lebih dari satu baris: baris tanpa label sesudah "Tema:" menyambung tema.
+  let inTheme = false;
   for (const line of contentLines(text)) {
     if (line.startsWith("# ")) {
+      inTheme = false;
       if (!out.heading) out.heading = line.slice(2).trim();
       else loose.push(line.slice(2).trim());
       continue;
     }
     let m: RegExpExecArray | null;
+    const wasTheme = inTheme;
+    inTheme = false;
     if ((m = REF_LABEL.exec(line))) out.reference = line.slice(m[0].length).trim();
-    else if ((m = THEME_LABEL.exec(line))) out.theme = line.slice(m[0].length).trim();
-    else if ((m = PREACHER_LABEL.exec(line))) out.preacher = line.slice(m[0].length).trim();
-    else loose.push(line);
+    else if ((m = THEME_LABEL.exec(line))) {
+      out.theme = line.slice(m[0].length).trim();
+      inTheme = true;
+    } else if ((m = PREACHER_LABEL.exec(line))) out.preacher = line.slice(m[0].length).trim();
+    else if (wasTheme) {
+      out.theme = [out.theme, line].filter(Boolean).join(" ");
+      inTheme = true;
+    } else loose.push(line);
   }
   // Baris tanpa label: referensi ayat, lalu tema, lalu pelayan firman.
   for (const line of loose) {
