@@ -53,6 +53,7 @@ function Body({ page }: { page: WartaPage }) {
         <div className="warta__service-body">
           {page.date && <div className="warta__date">{page.date}</div>}
           {page.time && <div className="warta__time">{page.time}</div>}
+          {page.note && <div className="warta__note">{page.note}</div>}
           {page.lines.length > 0 && (
             <div className="warta__places">
               {page.lines.map((l, i) => (
@@ -63,7 +64,6 @@ function Body({ page }: { page: WartaPage }) {
               ))}
             </div>
           )}
-          {page.note && <div className="warta__note">{page.note}</div>}
         </div>
       </div>
     );

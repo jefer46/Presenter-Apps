@@ -328,6 +328,8 @@ function ServiceCard({
               {t("tulis")} "({spokenTime(s.time) ?? t("2 Siang")})"
             </label>
           </div>
+          <span>{t("Keterangan")}</span>
+          <input value={s.note} onChange={(e) => set("note", e.target.value)} placeholder={t("opsional, mis. Selesai ibadah di gereja")} />
           <span>{t("Tempat")}</span>
           <div className="warta-seg">
             <button type="button" className={s.placeMode === "single" ? "is-on" : ""} onClick={() => set("placeMode", "single")}>
@@ -374,8 +376,6 @@ function ServiceCard({
               </button>
             </div>
           )}
-          <span>{t("Keterangan")}</span>
-          <input value={s.note} onChange={(e) => set("note", e.target.value)} placeholder={t("opsional, mis. Selesai ibadah di gereja")} />
         </div>
       )}
     </div>
