@@ -7,6 +7,8 @@ import { defaultSlideFont, fontByName, slideWidth, textOutlineCss } from "../lib
 import { parseCoverText, textWidthFactor, themeById } from "../lib/themes";
 import { customLook } from "../lib/customThemes";
 import { contentHeight, contentMaxSize, fitSize, parseLine, songTitleExtra, songTitleLayout, type SongTitleLayout } from "../lib/fit";
+import { parsePraise, parseSermon } from "../lib/sermon";
+import { t } from "../lib/i18n";
 
 interface Props {
   text?: string;
@@ -145,6 +147,116 @@ function ReadingTitle({ text, version, charWidth, scale, animate }: TextProps & 
   );
 }
 
+/** Ukuran huruf (cqh) terbesar agar teks muat dalam `rows` baris selebar `width` cqh. */
+function fitRows(text: string, charWidth: number, width: number, rows: number, max: number): number {
+  const len = Math.max(stripInline(text).length, 1);
+  for (let size = max; size > 2; size -= 0.25) {
+    const perRow = width / (charWidth * size);
+    if (Math.ceil(len / perRow) <= rows) return size;
+  }
+  return 2;
+}
+
+function MicIcon({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="17" y="4" width="14" height="24" fill="none" stroke="currentColor" strokeWidth="3" />
+      <path d="M11 22v3a13 13 0 0 0 26 0v-3M24 38v6M16 44h16" fill="none" stroke="currentColor" strokeWidth="3" />
+      <path d="M17 12h5M17 18h5" stroke="currentColor" strokeWidth="2.4" />
+    </svg>
+  );
+}
+
+function NotesIcon({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M24 46V12l30-6v34" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="miter" />
+      <path d="M24 20l30-6" stroke="currentColor" strokeWidth="4" />
+      <rect x="10" y="40" width="14" height="11" fill="currentColor" />
+      <rect x="40" y="34" width="14" height="11" fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * Slide khotbah: "KHOTBAH" di paling atas, lalu referensi ayat, tema (besar,
+ * bertanda kutip), dan nama pelayan firman. Semua warna dari tema.
+ */
+function SermonTitle({ text, charWidth, scale, animate }: TextProps) {
+  const f = parseSermon(text);
+  const width = 0.8 * slideWidth();
+  const refSize = Math.min(5.4 * scale, fitRows(f.reference, charWidth, width * 0.8, 1, 5.4 * scale));
+  const themeSize = fitRows(f.theme, charWidth * 1.04, width, f.preacher ? 3 : 4, 8.6 * scale);
+  return (
+    <div className={animate ? "sermon reading--animate" : "sermon"}>
+      <div className="sermon__top">
+        <span className="sermon__rule" />
+        <MicIcon className="sermon__icon" />
+        <span className="sermon__heading">
+          <RichText text={f.heading} />
+        </span>
+        <span className="sermon__rule" />
+      </div>
+      <div className="sermon__body">
+        {f.reference && (
+          <div className="sermon__ref" style={{ fontSize: `${refSize.toFixed(2)}cqh` }}>
+            <BookIcon className="sermon__ref-icon" />
+            <RichText text={f.reference} />
+          </div>
+        )}
+        {f.theme && (
+          <div className="sermon__theme-wrap">
+            <span className="sermon__label">{t("Tema")}</span>
+            <div className="sermon__theme" style={{ fontSize: `${themeSize.toFixed(2)}cqh` }}>
+              <span className="sermon__quote" aria-hidden="true">“</span>
+              <RichText text={f.theme} />
+              <span className="sermon__quote" aria-hidden="true">”</span>
+            </div>
+          </div>
+        )}
+      </div>
+      {f.preacher && (
+        <div className="sermon__preacher">
+          <span className="sermon__label">{t("Pelayan Firman")}</span>
+          <span className="sermon__name">
+            <RichText text={f.preacher} />
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const EQ_BARS = [40, 72, 55, 92, 64, 100, 58, 80, 44];
+
+/** Slide puji-pujian: ikon not balok, judul besar, bar ekualiser, keterangan (mis. Sebelum Khotbah). */
+function PraiseTitle({ text, charWidth, scale, animate }: TextProps) {
+  const f = parsePraise(text);
+  const width = 0.86 * slideWidth();
+  const headingSize = fitRows(f.heading, charWidth * 1.12, width, 1, 15 * scale);
+  const subSize = fitRows(f.subtitle.toUpperCase(), charWidth * 1.35, width * 0.8, 1, 5 * scale);
+  return (
+    <div className={animate ? "praise praise--live reading--animate" : "praise"}>
+      <div className="praise__badge">
+        <NotesIcon className="praise__icon" />
+      </div>
+      <div className="praise__heading" style={{ fontSize: `${headingSize.toFixed(2)}cqh` }}>
+        <RichText text={f.heading} />
+      </div>
+      <div className="praise__eq" aria-hidden="true">
+        {EQ_BARS.map((h, i) => (
+          <i key={i} style={{ "--i": i, "--h": `${h}%` } as CSSProperties} />
+        ))}
+      </div>
+      {f.subtitle && (
+        <div className="praise__sub" style={{ fontSize: `${subSize.toFixed(2)}cqh` }}>
+          <RichText text={f.subtitle} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CoverText({ text, charWidth, width, scale, animate }: TextProps & { width: number }) {
   const { kicker, title, subtitle } = parseCoverText(text);
   const size = fitTitle(stripInline(title), charWidth, (width / 100) * slideWidth(), kicker.length + subtitle.length, 15 * scale);
@@ -233,8 +345,8 @@ export function SlideRenderer({
   }
   const outline = textOutlineCss(textStyle);
   if (outline) vars["--slide-outline"] = outline;
-  // Slide judul pembacaan memakai latar dan hiasan tata letak isi.
-  const reading = layout === "reading";
+  // Slide judul pembacaan, khotbah, dan puji-pujian memakai latar dan hiasan tata letak isi.
+  const reading = layout === "reading" || layout === "sermon" || layout === "praise";
   const kind: SlideLayout = reading ? "content" : layout ?? "content";
   const visible = mode !== "black";
   // Mode logo dan hitung mundur juga menampilkan teks (nama gereja, sisa waktu).
@@ -297,11 +409,14 @@ export function SlideRenderer({
         )
       )}
       {showText &&
-        (reading ? (
+        (layout === "sermon" ? (
+          <SermonTitle key={key} text={text} charWidth={font ? font.charWidth * 1.1 : t.titleCharWidth} scale={scale * sizeFactor} animate={animate} />
+        ) : layout === "praise" ? (
+          <PraiseTitle key={key} text={text} charWidth={font ? font.charWidth * 1.1 : t.titleCharWidth} scale={scale * sizeFactor} animate={animate} />
+        ) : reading ? (
           <ReadingTitle
             key={key}
             text={text}
-            version={caption}
             charWidth={font ? font.charWidth * 1.1 : t.titleCharWidth}
             scale={scale * sizeFactor}
             animate={animate}
@@ -340,7 +455,6 @@ export function SlideRenderer({
         <div className="slide__verse" key={animate ? `verse:${caption}` : undefined}>
           <BookIcon className="slide__verse-icon" />
           <span className="slide__verse-ref">{verse.reference}</span>
-          {verse.version && <span className="slide__verse-version">{verse.version}</span>}
         </div>
       )}
       {textMode && themeText && caption && !reading && !verse && <div className="slide__caption">{caption}</div>}

@@ -206,7 +206,9 @@ export interface MonitorInfo {
 
 /** Bagian template: sampul, isi, atau penutup. */
 /** "reading" = slide judul pembacaan Alkitab (judul besar + referensi). */
-export type SlideLayout = "cover" | "content" | "closing" | "reading";
+export type SlideLayout = "cover" | "content" | "closing" | "reading" | "sermon" | "praise";
+/** Tata letak yang dipakai template tema (sampul, isi, penutup). */
+export type TemplateLayout = Exclude<SlideLayout, "reading" | "sermon" | "praise">;
 
 export interface BibleInfo {
   id: number;

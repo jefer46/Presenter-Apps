@@ -5955,3 +5955,307 @@ div.free-el__input {
 :root[data-ui="light"] .item-row.is-live .item-row__title {
   color: color-mix(in srgb, var(--ok) 80%, #000);
 }
+
+/* =====================================================================
+   Slide khusus: KHOTBAH dan PUJI-PUJIAN (warna dari tema, gaya kotak)
+   ===================================================================== */
+.sermon,
+.praise {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 88%;
+  text-align: center;
+  line-height: 1.12;
+  text-shadow: var(--slide-shadow);
+}
+.sermon {
+  height: 88%;
+  justify-content: space-between;
+}
+.sermon__top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2cqh;
+  width: 100%;
+}
+.sermon__rule {
+  flex: 1;
+  max-width: 34cqh;
+  height: 0.45cqh;
+  background: linear-gradient(90deg, transparent, var(--slide-accent, var(--slide-heading)));
+  box-shadow: 0 0 1.4cqh color-mix(in srgb, var(--slide-accent, #fff) 50%, transparent);
+}
+.sermon__rule:last-child {
+  background: linear-gradient(270deg, transparent, var(--slide-accent, var(--slide-heading)));
+}
+.sermon__icon {
+  width: 6.4cqh;
+  height: auto;
+  color: var(--slide-accent, var(--slide-heading));
+  filter: drop-shadow(0 0 1.4cqh color-mix(in srgb, var(--slide-accent, #fff) 55%, transparent));
+}
+.sermon__heading {
+  font-family: var(--slide-title-font);
+  font-size: 8.4cqh;
+  font-weight: 900;
+  letter-spacing: 0.32em;
+  margin-right: -0.32em;
+  text-transform: uppercase;
+  color: var(--slide-heading);
+  -webkit-text-stroke: var(--slide-outline, 0);
+  text-shadow:
+    var(--slide-shadow),
+    0 0 3.2cqh color-mix(in srgb, var(--slide-heading) 40%, transparent);
+}
+.sermon__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4.2cqh;
+  width: 100%;
+  min-height: 0;
+}
+.sermon__ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.45em 1.1em;
+  font-family: var(--slide-title-font);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--slide-text);
+  border: 0.35cqh solid color-mix(in srgb, var(--slide-accent, var(--slide-text)) 80%, transparent);
+  border-left-width: 1.2cqh;
+  background: color-mix(in srgb, #000 30%, transparent);
+  box-shadow: 0 0 3cqh color-mix(in srgb, var(--slide-accent, #fff) 18%, transparent);
+  -webkit-text-stroke: var(--slide-outline, 0);
+}
+.sermon__ref-icon {
+  width: 1.35em;
+  height: auto;
+  color: var(--slide-accent, var(--slide-heading));
+}
+.sermon__theme-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6cqh;
+  width: 100%;
+}
+.sermon__label {
+  padding: 0.5cqh 1.8cqh;
+  font-family: var(--slide-font);
+  font-size: 2.7cqh;
+  font-weight: 800;
+  letter-spacing: 0.34em;
+  margin-right: -0.34em;
+  text-transform: uppercase;
+  color: var(--slide-caption, var(--slide-text));
+  border-top: 0.3cqh solid color-mix(in srgb, var(--slide-accent, var(--slide-text)) 70%, transparent);
+  border-bottom: 0.3cqh solid color-mix(in srgb, var(--slide-accent, var(--slide-text)) 70%, transparent);
+  text-shadow: none;
+}
+.sermon__theme {
+  max-width: 100%;
+  font-family: var(--slide-title-font);
+  font-weight: var(--slide-title-weight, 800);
+  color: var(--slide-title-color, var(--slide-heading));
+  overflow-wrap: anywhere;
+  -webkit-text-stroke: var(--slide-outline, 0);
+}
+.sermon__quote {
+  display: inline-block;
+  margin: 0 0.12em;
+  font-size: 1.25em;
+  line-height: 0;
+  vertical-align: -0.12em;
+  color: var(--slide-accent, var(--slide-heading));
+}
+.sermon__preacher {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1cqh;
+  min-width: 46%;
+  padding: 1.6cqh 4cqh;
+  border-top: 0.35cqh solid color-mix(in srgb, var(--slide-accent, var(--slide-text)) 75%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, #000 28%, transparent), transparent);
+}
+.sermon__preacher .sermon__label {
+  border: 0;
+  padding: 0;
+  font-size: 2.4cqh;
+}
+.sermon__name {
+  font-family: var(--slide-title-font);
+  font-size: 5cqh;
+  font-weight: 800;
+  color: var(--slide-text);
+  -webkit-text-stroke: var(--slide-outline, 0);
+}
+.slide[data-tone="light"] .sermon__ref {
+  background: color-mix(in srgb, #fff 50%, transparent);
+}
+.slide[data-tone="light"] .sermon__preacher {
+  background: linear-gradient(180deg, color-mix(in srgb, #fff 45%, transparent), transparent);
+}
+
+/* Puji-pujian */
+.praise {
+  justify-content: center;
+  gap: 2.4cqh;
+}
+.praise__badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 17cqh;
+  height: 17cqh;
+  margin-bottom: 1cqh;
+  border: 0.5cqh solid var(--slide-accent, var(--slide-heading));
+  transform: rotate(45deg);
+  background: color-mix(in srgb, #000 26%, transparent);
+  box-shadow:
+    0 0 0 1.6cqh color-mix(in srgb, var(--slide-accent, #fff) 14%, transparent),
+    0 0 5cqh color-mix(in srgb, var(--slide-accent, #fff) 40%, transparent);
+}
+.praise__icon {
+  width: 9cqh;
+  height: auto;
+  transform: rotate(-45deg);
+  color: var(--slide-accent, var(--slide-heading));
+  filter: drop-shadow(0 0 1.4cqh color-mix(in srgb, var(--slide-accent, #fff) 60%, transparent));
+}
+.praise__heading {
+  font-family: var(--slide-title-font);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  margin-right: -0.08em;
+  text-transform: uppercase;
+  color: var(--slide-heading);
+  -webkit-text-stroke: var(--slide-outline, 0);
+  text-shadow:
+    var(--slide-shadow),
+    0 0 4cqh color-mix(in srgb, var(--slide-heading) 45%, transparent);
+}
+.praise__eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 1cqh;
+  height: 6cqh;
+}
+.praise__eq i {
+  width: 1.5cqh;
+  height: var(--h);
+  background: linear-gradient(0deg, var(--slide-accent, var(--slide-heading)), color-mix(in srgb, var(--slide-accent, #fff) 40%, transparent));
+  box-shadow: 0 0 1.2cqh color-mix(in srgb, var(--slide-accent, #fff) 45%, transparent);
+}
+.praise--live .praise__eq i {
+  animation: praise-eq 1.1s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.17s);
+}
+@keyframes praise-eq {
+  0% {
+    height: 22%;
+  }
+  50% {
+    height: 100%;
+  }
+  100% {
+    height: 45%;
+  }
+}
+.praise__sub {
+  padding: 0.55em 1.5em;
+  font-family: var(--slide-font);
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  margin-right: -0.3em;
+  text-transform: uppercase;
+  color: var(--slide-caption, var(--slide-text));
+  border: 0.35cqh solid color-mix(in srgb, var(--slide-accent, var(--slide-text)) 80%, transparent);
+  background: color-mix(in srgb, #000 30%, transparent);
+  text-shadow: none;
+}
+.slide[data-tone="light"] .praise__badge,
+.slide[data-tone="light"] .praise__sub {
+  background: color-mix(in srgb, #fff 50%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .praise--live .praise__eq i {
+    animation: none;
+  }
+}
+.add-here__sep {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--border);
+}
+.add-here__menu--up {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+/* Panel live lebih lebar: pratinjau live dan berikutnya lebih besar. */
+.workspace {
+  grid-template-columns: 300px minmax(0, 1fr) 470px;
+}
+@media (max-width: 1280px) {
+  .workspace {
+    grid-template-columns: 272px minmax(0, 1fr) 390px;
+  }
+}
+@media (max-width: 1024px) {
+  .workspace {
+    grid-template-columns: 220px minmax(0, 1fr) 320px;
+  }
+}
+
+/* Kontrol layar di bawah slide live: satu baris ikon. */
+.live-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0 12px;
+}
+.live-bar button {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 34px;
+  padding: 0;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+}
+.live-bar button:hover:not(:disabled) {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+}
+.live-bar button[aria-pressed="true"],
+.live-bar button.is-active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel-2));
+}
+.live-bar__sep {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--border);
+}
+.live-bar .live-bar__all {
+  margin-left: auto;
+  color: var(--live);
+  border-color: color-mix(in srgb, var(--live) 55%, transparent);
+}
+.live-bar .live-bar__all:hover {
+  color: #fff;
+  background: color-mix(in srgb, var(--live) 70%, transparent);
+}

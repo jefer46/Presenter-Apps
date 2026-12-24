@@ -14,7 +14,8 @@ import { t } from "../lib/i18n";
 
 interface Props {
   /** Butir yang diubah, atau jenis butir baru. */
-  item: ServiceItem | { kind: ServiceItemKind };
+  /** Butir yang ada, atau butir baru (boleh dengan isian awal dari template). */
+  item: ServiceItem | NewItemTemplate;
   media: Media[];
   onSave: (input: ServiceItemInput) => void;
   onClose: () => void;
@@ -24,16 +25,24 @@ interface Props {
   onImportBible?: () => void;
 }
 
+export interface NewItemTemplate {
+  kind: ServiceItemKind;
+  title?: string;
+  subtitle?: string;
+  body?: string;
+}
+
 const TITLES: Record<ServiceItemKind, string> = { text: "Teks liturgi", song: "Lagu", bible: "Bacaan Alkitab" };
 
 export function ServiceItemEditor({ item, media, onSave, onClose, preview, onImportBible }: Props) {
   const existing = "id" in item ? item : null;
+  const template = "id" in item ? null : item;
   const [form, setForm] = useState<ServiceItemInput>({
     id: existing?.id ?? null,
     kind: item.kind,
-    title: existing?.title ?? "",
-    subtitle: existing?.subtitle ?? "",
-    body: existing?.body ?? (item.kind === "text" ? "# JUDUL BAGIAN\n\nP: \nJ: " : ""),
+    title: existing?.title ?? template?.title ?? "",
+    subtitle: existing?.subtitle ?? template?.subtitle ?? "",
+    body: existing?.body ?? template?.body ?? (item.kind === "text" ? "# JUDUL BAGIAN\n\nP: \nJ: " : ""),
     songId: existing?.songId ?? null,
     sequence: existing?.sequence ?? "",
     backgroundId: existing?.backgroundId ?? null,

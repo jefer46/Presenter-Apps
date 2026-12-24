@@ -14,6 +14,8 @@
 
 import { resolveBookExact, bookDisplayName } from "./bibleBooks";
 import { splitLongText } from "./text";
+import { splitRole } from "./roles";
+import { PREACHER_LABEL, praiseBody, praiseMoment, sermonBody } from "./sermon";
 
 export interface DocParagraph {
   text: string;
@@ -486,5 +488,78 @@ export function parseLiturgy(paragraphs: DocParagraph[]): ServiceDraft {
   }
   flush();
 
-  return { title, date, items };
+  return { title, date, items: withSpecialSlides(items, paragraphs) };
+}
+
+const SERMON_TITLE = /^(khotbah|kotbah|khotbah\s*\/\s*renungan|renungan|pemberitaan\s+firman(\s+tuhan)?)$/i;
+const PRAISE_TITLE = /^(puji-?pujian|pujian|nyanyian\s+jemaat|nyanyian|paduan\s+suara|vokal\s+grup|vocal\s+group|kidung\s+pujian)\b/i;
+
+/** Hanya judul bagian (dan keterangannya), tanpa isi lain. */
+function headingOnly(body: string): boolean {
+  const parts = body.split(/\n\s*\n/).filter((p) => p.trim());
+  return parts.length === 1 && parts[0].trim().startsWith("# ") && parts[0].split("\n").length <= 2;
+}
+
+/**
+ * Bagian KHOTBAH menjadi slide khotbah (judul, ayat dari bacaan sebelumnya,
+ * tema, pelayan firman); judul pujian tanpa isi, mis. "Nyanyian Jemaat
+ * (sebelum khotbah)", menjadi slide puji-pujian.
+ */
+function withSpecialSlides(items: ServiceItemDraft[], paragraphs: DocParagraph[]): ServiceItemDraft[] {
+  let preacher = "";
+  for (const p of paragraphs) {
+    const text = clean(p.text);
+    const line = speakerOf(p.text)?.[2] ?? text;
+    const m = PREACHER_LABEL.exec(clean(line));
+    if (m && clean(line).slice(m[0].length).trim()) {
+      preacher = clean(line).slice(m[0].length).trim();
+      break;
+    }
+  }
+  const out: ServiceItemDraft[] = [];
+  items.forEach((item, index) => {
+    if (item.kind !== "text") {
+      out.push(item);
+      return;
+    }
+    const baseTitle = item.title.replace(/\s*\(lanjutan\)$/i, "").trim();
+    if (SERMON_TITLE.test(baseTitle)) {
+      const lines = item.body.split("\n");
+      let theme = "";
+      let ownPreacher = "";
+      const rest: string[] = [];
+      for (const raw of lines) {
+        const line = (splitRole(raw)?.text ?? raw).trim();
+        const themeMatch = /^tema(?:\s+khotbah)?\s*[:：]\s*(.+)$/i.exec(line);
+        const preacherMatch = PREACHER_LABEL.exec(line);
+        if (themeMatch && !theme) theme = themeMatch[1].trim();
+        else if (preacherMatch && line.slice(preacherMatch[0].length).trim()) ownPreacher = line.slice(preacherMatch[0].length).trim();
+        else if (!raw.startsWith("# ")) rest.push(raw);
+      }
+      const reading = [...items.slice(0, index)].reverse().find((i) => i.kind === "bible");
+      out.push({
+        ...item,
+        title: titleCase(baseTitle),
+        body: sermonBody({ reference: reading?.title ?? "", theme, preacher: ownPreacher || preacher }),
+      });
+      // Isi lain di bagian khotbah tetap ada sebagai slide biasa sesudahnya.
+      const leftover = rest.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+      if (leftover) out.push({ kind: "text", title: `${titleCase(baseTitle)} (lanjutan)`, subtitle: null, body: leftover, sequence: null });
+      return;
+    }
+    const label = [baseTitle, item.subtitle].filter(Boolean).join(" ");
+    if (PRAISE_TITLE.test(baseTitle) && headingOnly(item.body)) {
+      const moment = praiseMoment(label);
+      const rest = baseTitle.replace(PRAISE_TITLE, "").trim();
+      const subtitle = moment ?? (rest ? titleCase(rest) : item.subtitle ? titleCase(item.subtitle) : "");
+      out.push({
+        ...item,
+        ...(moment ? { title: "Puji-pujian", subtitle: moment } : {}),
+        body: praiseBody(subtitle),
+      });
+      return;
+    }
+    out.push(item);
+  });
+  return out;
 }

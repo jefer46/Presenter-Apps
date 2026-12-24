@@ -3,7 +3,7 @@ import { api } from "../lib/api";
 import { PREVIEW_THEME_ID, setPreviewTheme } from "../lib/customThemes";
 import { SLIDE_FONTS } from "../lib/display";
 import { pickAndImportMedia } from "../lib/mediaImport";
-import type { CustomTheme, CustomThemeConfig, Media, SlideLayout } from "../lib/types";
+import type { CustomTheme, CustomThemeConfig, Media, TemplateLayout } from "../lib/types";
 import { BackgroundPicker } from "./BackgroundPicker";
 import { ColorField } from "./FreeSlideEditor";
 import { Modal } from "./Modal";
@@ -14,14 +14,14 @@ interface Props {
   /** null = tema baru. */
   theme: CustomTheme | null;
   media: Media[];
-  samples: Record<Exclude<SlideLayout, "reading">, { text: string; caption?: string }>;
+  samples: Record<TemplateLayout, { text: string; caption?: string }>;
   onMediaAdded: (media: Media) => void;
   onError: (message: string) => void;
   onSaved: (theme: CustomTheme) => void;
   onClose: () => void;
 }
 
-const LAYOUTS: [Exclude<SlideLayout, "reading">, string][] = [
+const LAYOUTS: [TemplateLayout, string][] = [
   ["cover", "Sampul"],
   ["content", "Isi"],
   ["closing", "Penutup"],

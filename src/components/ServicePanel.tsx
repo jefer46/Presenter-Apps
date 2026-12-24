@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { beginDrag, isOver, registerDropTarget, useDragState, type DragPayload } from "../lib/pointerDrag";
-import { CLOSING_KEY, COVER_KEY, closingText, coverText, formatDate, itemKey, nextSunday } from "../lib/service";
+import { CLOSING_KEY, COVER_KEY, closingText, coverText, formatDate, itemKey, nextSunday, shownSubtitle } from "../lib/service";
 import type { Service, ServiceItem, ServiceSummary } from "../lib/types";
 import { locale, t } from "../lib/i18n";
 import { Icon } from "./Icon";
@@ -42,6 +42,8 @@ interface Props {
   onDuplicateSpecial: (key: string) => void;
   /** Tambah teks liturgi; `at` = posisi sisip (tombol + di butir), tanpa nilai = di bawah butir terakhir. */
   onAddText: (at?: number) => void;
+  /** Slide khusus khotbah / puji-pujian tepat di posisi `at`. */
+  onAddTemplate: (at: number, template: "sermon" | "praise") => void;
   /** Membuka dialog tambah lagu (database atau internet); `at` seperti onAddText. */
   onAddSong: (at?: number) => void;
   /** Menyimpan ibadah ke file .rwp. */
@@ -213,6 +215,7 @@ export function ServicePanel(props: Props) {
               onDuplicate={props.onDuplicateSpecial}
               onAddSong={() => props.onAddSong(0)}
               onAddText={() => props.onAddText(0)}
+              onAddTemplate={(kind) => props.onAddTemplate(0, kind)}
             />
             {service.items.map((item, index) => {
               const key = itemKey(item);
@@ -240,9 +243,9 @@ export function ServicePanel(props: Props) {
                     <span className={`badge badge--${item.kind}`}>{t(KIND_LABEL[item.kind])}</span>
                     <span className="item-row__text">
                       <span className="item-row__title">{item.title || t("(tanpa judul)")}</span>
-                      {(item.subtitle || empty) && (
+                      {(shownSubtitle(item) || empty) && (
                         <span className={empty ? "item-row__sub warn" : "item-row__sub"}>
-                          {[item.subtitle, empty && (item.kind === "bible" ? t("ayat belum tersedia") : t("kosong"))]
+                          {[shownSubtitle(item), empty && (item.kind === "bible" ? t("ayat belum tersedia") : t("kosong"))]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>
@@ -250,7 +253,11 @@ export function ServicePanel(props: Props) {
                     </span>
                   </button>
                   <span className="item-row__actions">
-                    <AddHereMenu onSong={() => props.onAddSong(index + 1)} onText={() => props.onAddText(index + 1)} />
+                    <AddHereMenu
+                      onSong={() => props.onAddSong(index + 1)}
+                      onText={() => props.onAddText(index + 1)}
+                      onTemplate={(kind) => props.onAddTemplate(index + 1, kind)}
+                    />
                     <button type="button" onClick={() => props.onMoveItem(index, -1)} disabled={index === 0} title={t("Naik")}>
                       <Icon name="up" size={13} />
                     </button>
@@ -347,6 +354,7 @@ function SpecialRow(props: {
   /** Tombol + (hanya sampul): tambah butir tepat di bawahnya. */
   onAddSong?: () => void;
   onAddText?: () => void;
+  onAddTemplate?: (kind: "sermon" | "praise") => void;
 }) {
   const classes = [
     "item-row item-row--special",
@@ -366,7 +374,9 @@ function SpecialRow(props: {
         </span>
       </button>
       <span className="item-row__actions">
-        {props.onAddSong && props.onAddText && <AddHereMenu onSong={props.onAddSong} onText={props.onAddText} />}
+        {props.onAddSong && props.onAddText && props.onAddTemplate && (
+          <AddHereMenu onSong={props.onAddSong} onText={props.onAddText} onTemplate={props.onAddTemplate} />
+        )}
         <button type="button" onClick={() => props.onEdit(props.rowKey)} title={t("Ubah")}>
           <Icon name="edit" size={13} />
         </button>
@@ -379,9 +389,31 @@ function SpecialRow(props: {
 }
 
 /** Tombol + di butir: pilih tambah lagu atau teks liturgi, yang masuk tepat di bawah butir ini. */
-function AddHereMenu({ onSong, onText }: { onSong: () => void; onText: () => void }) {
+function AddHereMenu({
+  onSong,
+  onText,
+  onTemplate,
+}: {
+  onSong: () => void;
+  onText: () => void;
+  onTemplate: (kind: "sermon" | "praise") => void;
+}) {
   const [open, setOpen] = useState(false);
+  const [up, setUp] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
+  const menuRef = useRef<HTMLSpanElement>(null);
+  // Terbuka ke atas bila ruang di bawah (sampai tepi daftar yang bergulir) tidak cukup.
+  useLayoutEffect(() => {
+    if (!open) {
+      setUp(false);
+      return;
+    }
+    const menu = menuRef.current;
+    const box = ref.current?.closest(".sidebar__body") ?? document.documentElement;
+    if (!menu) return;
+    const limit = Math.min(box.getBoundingClientRect().bottom, window.innerHeight);
+    if (menu.getBoundingClientRect().bottom > limit - 4) setUp(true);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const close = (e: PointerEvent) => {
@@ -412,13 +444,20 @@ function AddHereMenu({ onSong, onText }: { onSong: () => void; onText: () => voi
         <Icon name="plus" size={13} />
       </button>
       {open && (
-        <span className="add-here__menu" role="menu">
+        <span className={up ? "add-here__menu add-here__menu--up" : "add-here__menu"} role="menu" ref={menuRef}>
           <span className="add-here__label">{t("Tambah di bawah butir ini")}</span>
           <button type="button" role="menuitem" onClick={pick(onSong)}>
             <Icon name="music" size={14} /> {t("Lagu")}
           </button>
           <button type="button" role="menuitem" onClick={pick(onText)}>
             <Icon name="text" size={14} /> {t("Teks liturgi")}
+          </button>
+          <span className="add-here__sep" />
+          <button type="button" role="menuitem" onClick={pick(() => onTemplate("sermon"))}>
+            <Icon name="book" size={14} /> {t("Slide Khotbah")}
+          </button>
+          <button type="button" role="menuitem" onClick={pick(() => onTemplate("praise"))}>
+            <Icon name="music" size={14} /> {t("Slide Puji-pujian")}
           </button>
         </span>
       )}

@@ -1110,4 +1110,11 @@ export const EN: Record<string, string> = {
   "Tambah butir di bawah ini": "Add an item below this one",
   "Tambah di bawah butir ini": "Add below this item",
   "Butir {n}": "Item {n}",
+  "Tema": "Theme",
+  "Pelayan Firman": "Preacher",
+  "Khotbah": "Sermon",
+  "Puji-pujian": "Praise",
+  "Sebelum Khotbah": "Before the Sermon",
+  "Slide Khotbah": "Sermon slide",
+  "Slide Puji-pujian": "Praise slide",
 };

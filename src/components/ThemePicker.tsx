@@ -15,7 +15,7 @@ import {
   type Theme,
   type ThemeGroup,
 } from "../lib/themes";
-import type { CustomTheme, Media, Service, SlideLayout } from "../lib/types";
+import type { CustomTheme, Media, Service, TemplateLayout as TemplateLayoutBase } from "../lib/types";
 import { t } from "../lib/i18n";
 
 /** Contoh isi buatan sendiri bila ibadah belum punya slide liturgi. */
@@ -48,7 +48,7 @@ interface Props {
 }
 
 /** Tiga tata letak template tema (slide judul pembacaan memakai tata letak isi). */
-type TemplateLayout = Exclude<SlideLayout, "reading">;
+type TemplateLayout = TemplateLayoutBase;
 
 const LAYOUTS: [TemplateLayout, string][] = [
   ["cover", "Sampul"],

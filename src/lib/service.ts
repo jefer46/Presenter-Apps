@@ -5,6 +5,7 @@ import { api } from "./api";
 import { bookDisplayName, normalizeBookName } from "./bibleBooks";
 import { getLyricLines, bibleDeck, songCodeOf, songDisplayTitle, withReadingTitle, withSongTitle, type Deck } from "./deck";
 import { buildSlides } from "./lyrics";
+import { layoutOfSection } from "./sermon";
 import { parseReferenceInput } from "./reference";
 import { DEFAULT_CLOSING_TEXT, autoCoverText } from "./themes";
 import type { Service, ServiceInput, ServiceItem, ServiceItemInput } from "./types";
@@ -66,11 +67,17 @@ function songSource(item: ServiceItem): { lyrics: string; sequence: string | nul
   return { lyrics: item.song?.lyrics ?? "", sequence: item.sequence ?? item.song?.sequence ?? null };
 }
 
+/** Nama terjemahan Alkitab (mis. "TB") yang tersimpan di butir lama tidak ditampilkan. */
+export function shownSubtitle(item: { kind: string; subtitle: string | null }): string | null {
+  if (item.kind === "bible" && item.subtitle && /^[A-Z0-9-]{2,8}$/.test(item.subtitle.trim())) return null;
+  return item.subtitle;
+}
+
 export function serviceItemDeck(item: ServiceItem, bible?: Deck): Deck {
   const base = {
     key: itemKey(item),
     title: item.title || "(tanpa judul)",
-    subtitle: item.subtitle ?? undefined,
+    subtitle: shownSubtitle(item) ?? undefined,
     style: item.style ?? null,
   };
   if (item.kind === "bible") return { ...base, slides: bible?.slides ?? [] };
@@ -86,10 +93,14 @@ export function serviceItemDeck(item: ServiceItem, bible?: Deck): Deck {
   }
   return {
     ...base,
-    slides: slides.map((s, i) => ({
-      ...s,
-      label: s.sectionKey ? s.label : `${base.title}${slides.length > 1 ? ` (${i + 1}/${slides.length})` : ""}`,
-    })),
+    slides: slides.map((s, i) => {
+      const layout = layoutOfSection(s.sectionKey);
+      return {
+        ...s,
+        ...(layout ? { layout } : {}),
+        label: s.sectionKey ? s.label : `${base.title}${slides.length > 1 ? ` (${i + 1}/${slides.length})` : ""}`,
+      };
+    }),
   };
 }
 

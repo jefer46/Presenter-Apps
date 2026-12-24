@@ -70,6 +70,11 @@ const PATHS = {
   up: "M12 19V5M6 11l6-6 6 6",
   down: "M12 5v14M6 13l6 6 6-6",
   grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
+  clock: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2",
+  messageOff: "M4 5h16v11H8l-4 4zM3 3l18 18",
+  pause: "M7.5 5h3v14h-3zM13.5 5h3v14h-3z",
+  cornerLogo: "M3 4h18v16H3zM14 7h4v4h-4z",
+  clearAll: "M4 20h16M7 16 17 6l-3-3L4 13l3 3zM10 9l3 3M18 13l3 3M21 13l-3 3",
   zoom: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20M8 10.5h5",
 } as const;
 

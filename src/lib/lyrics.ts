@@ -11,6 +11,7 @@
 // menulis ulang liriknya. Tanpa urutan, bagian tampil sesuai urutan tulis.
 
 import type { SlideLayout } from "./types";
+import { layoutOfSection } from "./sermon";
 import { t } from "./i18n";
 
 export interface Section {
@@ -130,8 +131,10 @@ export function parseSections(lyrics: string, maxLines = 0): Section[] {
       buffer = [];
       return;
     }
+    // Slide khusus (khotbah, puji-pujian) tidak pernah dipecah per jumlah baris.
+    const limit = layoutOfSection(current.key) ? 0 : maxLines;
     // Dibagi merata: 5 baris dengan batas 4 menjadi 3 + 2, bukan 4 + 1.
-    const parts = maxLines > 0 ? Math.ceil(real.length / maxLines) : 1;
+    const parts = limit > 0 ? Math.ceil(real.length / limit) : 1;
     const base = Math.floor(real.length / parts);
     const extra = real.length % parts;
     let used = 0;

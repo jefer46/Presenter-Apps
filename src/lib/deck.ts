@@ -124,7 +124,8 @@ export function bibleDeck(
         sectionKey: `${v.chapter}:${v.verse}`,
         label: `${v.chapter}:${v.verse}${part}`,
         text,
-        caption: `${bookName} ${v.chapter}:${v.verse} (${bibleName})`,
+        // Nama terjemahan (mis. "TB") tidak ditampilkan di mana pun.
+        caption: `${bookName} ${v.chapter}:${v.verse}`,
       });
     });
   }
@@ -132,7 +133,6 @@ export function bibleDeck(
   return {
     key: `bible:${bibleName}:${title}`,
     title,
-    subtitle: bibleName,
     slides,
   };
 }

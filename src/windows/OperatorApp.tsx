@@ -42,7 +42,6 @@ import type {
   Service,
   ServiceItem,
   ServiceItemInput,
-  ServiceItemKind,
   ServiceInput,
   ServiceSummary,
   Song,
@@ -61,7 +60,8 @@ import { MediaPreview } from "../components/MediaPreview";
 import { MessageDialog } from "../components/MessageDialog";
 import { SettingsDialog, type SettingsSection } from "../components/SettingsDialog";
 import { TransitionDialog } from "../components/TransitionDialog";
-import { ServiceItemEditor } from "../components/ServiceItemEditor";
+import { ServiceItemEditor, type NewItemTemplate } from "../components/ServiceItemEditor";
+import { praiseBody, sermonBody } from "../lib/sermon";
 import { ServicePanel } from "../components/ServicePanel";
 import { SlideGrid } from "../components/SlideGrid";
 import { SlideRenderer } from "../components/SlideRenderer";
@@ -378,7 +378,7 @@ export function OperatorApp() {
   /** Butir terpilih: "item:12", atau kunci sampul/penutup. */
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const selectedItemId = itemIdOf(selectedKey);
-  const [editingItem, setEditingItem] = useState<ServiceItem | { kind: ServiceItemKind } | null>(null);
+  const [editingItem, setEditingItem] = useState<ServiceItem | NewItemTemplate | null>(null);
   /** Impor Word: true = dialog memilih file sendiri, string = file sudah dipilih. */
   const [importingWord, setImportingWord] = useState<string | boolean>(false);
   /** Impor buku lagu PDF: true = dialog memilih file, string = file sudah dipilih. */
@@ -1504,6 +1504,10 @@ export function OperatorApp() {
     }
   };
 
+  /** Referensi bacaan Alkitab terakhir sebelum posisi ini (untuk slide khotbah baru). */
+  const lastReadingBefore = (at: number): string =>
+    [...(service?.items ?? []).slice(0, at)].reverse().find((i) => i.kind === "bible")?.title ?? "";
+
   /** "+ Lagu": lagu masuk di bawah butir yang dipilih lewat tombol +, atau di bawah butir terakhir. */
   const addSongToService = async (song: Pick<SongSummary, "id" | "title" | "book" | "number">) => {
     if (!service) return;
@@ -1651,7 +1655,7 @@ export function OperatorApp() {
         songId: selected.id,
       });
     } else if (previewKind === "bible") {
-      void insertItem({ kind: "bible", title: preview.title, subtitle: preview.subtitle ?? null, body: preview.title });
+      void insertItem({ kind: "bible", title: preview.title, subtitle: null, body: preview.title });
     }
   };
 
@@ -2299,6 +2303,14 @@ export function OperatorApp() {
                 insertAtRef.current = at ?? null;
                 setEditingItem({ kind: "text" });
               }}
+              onAddTemplate={(at, template) => {
+                insertAtRef.current = at;
+                setEditingItem(
+                  template === "sermon"
+                    ? { kind: "text", title: t("Khotbah"), body: sermonBody({ reference: lastReadingBefore(at) }) }
+                    : { kind: "text", title: t("Puji-pujian"), subtitle: t("Sebelum Khotbah"), body: praiseBody(t("Sebelum Khotbah")) },
+                );
+              }}
               onAddSong={(at) => {
                 insertAtRef.current = at ?? null;
                 setAddingSong(true);
@@ -2482,89 +2494,101 @@ export function OperatorApp() {
           <p className="live__meta">
             {live.slide ? `${live.slide.title} — ${t(live.slide.label)}` : t("Belum ada slide")}
           </p>
-          <div className="layer-bar" role="group" aria-label={t("Lapisan layar")}>
-            <span className="layer-bar__label">{t("Lapisan")}</span>
+          {/* Kontrol layar ringkas: hanya ikon (keterangan di tooltip). */}
+          <div className="live-bar" role="toolbar" aria-label={t("Lapisan layar")}>
             <button
               type="button"
               aria-pressed={live.mode !== "clear"}
               onClick={() => toggleMode("clear")}
               title={t("Tampilkan/sembunyikan teks slide (C)")}
+              aria-label={t("Teks")}
             >
-              {t("Teks")}
+              <Icon name="text" size={18} />
             </button>
             <button
               type="button"
               aria-pressed={!live.hideBackground}
               onClick={() => void api.setLiveLayers({ hideBackground: !live.hideBackground }).catch(report)}
               title={t("Tampilkan/sembunyikan foto/video latar; teks tetap")}
+              aria-label={t("Latar")}
             >
-              {t("Latar")}
+              <Icon name="image" size={18} />
             </button>
             <button
               type="button"
               aria-pressed={!!live.props?.logo}
               onClick={() => void api.setLiveLayers({ logo: !live.props?.logo }).catch(report)}
               title={t("Logo kecil di pojok layar")}
+              aria-label={t("Logo pojok")}
             >
-              {t("Logo pojok")}
+              <Icon name="cornerLogo" size={18} />
             </button>
             <button
               type="button"
               aria-pressed={!!live.props?.clock}
               onClick={() => void api.setLiveLayers({ clock: !live.props?.clock }).catch(report)}
               title={t("Jam kecil di pojok layar")}
+              aria-label={t("Jam")}
             >
-              {t("Jam")}
+              <Icon name="clock" size={18} />
             </button>
-            <button
-              type="button"
-              aria-pressed={!!live.message}
-              disabled={!live.message}
-              onClick={() => void api.setLiveMessage(null).catch(report)}
-              title={t("Hapus pesan dari layar")}
-            >
-              {t("Pesan")}
-            </button>
-            <button
-              type="button"
-              className="layer-bar__all"
-              onClick={() => void api.clearAllLive().catch(report)}
-              title={t("Bersihkan teks, latar, props, dan pesan sekaligus")}
-            >
-              {t("Bersihkan semua")}
-            </button>
-          </div>
-          <div className="live-tools">
+            <span className="live-bar__sep" />
             <button
               type="button"
               className={live.mode === "countdown" ? "is-active" : ""}
               onClick={() => setCountdownOpen(true)}
               title={t("Hitung mundur (T)")}
+              aria-label={t("Hitung mundur")}
             >
-              <Icon name="timer" /> {t("Hitung mundur")} <kbd>T</kbd>
+              <Icon name="timer" size={18} />
             </button>
             <button
               type="button"
               className={live.message ? "is-active" : ""}
               onClick={() => setMessageOpen(true)}
               title={t("Pesan berjalan di layar (M)")}
+              aria-label={t("Pesan")}
             >
-              <Icon name="message" /> {t("Pesan")} <kbd>M</kbd>
+              <Icon name="message" size={18} />
             </button>
-
+            {live.message && (
+              <button
+                type="button"
+                onClick={() => void api.setLiveMessage(null).catch(report)}
+                title={t("Hapus pesan dari layar")}
+                aria-label={t("Hapus pesan dari layar")}
+              >
+                <Icon name="messageOff" size={18} />
+              </button>
+            )}
             {liveVideo && (
               <>
-                <button type="button" onClick={() => void api.mediaControl("play").catch(report)} title={t("Putar")}>
-                  ▶
+                <span className="live-bar__sep" />
+                <button type="button" onClick={() => void api.mediaControl("play").catch(report)} title={t("Putar")} aria-label={t("Putar")}>
+                  <Icon name="play" size={16} />
                 </button>
-                <button type="button" onClick={() => void api.mediaControl("pause").catch(report)} title={t("Jeda")}>
-                  ❚❚
+                <button type="button" onClick={() => void api.mediaControl("pause").catch(report)} title={t("Jeda")} aria-label={t("Jeda")}>
+                  <Icon name="pause" size={16} />
                 </button>
-                <button type="button" onClick={() => void api.mediaControl("restart").catch(report)} title={t("Dari awal")}>
-                  ⟲
+                <button
+                  type="button"
+                  onClick={() => void api.mediaControl("restart").catch(report)}
+                  title={t("Dari awal")}
+                  aria-label={t("Dari awal")}
+                >
+                  <Icon name="rotate" size={16} />
                 </button>
               </>
             )}
+            <button
+              type="button"
+              className="live-bar__all"
+              onClick={() => void api.clearAllLive().catch(report)}
+              title={t("Bersihkan teks, latar, props, dan pesan sekaligus")}
+              aria-label={t("Bersihkan semua")}
+            >
+              <Icon name="clearAll" size={18} />
+            </button>
           </div>
           <h3>{t("Berikutnya")}</h3>
           <SlideRenderer
