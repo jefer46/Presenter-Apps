@@ -63,6 +63,8 @@ import { MessageDialog } from "../components/MessageDialog";
 import { SettingsDialog, type SettingsSection } from "../components/SettingsDialog";
 import { TransitionDialog } from "../components/TransitionDialog";
 import { ServiceItemEditor, type NewItemTemplate } from "../components/ServiceItemEditor";
+import { WartaEditor } from "../components/WartaEditor";
+import { setWartaLogo } from "../lib/warta";
 import { praiseBody, sermonBody } from "../lib/sermon";
 import { ServicePanel } from "../components/ServicePanel";
 import { SlideGrid } from "../components/SlideGrid";
@@ -306,6 +308,8 @@ export function OperatorApp() {
   if (getLyricLines() !== settings.lyricLines) setLyricLines(settings.lyricLines);
   setSongTitles(settings.songTitle);
   setLanguage(settings.uiLanguage);
+  // Logo gereja di sampul dan slide ibadah Warta Jemaat.
+  setWartaLogo(logo?.path ?? null);
 
   // ---- Media
   const [media, setMedia] = useState<Media[]>([]);
@@ -638,6 +642,7 @@ export function OperatorApp() {
       settings.songTitle,
       settings.uiLanguage,
       settings.minFontSize,
+      logo?.path,
       settings.fontMode,
       settings.uniformFontSize,
       settings.aspectRatio,
@@ -1724,7 +1729,10 @@ export function OperatorApp() {
 
   /** Butir ibadah terpilih yang slidenya bisa dihapus/diubah satu per satu (teks dan lagu). */
   const slideEditableItem =
-    previewKind === "service" ? service?.items.find((i) => i.id === selectedItemId && i.kind !== "bible") ?? null : null;
+    previewKind === "service" ? service?.items.find((i) => i.id === selectedItemId && i.kind !== "bible" && i.kind !== "warta") ?? null : null;
+  /** Butir Warta Jemaat terpilih: slidenya diubah lewat editor warta. */
+  const selectedWartaItem =
+    previewKind === "service" ? service?.items.find((i) => i.id === selectedItemId && i.kind === "warta") ?? null : null;
   const selectedBibleItem =
     previewKind === "service" ? service?.items.find((i) => i.id === selectedItemId && i.kind === "bible") ?? null : null;
 
@@ -2322,7 +2330,9 @@ export function OperatorApp() {
               onAddTemplate={(at, template) => {
                 insertAtRef.current = at;
                 setEditingItem(
-                  template === "sermon"
+                  template === "warta"
+                    ? { kind: "warta", title: t("Warta Jemaat"), body: "" }
+                    : template === "sermon"
                     ? { kind: "text", title: t("Khotbah"), body: sermonBody({ reference: lastReadingBefore(at) }) }
                     : { kind: "text", title: t("Puji-pujian"), subtitle: t("Sebelum Khotbah"), body: praiseBody(t("Sebelum Khotbah")) },
                 );
@@ -2448,6 +2458,8 @@ export function OperatorApp() {
                 onEdit={
                   slideEditableItem
                     ? setEditingSlide
+                    : selectedWartaItem
+                      ? () => setEditingItem(selectedWartaItem)
                     : previewKind === "service" && (selectedKey === COVER_KEY || selectedKey === CLOSING_KEY)
                       ? () => setEditingCover(selectedKey === COVER_KEY ? "cover" : "closing")
                       : undefined
@@ -2669,7 +2681,19 @@ export function OperatorApp() {
           heading={newSongForService ? t("Lagu baru untuk {service}", { service: service?.title ?? "" }) : undefined}
         />
       )}
-      {editingItem && (
+      {editingItem?.kind === "warta" && (
+        <WartaEditor
+          item={editingItem}
+          churchName={settings.churchName}
+          serviceDate={service?.date ?? null}
+          onSave={saveItem}
+          onClose={() => {
+            setEditingItem(null);
+            insertAtRef.current = null;
+          }}
+        />
+      )}
+      {editingItem && editingItem.kind !== "warta" && (
         <ServiceItemEditor
           item={editingItem}
           media={media}

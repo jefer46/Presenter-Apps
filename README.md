@@ -133,7 +133,6 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 
 - Node.js 20+ dan Rust (stable) — https://v2.tauri.app/start/prerequisites/
 - **Windows**: WebView2 (sudah ada di Windows 10/11) dan Visual Studio C++ Build Tools
-- **Linux**: `libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev`
 - **macOS**: Xcode Command Line Tools
 
 ## Instal di Windows

@@ -12,35 +12,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: Tes (Linux)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-      - name: Pustaka sistem untuk Tauri
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: cargo test
-        working-directory: src-tauri
-
   windows:
     name: Installer Windows
     runs-on: windows-latest
     permissions:
       contents: write
     steps:
+      # Akhir baris tetap LF seperti di repo, supaya tes yang membaca file sumber sama hasilnya.
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -51,6 +30,12 @@ jobs:
         with:
           workspaces: src-tauri
       - run: npm ci
+      # Tes dijalankan di sini (aplikasi hanya dibuat untuk Windows dan Android).
+      - run: npm run typecheck
+      - run: npm test
+      - name: Tes Rust
+        run: cargo test --lib
+        working-directory: src-tauri
       # Setiap build menaikkan nomor versi: MAJOR.MINOR dari tauri.conf.json, angka
       # terakhir = nomor build CI. Tag v1.2.3 memakai versi tag itu. Installer baru
       # selalu lebih tinggi, jadi memasangnya meng-upgrade versi lama.

@@ -5,7 +5,7 @@ import type { Service, ServiceItem, ServiceSummary } from "../lib/types";
 import { locale, t } from "../lib/i18n";
 import { Icon } from "./Icon";
 
-const KIND_LABEL: Record<ServiceItem["kind"], string> = { song: "Lagu", text: "Liturgi", bible: "Alkitab" };
+const KIND_LABEL: Record<ServiceItem["kind"], string> = { song: "Lagu", text: "Liturgi", bible: "Alkitab", warta: "Warta" };
 
 interface Props {
   services: ServiceSummary[];
@@ -43,7 +43,7 @@ interface Props {
   /** Tambah teks liturgi; `at` = posisi sisip (tombol + di butir), tanpa nilai = di bawah butir terakhir. */
   onAddText: (at?: number) => void;
   /** Slide khusus khotbah / puji-pujian tepat di posisi `at`. */
-  onAddTemplate: (at: number, template: "sermon" | "praise") => void;
+  onAddTemplate: (at: number, template: "sermon" | "praise" | "warta") => void;
   /** Membuka dialog tambah lagu (database atau internet); `at` seperti onAddText. */
   onAddSong: (at?: number) => void;
   /** Menyimpan ibadah ke file .rwp. */
@@ -316,6 +316,9 @@ export function ServicePanel(props: Props) {
             <button type="button" onClick={() => props.onAddSong()} title={t("Tambah lagu dari database atau cari di internet")}>
               {t("+ Lagu")}
             </button>
+            <button type="button" onClick={() => props.onAddTemplate(service.items.length, "warta")} title={t("Warta jemaat: jadwal ibadah, tabel, persembahan, pengumuman")}>
+              {t("+ Warta")}
+            </button>
           </div>
           <div className="row danger-zone">
             {confirmDelete ? (
@@ -366,7 +369,7 @@ function SpecialRow(props: {
   /** Tombol + (hanya sampul): tambah butir tepat di bawahnya. */
   onAddSong?: () => void;
   onAddText?: () => void;
-  onAddTemplate?: (kind: "sermon" | "praise") => void;
+  onAddTemplate?: (kind: "sermon" | "praise" | "warta") => void;
 }) {
   const classes = [
     "item-row item-row--special",
@@ -408,7 +411,7 @@ function AddHereMenu({
 }: {
   onSong: () => void;
   onText: () => void;
-  onTemplate: (kind: "sermon" | "praise") => void;
+  onTemplate: (kind: "sermon" | "praise" | "warta") => void;
 }) {
   const [open, setOpen] = useState(false);
   const [up, setUp] = useState(false);
@@ -470,6 +473,9 @@ function AddHereMenu({
           </button>
           <button type="button" role="menuitem" onClick={pick(() => onTemplate("praise"))}>
             <Icon name="music" size={14} /> {t("Slide Puji-pujian")}
+          </button>
+          <button type="button" role="menuitem" onClick={pick(() => onTemplate("warta"))}>
+            <Icon name="list" size={14} /> {t("Warta Jemaat")}
           </button>
         </span>
       )}

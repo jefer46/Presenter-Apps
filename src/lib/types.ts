@@ -206,9 +206,10 @@ export interface MonitorInfo {
 
 /** Bagian template: sampul, isi, atau penutup. */
 /** "reading" = slide judul pembacaan Alkitab (judul besar + referensi). */
-export type SlideLayout = "cover" | "content" | "closing" | "reading" | "sermon" | "praise";
+/** "warta" = halaman Warta Jemaat (teks slide = halaman JSON, lihat warta.ts). */
+export type SlideLayout = "cover" | "content" | "closing" | "reading" | "sermon" | "praise" | "warta";
 /** Tata letak yang dipakai template tema (sampul, isi, penutup). */
-export type TemplateLayout = Exclude<SlideLayout, "reading" | "sermon" | "praise">;
+export type TemplateLayout = Exclude<SlideLayout, "reading" | "sermon" | "praise" | "warta">;
 
 export interface BibleInfo {
   id: number;
@@ -253,7 +254,7 @@ export interface LiveState {
   props?: { logo: boolean; clock: boolean };
 }
 
-export type ServiceItemKind = "song" | "text" | "bible";
+export type ServiceItemKind = "song" | "text" | "bible" | "warta";
 
 export interface ServiceItem {
   id: number;

@@ -1,0 +1,834 @@
+/* Slide Warta Jemaat — tema "Pita" (hijau, merah, biru langit).
+   Ukuran memakai cqh/cqw agar sama di thumbnail, pratinjau, dan proyektor. */
+
+.slide.warta {
+  --w-dark: #0f5c2e;
+  --w-mid: #1f7a3a;
+  --w-light: #7bc043;
+  --w-row1: #e4f0e5;
+  --w-row2: #d2e7d4;
+  --w-bg1: #f2f7f2;
+  --w-bg2: #e3eee4;
+  --w-text: #13321f;
+  --w-mark: #c0392b;
+  display: block;
+  background: radial-gradient(120% 90% at 50% 0%, #ffffff 0%, var(--w-bg1) 60%, var(--w-bg2) 100%);
+  color: var(--w-text);
+  font-family: "Poppins", var(--slide-font, sans-serif);
+  font-weight: 600;
+}
+.slide.warta[data-warta="merah"] {
+  --w-dark: #8e1b1b;
+  --w-mid: #b3261e;
+  --w-light: #e8a33d;
+  --w-row1: #f8e6e4;
+  --w-row2: #f0d3cf;
+  --w-bg1: #fbf2f1;
+  --w-bg2: #f5e2df;
+  --w-text: #3a1212;
+  --w-mark: #b3261e;
+}
+.slide.warta[data-warta="biru"] {
+  --w-dark: #1a7fc0;
+  --w-mid: #3aa3e0;
+  --w-light: #a8e2fb;
+  --w-row1: #e3f1fa;
+  --w-row2: #cfe6f5;
+  --w-bg1: #f1f8fd;
+  --w-bg2: #dcedf8;
+  --w-text: #0e2f45;
+  --w-mark: #d9480f;
+}
+.slide.warta[data-bare] {
+  background: #000;
+}
+
+.warta__foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 11cqh;
+  display: grid;
+  place-items: center;
+  background: var(--w-dark);
+  color: #fff;
+  font-weight: 700;
+  font-size: 4.1cqh;
+  letter-spacing: 0.3em;
+  padding-left: 0.3em;
+}
+.warta__foot::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1.6cqh;
+  height: 1.6cqh;
+  background: var(--w-light);
+}
+
+.warta__content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 12.6cqh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.warta__content > div {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.warta__logo {
+  height: 12.5cqh;
+  width: auto;
+  max-width: 30cqw;
+  object-fit: contain;
+  margin-top: 2.4cqh;
+}
+
+/* Bingkai judul: kotak lurus dengan garis di bawahnya. */
+.warta__ribbon {
+  margin-top: 2.4cqh;
+  padding: 1.1cqh 4.5cqw;
+  background: var(--w-dark);
+  color: #fff;
+  font-weight: 700;
+  font-size: 5.3cqh;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 1.5cqh 0 var(--w-light);
+  max-width: 86cqw;
+}
+.warta__logo + .warta__ribbon {
+  margin-top: 1.6cqh;
+}
+
+.warta__service-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1cqh 6cqw 0;
+  font-weight: 700;
+}
+.warta__date {
+  font-size: 8.2cqh;
+  line-height: 1.2;
+}
+.warta__time {
+  font-size: 6.4cqh;
+  color: var(--w-mid);
+  margin-top: 0.6cqh;
+}
+.warta__places {
+  font-size: 5.4cqh;
+  font-weight: 600;
+  margin-top: 2.6cqh;
+  line-height: 1.35;
+}
+.warta__places span,
+.warta__note {
+  color: var(--w-mid);
+}
+.warta__note {
+  font-size: 4.6cqh;
+  font-weight: 600;
+  margin-top: 2cqh;
+}
+
+.warta__cover {
+  justify-content: center;
+}
+.warta__cover .warta__logo {
+  height: 20cqh;
+  margin: 0 0 2cqh;
+}
+.warta__cover-title {
+  font-size: 14cqh;
+  font-weight: 700;
+  color: var(--w-dark);
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+.warta__cover-date {
+  font-size: 6.4cqh;
+  margin-top: 1.5cqh;
+}
+.warta__cover-church {
+  font-size: 4.6cqh;
+  color: var(--w-mid);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-top: 1.2cqh;
+}
+
+.warta__announce .warta__points {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.6cqh;
+  margin: 0;
+  padding: 2cqh 10cqw 0;
+  list-style: none;
+  text-align: left;
+  font-size: 5.4cqh;
+  width: 100%;
+  box-sizing: border-box;
+}
+.warta__points li {
+  position: relative;
+  padding-left: 1.2em;
+}
+.warta__points li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 0.5em;
+  height: 0.5em;
+  background: var(--w-mid);
+}
+
+.warta__table-page {
+  position: relative;
+}
+.warta__table-page .warta__ribbon {
+  font-size: 5cqh;
+  margin-top: 3.2cqh;
+}
+.warta__table {
+  width: 82cqw;
+  margin-top: 3.6cqh;
+  border-collapse: collapse;
+  font-size: inherit;
+  line-height: 1.25;
+}
+.warta__table th {
+  background: var(--w-mid);
+  color: #fff;
+  padding: 0.9cqh 1.2cqw;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.warta__table td {
+  padding: 0.6cqh 1.2cqw;
+  border-bottom: 0.25cqh solid #fff;
+  vertical-align: middle;
+}
+.warta__table tbody tr:nth-child(odd) td {
+  background: var(--w-row1);
+}
+.warta__table tbody tr:nth-child(even) td {
+  background: var(--w-row2);
+}
+.warta__table tbody tr.warta__total td {
+  background: var(--w-dark);
+  color: #fff;
+  font-weight: 700;
+}
+.warta__td--c {
+  text-align: center;
+  width: 9cqw;
+}
+.warta__td--l {
+  text-align: left;
+}
+.warta__td--r {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.warta__line {
+  display: block;
+}
+.warta__times {
+  color: var(--w-mark);
+  font-size: 0.78em;
+  font-weight: 700;
+  margin-left: 0.35em;
+}
+.warta__total .warta__times {
+  color: #fff;
+}
+.warta__footnote {
+  position: absolute;
+  left: 9cqw;
+  bottom: 0.6cqh;
+  font-size: 3.2cqh;
+  color: var(--w-mid);
+}
+.warta__page {
+  position: absolute;
+  right: 3cqw;
+  bottom: 0.6cqh;
+  font-size: 3.2cqh;
+  color: var(--w-mid);
+}
+
+/* ---------- Editor Warta Jemaat (jendela aplikasi) ---------- */
+
+.warta-ed {
+  width: min(1480px, 97vw);
+  height: min(900px, 95vh);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.55);
+  color: var(--text);
+}
+.warta-ed--start {
+  width: min(900px, 96vw);
+  height: auto;
+  max-height: 94vh;
+}
+.warta-ed__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.warta-ed__head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.warta-ed__body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr) 360px;
+}
+.warta-ed__foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.warta-ed__form {
+  overflow: auto;
+  padding: 14px 16px;
+  min-width: 0;
+}
+.warta-ed__prev {
+  overflow: auto;
+  padding: 12px;
+  border-left: 1px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.warta-ed__prev-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+.warta-ed__thumb {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.warta-ed__thumb .slide {
+  outline: 1px solid var(--border);
+}
+
+.warta-secs {
+  border-right: 1px solid var(--border);
+  padding: 10px 8px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.warta-sec {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 6px;
+  border: 1px solid transparent;
+}
+.warta-sec.is-sel {
+  background: var(--panel-2);
+  border-color: var(--accent);
+}
+.warta-sec__name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.warta-sec__n {
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 14px;
+  text-align: right;
+}
+.warta-sec__tools {
+  display: none;
+}
+.warta-sec:hover .warta-sec__tools,
+.warta-sec.is-sel .warta-sec__tools {
+  display: inline-flex;
+}
+.warta-sec:hover .warta-sec__n,
+.warta-sec.is-sel .warta-sec__n {
+  display: none;
+}
+.warta-secs__add {
+  position: relative;
+  margin-top: 6px;
+}
+.warta-secs__add > button {
+  width: 100%;
+}
+.warta-menu {
+  position: absolute;
+  left: 0;
+  right: -40px;
+  top: 100%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.45);
+}
+.warta-menu button {
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 8px 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.warta-menu button:hover {
+  background: var(--panel);
+}
+.warta-warn {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid #8a6d1c;
+  background: rgb(245 196 81 / 0.1);
+  color: var(--text);
+  font-size: 12px;
+}
+.warta-warn b {
+  color: var(--accent);
+}
+.warta-warn u {
+  color: var(--muted);
+}
+
+.warta-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.warta-form--fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.warta-field--full {
+  grid-column: 1 / -1;
+}
+.warta-form input:not([type="checkbox"]),
+.warta-form select,
+.warta-form textarea,
+.warta-start input,
+.warta-ed__foot select {
+  min-width: 0;
+}
+.warta-inl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.warta-in--grow {
+  flex: 1;
+}
+.warta-in--time {
+  width: 80px;
+}
+.warta-in--label {
+  width: 110px;
+}
+.warta-hint {
+  font-size: 12px;
+  color: #6fcf97;
+}
+.warta-hint--muted {
+  color: var(--muted);
+}
+.warta-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text);
+}
+.warta-seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+}
+.warta-seg button {
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: transparent;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.warta-seg button:last-child {
+  border-right: 0;
+}
+.warta-seg button.is-on {
+  background: var(--accent);
+  color: #1b1405;
+  font-weight: 600;
+}
+.warta-small {
+  font-size: 12px;
+  padding: 4px 10px;
+}
+.warta-form .is-empty,
+.warta-fam.is-empty {
+  border-color: #8a6d1c !important;
+  background: rgb(245 196 81 / 0.07);
+}
+.warta-form .is-bad {
+  border-color: var(--danger) !important;
+}
+
+.warta-card {
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+}
+.warta-card.is-open {
+  border-color: var(--accent);
+}
+.warta-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+}
+.warta-card__title {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: none;
+  border: 0;
+  text-align: left;
+  padding: 2px 0;
+  min-width: 0;
+}
+.warta-card__sum {
+  font-size: 12px;
+  color: var(--muted);
+}
+.warta-card__sum.is-warn {
+  color: var(--accent);
+}
+.warta-card__name {
+  flex: 1;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.warta-card__tools {
+  display: inline-flex;
+  gap: 2px;
+}
+.warta-card__body {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 8px 10px;
+  align-items: center;
+  padding: 4px 12px 12px;
+  font-size: 13px;
+}
+.warta-card__body > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.warta-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+.warta-rows .warta-inl {
+  width: 100%;
+  flex-wrap: nowrap;
+}
+.warta-add-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.warta-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.warta-chip {
+  font-size: 12px;
+  padding: 3px 9px;
+  border: 1px dashed var(--border);
+  background: transparent;
+}
+.warta-chip--fam {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #2f6b4a;
+  background: rgb(76 195 138 / 0.12);
+  padding: 2px 4px 2px 8px;
+}
+.warta-chip--fam button {
+  border: 0;
+  background: none;
+  padding: 0 4px;
+  color: var(--muted);
+  line-height: 1;
+}
+
+.warta-grid-wrap {
+  overflow: auto;
+  border: 1px solid var(--border);
+  max-height: 52vh;
+}
+.warta-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.warta-grid th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding: 6px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+.warta-grid td {
+  border-bottom: 1px solid var(--border);
+  padding: 3px 4px;
+  vertical-align: middle;
+}
+.warta-grid td input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.warta-grid__number {
+  width: 64px;
+}
+.warta-grid__number input {
+  text-align: center;
+}
+.warta-grid__money {
+  width: 210px;
+}
+.warta-grid__tools {
+  width: 30px;
+}
+.warta-grid__total td {
+  font-weight: 700;
+  text-align: right;
+  color: var(--accent);
+  padding: 6px 10px;
+}
+.warta-fam {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  border: 1px solid var(--border);
+  padding: 3px;
+  min-height: 30px;
+}
+.warta-fam input {
+  flex: 1;
+  min-width: 120px;
+  border: 0 !important;
+  background: transparent !important;
+  padding: 3px;
+}
+.warta-money {
+  position: relative;
+  display: flex;
+  gap: 4px;
+}
+.warta-money input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.warta-times {
+  min-width: 34px;
+  padding: 2px 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.warta-times.is-on {
+  color: #fff;
+  background: #c0392b;
+  border-color: #c0392b;
+  font-weight: 700;
+}
+.warta-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 6;
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--accent);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.5);
+  font-size: 12px;
+}
+.warta-cols {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px dashed var(--border);
+  align-items: flex-start;
+}
+
+.warta-themes {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.warta-themes__opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.warta-themes__opt.is-on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.warta-themes__sw {
+  display: inline-flex;
+}
+.warta-themes__sw i {
+  width: 12px;
+  height: 16px;
+}
+
+.warta-start {
+  padding: 14px 18px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.warta-start__label {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  margin-top: 4px;
+}
+.warta-start__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.warta-start__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  padding: 12px;
+  min-height: 92px;
+}
+.warta-start__card span {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.warta-start__card.is-on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.warta-start__fields {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 1100px) {
+  .warta-ed__body {
+    grid-template-columns: 190px minmax(0, 1fr) 260px;
+  }
+}
+.warta-ib {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+}
+.warta-ib:hover:not(:disabled) {
+  border-color: var(--border);
+  color: var(--text);
+}
+.warta-ib:disabled {
+  opacity: 0.35;
+}
+.warta-ed input[type="checkbox"] {
+  width: auto;
+  flex: none;
+  margin: 0;
+}

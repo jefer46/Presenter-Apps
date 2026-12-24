@@ -425,6 +425,8 @@ fn strip_line(line: &str) -> String {
 
 fn slide_json(slide: &Option<LiveSlide>) -> Value {
     match slide {
+        // Halaman Warta Jemaat berisi JSON tampilan; remote cukup menampilkan namanya.
+        Some(s) if s.layout.as_deref() == Some("warta") => json!({ "title": s.title, "label": s.label, "text": s.label }),
         Some(s) => json!({ "title": s.title, "label": s.label, "text": strip_inline(&s.text) }),
         None => Value::Null,
     }

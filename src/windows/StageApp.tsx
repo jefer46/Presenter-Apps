@@ -8,6 +8,7 @@ import { splitRole } from "../lib/roles";
 import { applyDisplay } from "../lib/display";
 import { useSettings } from "../lib/settings";
 import { useCustomThemes } from "../lib/customThemes";
+import { pagePlainText } from "../lib/warta";
 import { locale, setLanguage, t } from "../lib/i18n";
 
 const MODE_LABEL: Record<string, string> = {
@@ -82,7 +83,7 @@ export function StageApp() {
       </header>
       <section className="stage__current">
         {live.slide?.text ? (
-          <StageText text={live.slide.text} className="stage__text" />
+          <StageText text={live.slide.layout === "warta" ? pagePlainText(live.slide.text) : live.slide.text} className="stage__text" />
         ) : (
           <p className="stage__empty">—</p>
         )}
@@ -92,7 +93,7 @@ export function StageApp() {
           {t("Berikutnya")}
           {live.next ? ` · ${live.next.title} — ${live.next.label}` : ""}
         </h2>
-        {live.next?.text ? <StageText text={live.next.text} className="stage__next-text" /> : <p>—</p>}
+        {live.next?.text ? <StageText text={live.next.layout === "warta" ? pagePlainText(live.next.text) : live.next.text} className="stage__next-text" /> : <p>—</p>}
       </section>
       {live.message && <footer className="stage__message">{t("Pesan di layar: {text}", { text: live.message })}</footer>}
     </main>

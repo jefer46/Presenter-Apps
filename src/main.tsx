@@ -13,6 +13,7 @@ import "./themes-extra.css";
 import "./themes-modern.css";
 import "./themes-galeri.css";
 import "./themes-sinema.css";
+import "./warta.css";
 
 // Satu bundle untuk semua jendela; label jendela menentukan tampilannya.
 // Di layar HDMI tablet (tanpa Tauri) labelnya dari alamat: ?window=output.

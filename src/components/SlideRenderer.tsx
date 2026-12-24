@@ -9,6 +9,7 @@ import { customLook } from "../lib/customThemes";
 import { contentHeight, contentMaxSize, fitSize, parseLine, songTitleExtra, songTitleLayout, type SongTitleLayout } from "../lib/fit";
 import { parsePraise, parseSermon } from "../lib/sermon";
 import { t } from "../lib/i18n";
+import { WartaSlide } from "./WartaSlide";
 
 interface Props {
   text?: string;
@@ -294,7 +295,19 @@ export function isLightColor(hex: string): boolean {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150;
 }
 
-export function SlideRenderer({
+/** Slide apa pun: halaman Warta Jemaat digambar terpisah dari tema ibadah. */
+export function SlideRenderer(props: Props) {
+  if (props.layout === "warta") {
+    return (
+      <WartaSlide text={props.text ?? ""} mode={props.mode} animate={props.animate} bare={props.bare}>
+        {props.children}
+      </WartaSlide>
+    );
+  }
+  return <ThemedSlide {...props} />;
+}
+
+function ThemedSlide({
   text = "",
   caption,
   mode = "normal",

@@ -1,0 +1,128 @@
+import type { ReactNode } from "react";
+import type { LiveMode } from "../lib/types";
+import { parsePage, type WartaPage } from "../lib/warta";
+import { mediaUrl } from "../lib/media";
+
+interface Props {
+  text: string;
+  mode?: LiveMode;
+  animate?: boolean;
+  bare?: boolean;
+  children?: ReactNode;
+}
+
+function Logo({ path }: { path?: string | null }) {
+  if (!path) return null;
+  return <img className="warta__logo" src={mediaUrl(path)} alt="" draggable={false} />;
+}
+
+function Ribbon({ text }: { text: string }) {
+  return <div className="warta__ribbon">{text}</div>;
+}
+
+function Body({ page }: { page: WartaPage }) {
+  if (page.k === "cover") {
+    return (
+      <div className="warta__cover">
+        <Logo path={page.logo} />
+        <div className="warta__cover-title">{page.title}</div>
+        {page.date && <div className="warta__cover-date">{page.date}</div>}
+        {page.church && <div className="warta__cover-church">{page.church}</div>}
+      </div>
+    );
+  }
+  if (page.k === "service") {
+    return (
+      <div className="warta__service">
+        <Logo path={page.logo} />
+        <Ribbon text={page.name} />
+        <div className="warta__service-body">
+          {page.date && <div className="warta__date">{page.date}</div>}
+          {page.time && <div className="warta__time">{page.time}</div>}
+          {page.lines.length > 0 && (
+            <div className="warta__places">
+              {page.lines.map((l, i) => (
+                <div key={i}>
+                  {l.label && <>{l.label} : </>}
+                  <span>{l.value || "–"}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {page.note && <div className="warta__note">{page.note}</div>}
+        </div>
+      </div>
+    );
+  }
+  if (page.k === "announce") {
+    return (
+      <div className="warta__announce">
+        <Ribbon text={page.title} />
+        <ul className="warta__points">
+          {page.lines.map((l, i) => (
+            <li key={i}>{l}</li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return (
+    <div className="warta__table-page" style={{ fontSize: `${(4.5 * page.shrink).toFixed(2)}cqh` }}>
+      <Ribbon text={page.title} />
+      <table className="warta__table">
+        <thead>
+          <tr>
+            {page.head.map((h, i) => (
+              <th key={i}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {page.rows.map((r, ri) => (
+            <tr key={ri}>
+              {r.map((c, ci) => (
+                <td key={ci} className={`warta__td--${page.align[ci] ?? "l"}`}>
+                  {c.lines.map((l, li) => (
+                    <span key={li} className="warta__line">
+                      {l}
+                      {c.x && li === c.lines.length - 1 ? <span className="warta__times">({c.x}x)</span> : null}
+                    </span>
+                  ))}
+                </td>
+              ))}
+            </tr>
+          ))}
+          {page.total && (
+            <tr className="warta__total">
+              {page.total.map((c, i) => (
+                <td key={i} className={`warta__td--${i === 0 ? "l" : page.align[i] ?? "r"}`}>
+                  {c}
+                </td>
+              ))}
+            </tr>
+          )}
+        </tbody>
+      </table>
+      {page.footnote && <div className="warta__footnote">{page.footnote}</div>}
+      {page.page && <div className="warta__page">{page.page}</div>}
+    </div>
+  );
+}
+
+/** Slide Warta Jemaat (tema Pita: hijau, merah, biru langit). */
+export function WartaSlide({ text, mode = "normal", animate = false, bare = false, children }: Props) {
+  const page = parsePage(text);
+  if (mode === "black") return <div className="slide slide--black">{children}</div>;
+  const showContent = mode === "normal" && page;
+  return (
+    <div className="slide warta" data-warta={page?.theme ?? "hijau"} data-bare={bare ? "" : undefined}>
+      {!bare && <div className="warta__foot">WARTA JEMAAT</div>}
+      {showContent && (
+        <div key={animate ? text : undefined} className={animate ? "warta__content slide__fade" : "warta__content"}>
+          <Body page={page} />
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}

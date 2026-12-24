@@ -76,6 +76,8 @@ pub enum ItemKind {
     Song,
     Text,
     Bible,
+    /// Warta Jemaat: isi butir = JSON isian warta.
+    Warta,
 }
 
 impl ItemKind {
@@ -84,6 +86,7 @@ impl ItemKind {
             ItemKind::Song => "song",
             ItemKind::Text => "text",
             ItemKind::Bible => "bible",
+            ItemKind::Warta => "warta",
         }
     }
 
@@ -92,6 +95,7 @@ impl ItemKind {
             "song" => Ok(ItemKind::Song),
             "text" => Ok(ItemKind::Text),
             "bible" => Ok(ItemKind::Bible),
+            "warta" => Ok(ItemKind::Warta),
             other => Err(rusqlite::Error::InvalidColumnType(0, other.into(), rusqlite::types::Type::Text)),
         }
     }

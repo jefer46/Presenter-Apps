@@ -153,6 +153,34 @@ const MIGRATIONS: &[&str] = &[
     r#"
     ALTER TABLE services ADD COLUMN cover_caption TEXT;
     "#,
+    // v13: jenis butir "warta" (Warta Jemaat). SQLite tidak bisa mengubah CHECK,
+    // jadi tabel dibangun ulang dengan isi yang sama.
+    r#"
+    CREATE TABLE service_items_new (
+        id                INTEGER PRIMARY KEY,
+        service_id        INTEGER NOT NULL REFERENCES services (id) ON DELETE CASCADE,
+        position          INTEGER NOT NULL,
+        kind              TEXT NOT NULL CHECK (kind IN ('song', 'text', 'bible', 'warta')),
+        title             TEXT NOT NULL DEFAULT '',
+        subtitle          TEXT,
+        body              TEXT NOT NULL DEFAULT '',
+        song_id           INTEGER REFERENCES songs (id) ON DELETE SET NULL,
+        sequence          TEXT,
+        background_id     INTEGER REFERENCES media (id) ON DELETE SET NULL,
+        style             TEXT,
+        slide_backgrounds TEXT,
+        slide_layers      TEXT
+    );
+    INSERT INTO service_items_new
+        (id, service_id, position, kind, title, subtitle, body, song_id, sequence,
+         background_id, style, slide_backgrounds, slide_layers)
+    SELECT id, service_id, position, kind, title, subtitle, body, song_id, sequence,
+           background_id, style, slide_backgrounds, slide_layers
+    FROM service_items;
+    DROP TABLE service_items;
+    ALTER TABLE service_items_new RENAME TO service_items;
+    CREATE INDEX idx_service_items_service ON service_items (service_id, position);
+    "#,
 ];
 
 /// Lirik contoh buatan sendiri (bukan lagu berhak cipta) untuk
@@ -636,6 +664,29 @@ mod tests {
         assert!(restore(&mut target, &junk).is_err());
         assert_eq!(search_songs(&target, "Cadangan", 5).unwrap().len(), 1);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn warta_items_survive_the_v13_rebuild() {
+        let conn = open_in_memory().unwrap();
+        conn.execute("INSERT INTO services (title) VALUES ('Ibadah Contoh')", []).unwrap();
+        conn.execute(
+            "INSERT INTO service_items (service_id, position, kind, title, body, style) VALUES (1, 0, 'warta', 'Warta', '{}', 'x')",
+            [],
+        )
+        .unwrap();
+        let kind: String = conn.query_row("SELECT kind FROM service_items", [], |r| r.get(0)).unwrap();
+        assert_eq!(kind, "warta");
+        // Kolom tambahan dari migrasi lama tetap ada.
+        let style: String = conn.query_row("SELECT style FROM service_items", [], |r| r.get(0)).unwrap();
+        assert_eq!(style, "x");
+        assert!(conn
+            .execute("INSERT INTO service_items (service_id, position, kind) VALUES (1, 1, 'lain')", [])
+            .is_err());
+        // Menghapus ibadah tetap menghapus butirnya (ON DELETE CASCADE).
+        conn.execute("DELETE FROM services", []).unwrap();
+        let n: i64 = conn.query_row("SELECT COUNT(*) FROM service_items", [], |r| r.get(0)).unwrap();
+        assert_eq!(n, 0);
     }
 
     #[test]

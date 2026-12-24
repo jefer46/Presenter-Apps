@@ -10,6 +10,7 @@ import { parseReferenceInput } from "./reference";
 import { DEFAULT_CLOSING_TEXT, autoCoverText } from "./themes";
 import type { Service, ServiceInput, ServiceItem, ServiceItemInput } from "./types";
 import { t } from "./i18n";
+import { wartaSlides } from "./warta";
 
 export const PREFERRED_BIBLE_KEY = "presenter.bibleId";
 
@@ -81,6 +82,8 @@ export function serviceItemDeck(item: ServiceItem, bible?: Deck): Deck {
     style: item.style ?? null,
   };
   if (item.kind === "bible") return { ...base, slides: bible?.slides ?? [] };
+  // Warta Jemaat: slide dari isian terstruktur, tanpa latar/gaya ibadah.
+  if (item.kind === "warta") return { ...base, style: null, slides: wartaSlides(item.body) };
   if (item.kind === "song") {
     const { lyrics, sequence } = songSource(item);
     const code = songCodeOf(item.subtitle) ?? songCodeOf([item.song?.book, item.song?.number].filter(Boolean).join(" "));

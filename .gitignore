@@ -16,3 +16,4 @@ dist/
 
 # File ibadah pengguna (.rwp)
 *.rwp
+.scratch/

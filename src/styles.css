@@ -736,6 +736,11 @@ button.link:hover {
   color: #f5c451;
   border-color: #6b5520;
 }
+.badge--warta {
+  color: #0b1a12;
+  background: #4cc38a;
+  border-color: #4cc38a;
+}
 
 .word-import {
   width: min(820px, 94vw);
