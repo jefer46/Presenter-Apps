@@ -2701,6 +2701,7 @@ export function OperatorApp() {
           item={editingItem}
           churchName={settings.churchName}
           serviceDate={service?.date ?? null}
+          onMediaAdded={addMediaFromEditor}
           onSave={saveItem}
           onClose={() => {
             setEditingItem(null);

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { LiveMode } from "../lib/types";
 import { parsePage, type WartaPage } from "../lib/warta";
 import { mediaUrl } from "../lib/media";
@@ -13,7 +13,10 @@ interface Props {
 
 /** Logo gereja dari pengaturan; bila belum diunggah, lambang bawaan (lingkaran + salib) berwarna desain. */
 function Logo({ path }: { path?: string | null }) {
-  if (path) return <img className="warta__logo" src={mediaUrl(path)} alt="" draggable={false} />;
+  // File logo hilang (mis. warta dibuka di komputer lain): pakai lambang bawaan.
+  const [broken, setBroken] = useState<string | null>(null);
+  if (path && broken !== path)
+    return <img className="warta__logo" src={mediaUrl(path)} alt="" draggable={false} onError={() => setBroken(path)} />;
   return (
     <svg className="warta__logo warta__logo--emblem" viewBox="0 0 100 100" aria-hidden="true">
       <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" strokeWidth="7" />

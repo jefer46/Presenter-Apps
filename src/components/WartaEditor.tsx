@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
-import type { ServiceItem, ServiceItemInput } from "../lib/types";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
+import type { Media, ServiceItem, ServiceItemInput } from "../lib/types";
+import { pickAndImportMedia } from "../lib/mediaImport";
+import { mediaUrl } from "../lib/media";
 import type { NewItemTemplate } from "./ServiceItemEditor";
 import { SlideRenderer } from "./SlideRenderer";
 import { Icon } from "./Icon";
 import { t } from "../lib/i18n";
 import { ask } from "../lib/dialog";
 import {
+  rememberLogo,
   addDays,
   servicePage,
   COLUMN_TYPES,
@@ -51,6 +54,42 @@ interface Props {
   serviceDate: string | null;
   onSave: (input: ServiceItemInput) => void;
   onClose: () => void;
+  /** Gambar logo yang baru diunggah masuk pustaka Media. */
+  onMediaAdded?: (m: Media) => void;
+}
+
+const MediaAddedContext = createContext<(m: Media) => void>(() => undefined);
+
+/** Logo khusus (ibadah BIPRA/komisi atau sampul): unggah, ganti, hapus. Kosong = logo gereja / lambang bawaan. */
+function LogoField({ value, onChange, hint }: { value: string | null | undefined; onChange: (path: string | null) => void; hint: string }) {
+  const onMediaAdded = useContext(MediaAddedContext);
+  const [error, setError] = useState<string | null>(null);
+  const upload = async () => {
+    setError(null);
+    try {
+      const added = await pickAndImportMedia("image");
+      if (!added) return;
+      onMediaAdded(added);
+      onChange(added.path);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  return (
+    <div className="warta-logo">
+      <span className="warta-logo__box">{value ? <img src={mediaUrl(value)} alt="" /> : <Icon name="image" size={18} />}</span>
+      <button type="button" className="warta-small" onClick={() => void upload()}>
+        {value ? t("Ganti logo") : t("Unggah logo")}
+      </button>
+      {value && (
+        <button type="button" className="warta-small" onClick={() => onChange(null)}>
+          {t("Hapus logo")}
+        </button>
+      )}
+      <span className="warta-hint warta-hint--muted">{value ? null : hint}</span>
+      {error && <span className="warta-hint is-warn">{error}</span>}
+    </div>
+  );
 }
 
 const ZONES = ["WITA", "WIB", "WIT"];
@@ -376,6 +415,15 @@ function ServiceCard({
               </button>
             </div>
           )}
+          <span>{t("Logo")}</span>
+          <LogoField
+            value={s.logo}
+            hint={t("belum ada: memakai logo gereja")}
+            onChange={(path) => {
+              onChange({ ...s, logo: path });
+              rememberLogo(s.name, path);
+            }}
+          />
         </div>
       )}
     </div>
@@ -737,6 +785,10 @@ function CoverForm({ section, doc, onChange, onDate }: { section: Extract<WartaS
         {t("Nama jemaat")}
         <input value={section.church} onChange={(e) => onChange({ ...section, church: e.target.value })} />
       </label>
+      <div className="field">
+        {t("Logo sampul")}
+        <LogoField value={section.logo} hint={t("belum ada: memakai logo gereja")} onChange={(logo) => onChange({ ...section, logo })} />
+      </div>
       <label className="field">
         {t("Tanggal warta")}
         <input type="date" value={doc.date} onChange={(e) => onDate(e.target.value)} />
@@ -781,7 +833,15 @@ function columnCount(doc: WartaDoc): number {
 
 // ---------------- Editor ----------------
 
-export function WartaEditor({ item, churchName, serviceDate, onSave, onClose }: Props) {
+export function WartaEditor(props: Props) {
+  return (
+    <MediaAddedContext.Provider value={props.onMediaAdded ?? (() => undefined)}>
+      <WartaEditorInner {...props} />
+    </MediaAddedContext.Provider>
+  );
+}
+
+function WartaEditorInner({ item, churchName, serviceDate, onSave, onClose }: Props) {
   const existing = "id" in item ? item : null;
   const initial = useMemo(() => parseWarta(item.body ?? ""), [item]);
   const [doc, setDoc] = useState<WartaDoc | null>(initial);

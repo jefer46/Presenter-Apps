@@ -38,6 +38,8 @@ export interface WartaService {
   place: string;
   rows: WartaPlaceRow[];
   note: string;
+  /** Logo khusus ibadah ini (BIPRA, komisi, …): path gambar di pustaka Media. Kosong = logo gereja. */
+  logo?: string | null;
 }
 
 export type WartaColumnType = "text" | "number" | "money" | "families";
@@ -69,7 +71,7 @@ export interface WartaTable {
 }
 
 export type WartaSection =
-  | { id: string; kind: "cover"; show: boolean; label: string; title: string; church: string }
+  | { id: string; kind: "cover"; show: boolean; label: string; title: string; church: string; logo?: string | null }
   | { id: string; kind: "services"; show: boolean; label: string; services: WartaService[] }
   | { id: string; kind: "table"; show: boolean; label: string; table: WartaTable }
   | { id: string; kind: "announce"; show: boolean; label: string; title: string; text: string };
@@ -253,6 +255,36 @@ export function wartaId(): string {
   return `w${Date.now().toString(36)}${seq.toString(36)}`;
 }
 
+const LOGOS_KEY = "presenter.wartaLogos";
+
+function logoMap(): Record<string, string> {
+  try {
+    const m = JSON.parse(localStorage.getItem(LOGOS_KEY) ?? "{}") as unknown;
+    return m && typeof m === "object" ? (m as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Logo terakhir yang dipakai untuk nama ibadah ini (mis. "IBADAH PKB"), agar minggu depan terisi sendiri. */
+export function rememberedLogo(name: string): string | null {
+  const key = name.trim().toUpperCase();
+  return key ? (logoMap()[key] ?? null) : null;
+}
+
+export function rememberLogo(name: string, path: string | null): void {
+  const key = name.trim().toUpperCase();
+  if (!key) return;
+  try {
+    const m = logoMap();
+    if (path) m[key] = path;
+    else delete m[key];
+    localStorage.setItem(LOGOS_KEY, JSON.stringify(m));
+  } catch {
+    // Penyimpanan lokal penuh/tidak tersedia: logo tetap tersimpan di warta ini.
+  }
+}
+
 export function newService(name = "", date = ""): WartaService {
   return {
     id: wartaId(),
@@ -265,6 +297,7 @@ export function newService(name = "", date = ""): WartaService {
     place: "",
     rows: [],
     note: "",
+    logo: rememberedLogo(name),
   };
 }
 
@@ -490,7 +523,7 @@ export function servicePage(s: WartaService, theme: WartaTheme): WartaPage {
   return {
     k: "service",
     theme,
-    logo: wartaLogo,
+    logo: s.logo || wartaLogo,
     name: s.name.trim() || "IBADAH",
     date: s.date ? longDate(s.date) : "",
     tile: s.date ? dateTile(s.date) : null,
@@ -517,7 +550,7 @@ export function wartaPlan(doc: WartaDoc): WartaSlidePlan[] {
       out.push({
         sectionId: s.id,
         label: s.label || "Sampul",
-        page: { k: "cover", theme: doc.theme, logo: wartaLogo, title: s.title.trim() || "WARTA JEMAAT", date: longDate(doc.date), church: s.church.trim() },
+        page: { k: "cover", theme: doc.theme, logo: s.logo || wartaLogo, title: s.title.trim() || "WARTA JEMAAT", date: longDate(doc.date), church: s.church.trim() },
       });
     } else if (s.kind === "services") {
       s.services.forEach((v) => out.push({ sectionId: s.id, serviceId: v.id, label: v.name.trim() || s.label, page: servicePage(v, doc.theme) }));

@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   dateTile,
+  rememberLogo,
+  servicePage,
+  setWartaLogo,
   WARTA_THEMES,
   copyForNextWeek,
   emptyFields,
@@ -176,5 +179,30 @@ describe("desain warta", () => {
   it("sembilan desain, id unik", () => {
     expect(WARTA_THEMES).toHaveLength(9);
     expect(new Set(WARTA_THEMES.map((t) => t.id)).size).toBe(9);
+  });
+});
+
+describe("logo per ibadah", () => {
+  it("logo ibadah dipakai di slidenya; tanpa logo memakai logo gereja", () => {
+    setWartaLogo("/m/gereja.png");
+    const a = { ...newService("IBADAH PKB", "2026-12-29"), logo: "/m/pkb.png" };
+    const b = newService("IBADAH WKI", "2026-12-29");
+    const pa = servicePage(a, "hijau");
+    const pb = servicePage(b, "hijau");
+    expect(pa.k === "service" && pa.logo).toBe("/m/pkb.png");
+    expect(pb.k === "service" && pb.logo).toBe("/m/gereja.png");
+    setWartaLogo(null);
+  });
+  it("logo diingat per nama ibadah untuk minggu berikutnya", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+    rememberLogo("ibadah pkb", "/m/pkb.png");
+    expect(newService("IBADAH PKB").logo).toBe("/m/pkb.png");
+    rememberLogo("IBADAH PKB", null);
+    expect(newService("IBADAH PKB").logo).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

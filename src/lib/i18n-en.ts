@@ -1288,4 +1288,9 @@ export const EN: Record<string, string> = {
   "Hijau Pita": "Green Ribbon",
   "Merah Pita": "Red Ribbon",
   "Biru Langit": "Sky Blue",
+  "Ganti logo": "Change logo",
+  "Unggah logo": "Upload logo",
+  "Hapus logo": "Remove logo",
+  "belum ada: memakai logo gereja": "none yet: uses the church logo",
+  "Logo sampul": "Cover logo",
 };

@@ -1330,6 +1330,28 @@
   border: 1px solid var(--border);
   max-height: 52vh;
 }
+.warta-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.warta-logo__box {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--border);
+  background: var(--panel-2);
+  color: var(--muted);
+  flex: none;
+}
+.warta-logo__box img {
+  max-width: 40px;
+  max-height: 40px;
+  object-fit: contain;
+}
+
 .warta-grid {
   width: 100%;
   border-collapse: collapse;
