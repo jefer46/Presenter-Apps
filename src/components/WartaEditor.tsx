@@ -880,6 +880,18 @@ function WartaEditorInner({ item, churchName, serviceDate, onSave, onClose }: Pr
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  // Ibadah yang sedang diisi: slidenya ditandai dan digulir ke atas pratinjau.
+  // Hook harus di atas `if (!doc) return` (layar Warta Baru), jumlah hook tiap render harus sama.
+  const [focusService, setFocusService] = useState<string | null>(null);
+  const prevRef = useRef<HTMLElement>(null);
+  const focusShown = plan.some((p) => p.sectionId === selected && p.serviceId && p.serviceId === focusService);
+  useEffect(() => {
+    if (!focusShown) return;
+    const el = prevRef.current?.querySelector<HTMLElement>(".warta-ed__thumb.is-focus");
+    const box = prevRef.current;
+    if (el && box) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 34, behavior: "smooth" });
+  }, [focusService, focusShown, selected]);
+
   if (!doc) {
     return (
       <div className="modal-backdrop">
@@ -904,16 +916,6 @@ function WartaEditorInner({ item, churchName, serviceDate, onSave, onClose }: Pr
   const setSection = (s: WartaSection) => change({ ...doc, sections: doc.sections.map((x) => (x.id === s.id ? s : x)) });
   const section = doc.sections.find((s) => s.id === selected) ?? null;
   const sectionSlides = plan.filter((p) => p.sectionId === selected);
-  // Ibadah yang sedang diisi: slidenya ditandai dan digulir ke atas pratinjau.
-  const [focusService, setFocusService] = useState<string | null>(null);
-  const prevRef = useRef<HTMLElement>(null);
-  const focusShown = sectionSlides.some((p) => p.serviceId && p.serviceId === focusService);
-  useEffect(() => {
-    if (!focusShown) return;
-    const el = prevRef.current?.querySelector<HTMLElement>(".warta-ed__thumb.is-focus");
-    const box = prevRef.current;
-    if (el && box) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 34, behavior: "smooth" });
-  }, [focusService, focusShown, selected]);
   const moveSection = (i: number, d: -1 | 1) => {
     const list = [...doc.sections];
     const j = i + d;
