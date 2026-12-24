@@ -4,13 +4,25 @@
 //! Setiap item mengirim event `menu://action` berisi id item ke jendela
 //! operator; tindakannya dijalankan di frontend (OperatorApp).
 
+#[cfg(desktop)]
 use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItemBuilder, SubmenuBuilder};
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+#[cfg(desktop)]
+use tauri::{Emitter, Manager};
+use tauri::{AppHandle, Runtime};
 
+#[cfg_attr(mobile, allow(dead_code))]
 pub const MENU_EVENT: &str = "menu://action";
+#[cfg_attr(mobile, allow(dead_code))]
 pub const MAIN_WINDOW: &str = "main";
 
+/// Tablet: tidak ada bilah menu; menu yang sama tampil di dalam aplikasi (frontend).
+#[cfg(mobile)]
+pub fn install<R: Runtime>(_app: &AppHandle<R>, _lang: &str) -> tauri::Result<()> {
+    Ok(())
+}
+
 /// Label menu dalam bahasa Inggris; teks Indonesia adalah kuncinya.
+#[cfg(desktop)]
 fn english(text: &str) -> &str {
     match text {
         "Berkas" => "File",
@@ -68,6 +80,7 @@ fn english(text: &str) -> &str {
 }
 
 /// Memasang menu di jendela operator sesuai bahasa di pengaturan.
+#[cfg(desktop)]
 pub fn install<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<()> {
     let menu = build(app, lang == "en")?;
     #[cfg(target_os = "macos")]
@@ -79,6 +92,7 @@ pub fn install<R: Runtime>(app: &AppHandle<R>, lang: &str) -> tauri::Result<()> 
     Ok(())
 }
 
+#[cfg(desktop)]
 pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>> {
     let tr = |text: &'static str| if en { english(text) } else { text };
     let item = |id: &str, text: &'static str, accel: Option<&str>| {
@@ -176,6 +190,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>>
         .build()
 }
 
+#[cfg(desktop)]
 pub fn handle<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     let id = event.id().as_ref();
     if id == "app.quit" {

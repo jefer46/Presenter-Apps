@@ -12,7 +12,9 @@
 use std::time::Duration;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, LogicalSize, Manager, Monitor, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
+#[cfg(desktop)]
+use tauri::{LogicalSize, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, Monitor, PhysicalPosition};
 
 use crate::db::Db;
 use crate::error::Result;
@@ -23,6 +25,7 @@ pub const STAGE_WINDOW: &str = "stage";
 pub const DISPLAY_EVENT: &str = "display://changed";
 
 /// Tempat jendela tampilan.
+#[cfg_attr(mobile, allow(dead_code))]
 pub enum Placement {
     /// Layar penuh tanpa bingkai di monitor ini.
     Fullscreen(Monitor),
@@ -31,6 +34,7 @@ pub enum Placement {
 }
 
 /// Pengaturan tampilan yang relevan.
+#[cfg_attr(mobile, allow(dead_code))]
 pub struct DisplaySettings {
     /// Nama monitor, "auto", atau "window".
     pub output_monitor: String,
@@ -84,7 +88,21 @@ pub fn resolve(app: &AppHandle, choice: &str, single_fullscreen: bool) -> Result
     Ok(Placement::Windowed)
 }
 
+/// Tablet (Android): tidak ada jendela; proyektor tampil otomatis di layar
+/// HDMI lewat MainActivity (Presentation), jadi penempatan tidak berlaku.
+#[cfg(mobile)]
+pub fn place(_app: &AppHandle, _label: &str, _placement: &Placement) -> Result<()> {
+    Ok(())
+}
+
+#[cfg(mobile)]
+pub async fn open(app: &AppHandle, _label: &str, _title: &str, _placement: Placement) -> Result<()> {
+    emit_status(app);
+    Ok(())
+}
+
 /// Memindahkan jendela yang sudah terbuka ke tempatnya.
+#[cfg(desktop)]
 pub fn place(app: &AppHandle, label: &str, placement: &Placement) -> Result<()> {
     let Some(window) = app.get_webview_window(label) else { return Ok(()) };
     match placement {
@@ -117,6 +135,7 @@ pub fn place(app: &AppHandle, label: &str, placement: &Placement) -> Result<()> 
 /// Membuka jendela tampilan (atau menampilkannya bila sudah ada).
 /// Harus dipanggil dari konteks async: membuat jendela dari command
 /// sinkron bisa deadlock di Windows.
+#[cfg(desktop)]
 pub async fn open(app: &AppHandle, label: &str, title: &str, placement: Placement) -> Result<()> {
     if let Some(window) = app.get_webview_window(label) {
         place(app, label, &placement)?;
@@ -179,6 +198,20 @@ pub struct DisplayStatus {
     pub output_monitor: Option<String>,
 }
 
+#[cfg(mobile)]
+pub fn status(app: &AppHandle) -> Result<DisplayStatus> {
+    // Layar HDMI terhubung bila tampilan proyektor (Presentation) aktif menarik status.
+    let connected = app.state::<crate::bridge::Bridge>().output_connected();
+    Ok(DisplayStatus {
+        monitor_count: if connected { 2 } else { 1 },
+        extended: connected,
+        output_open: connected,
+        output_fullscreen: connected,
+        output_monitor: connected.then(|| "HDMI".to_string()),
+    })
+}
+
+#[cfg(desktop)]
 pub fn status(app: &AppHandle) -> Result<DisplayStatus> {
     let monitors = app.available_monitors()?;
     let output = app.get_webview_window(OUTPUT_WINDOW);
@@ -199,8 +232,10 @@ pub fn emit_status(app: &AppHandle) {
     }
 }
 
+#[cfg(desktop)]
 type Signature = Vec<(String, i32, i32, u32, u32)>;
 
+#[cfg(desktop)]
 fn signature(app: &AppHandle) -> Signature {
     app.available_monitors()
         .map(|list| {
@@ -215,6 +250,7 @@ fn signature(app: &AppHandle) -> Signature {
 }
 
 /// Dipanggil saat monitor berubah (dan sekali saat aplikasi mulai).
+#[cfg(desktop)]
 async fn on_monitors_changed(app: &AppHandle) -> Result<()> {
     let s = read_settings(app)?;
     let placement = resolve(app, &s.output_monitor, s.single_fullscreen)?;
@@ -228,7 +264,24 @@ async fn on_monitors_changed(app: &AppHandle) -> Result<()> {
     Ok(())
 }
 
+/// Tablet: status layar HDMI dikirim ulang bila berubah.
+#[cfg(mobile)]
+pub fn watch(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut last = None;
+        loop {
+            let now = status(&app).ok();
+            if now != last {
+                emit_status(&app);
+                last = now;
+            }
+            std::thread::sleep(Duration::from_secs(2));
+        }
+    });
+}
+
 /// Memantau perubahan monitor setiap 2 detik di thread tersendiri.
+#[cfg(desktop)]
 pub fn watch(app: AppHandle) {
     std::thread::spawn(move || {
         // Beri waktu jendela operator tampil dulu.

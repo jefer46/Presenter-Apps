@@ -47,6 +47,7 @@ interface Drag {
   height: number;
   origin: SlideElement;
   moved: boolean;
+  editOnClick?: boolean;
 }
 
 /** Jarak tarik ke garis bantu (persen). */
@@ -152,6 +153,8 @@ export function FreeSlideEditor(props: Props) {
     setLayerState(value);
   }, []);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedIdRef = useRef<string | null>(null);
+  selectedIdRef.current = selectedId;
   const [editingId, setEditingId] = useState<string | null>(null);
   const [scope, setScope] = useState<LayerScope>("slide");
   const [guides, setGuides] = useState<{ v: number[]; h: number[] }>({ v: [], h: [] });
@@ -195,7 +198,8 @@ export function FreeSlideEditor(props: Props) {
   };
 
   const addText = () => {
-    const id = add({ kind: "text", x: 15, y: 38, w: 70, h: 24, text: t("Teks baru"), size: 8, align: "center", valign: "middle", shadow: true });
+    // Kotak kosong: langsung diketik di slide; dibuang lagi bila tetap kosong.
+    const id = add({ kind: "text", x: 15, y: 38, w: 70, h: 24, text: "", size: 8, align: "center", valign: "middle", shadow: true });
     setEditingId(id);
   };
 
@@ -325,6 +329,18 @@ export function FreeSlideEditor(props: Props) {
     setEditingId(null);
   };
 
+  // Kotak teks yang selesai diketik tapi tetap kosong dibuang (klik di luar, Esc, pilih benda lain).
+  const lastEditing = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = lastEditing.current;
+    lastEditing.current = editingId;
+    if (!prev || prev === editingId) return;
+    const el = layerRef.current.elements.find((x) => x.id === prev);
+    if (el?.kind !== "text" || (el.text ?? "").replace(/\u200b/g, "").trim()) return;
+    commit((cur) => ({ ...cur, elements: cur.elements.filter((x) => x.id !== prev) }));
+    setSelectedId((id) => (id === prev ? null : id));
+  }, [editingId, commit]);
+
   const duplicate = (id: string) => {
     const el = layerRef.current.elements.find((e) => e.id === id);
     if (!el) return;
@@ -378,8 +394,20 @@ export function FreeSlideEditor(props: Props) {
     e.stopPropagation();
     const rect = stageRef.current?.getBoundingClientRect();
     if (!rect) return;
+    const wasSelected = selectedIdRef.current === el.id;
     setSelectedId(el.id);
-    drag.current = { id: el.id, handle, startX: e.clientX, startY: e.clientY, width: rect.width, height: rect.height, origin: el, moved: false };
+    drag.current = {
+      id: el.id,
+      handle,
+      startX: e.clientX,
+      startY: e.clientY,
+      width: rect.width,
+      height: rect.height,
+      origin: el,
+      moved: false,
+      // Klik (tanpa seret) pada kotak teks yang sudah terpilih: langsung ketik di slide.
+      editOnClick: wasSelected && !handle && el.kind === "text",
+    };
   };
 
   useEffect(() => {
@@ -424,6 +452,8 @@ export function FreeSlideEditor(props: Props) {
       setLayer({ ...cur, elements: cur.elements.map((el) => (el.id === d.id ? { ...el, ...next } : el)) });
     };
     const up = () => {
+      const d = drag.current;
+      if (d && !d.moved && d.editOnClick) setEditingId(d.id);
       drag.current = null;
       setGuides({ v: [], h: [] });
     };
@@ -709,7 +739,11 @@ export function FreeSlideEditor(props: Props) {
                       onDoubleClick={() => el.kind === "text" && setEditingId(el.id)}
                     >
                       {editingId === el.id && el.kind === "text" ? (
-                        <InlineText el={el} onChange={(text) => updateElement(el.id, { text })} onDone={() => setEditingId(null)} />
+                        <InlineText
+                          el={el}
+                          onChange={(text) => updateElement(el.id, { text })}
+                          onDone={() => setEditingId(null)}
+                        />
                       ) : (
                         <ElementContent el={el} sharp />
                       )}
@@ -732,7 +766,7 @@ export function FreeSlideEditor(props: Props) {
             </div>
           </div>
           <p className="free-editor__tips">
-            <kbd>{t("Klik")}</kbd> {t("pilih")} · <kbd>{t("Klik 2×")}</kbd> {t("ketik")} · <kbd>{t("Seret")}</kbd> {t("pindah")} ·{" "}
+            <kbd>{t("Klik")}</kbd> {t("pilih")} · <kbd>{t("Klik lagi")}</kbd> {t("ketik")} · <kbd>{t("Seret")}</kbd> {t("pindah")} ·{" "}
             <kbd>Shift</kbd> {t("proporsional")} · <kbd>Alt</kbd> {t("tanpa garis bantu")} · <kbd>Ctrl+B/I/U</kbd> {t("format")} · <kbd>Del</kbd>{" "}
             {t("hapus")} · <kbd>Ctrl+D</kbd> {t("gandakan")} · <kbd>←↑→↓</kbd> {t("geser")}
           </p>
@@ -882,6 +916,7 @@ function InlineText({ el, onChange, onDone }: { el: SlideElement; onChange: (tex
         ariaLabel={t("Teks")}
         value={el.text ?? ""}
         onChange={onChange}
+        placeholder={t("Ketik teks di sini…")}
         toolbar={false}
         className="rte--inline"
         areaStyle={style}
@@ -1346,12 +1381,6 @@ function ElementPanel({
             <ToolButton icon="trash" title={t("Hapus (Delete)")} onClick={onRemove} />
           </span>
         </h4>
-        {isText && (
-          <div className="field">
-            <span>{t("Teks")}</span>
-            <RichTextEditor ariaLabel={t("Teks")} rows={4} value={el.text ?? ""} onChange={(text) => onChange({ text })} />
-          </div>
-        )}
         {isMedia && (
           <div className="field">
             <span>{t("Gambar, GIF, atau video")}</span>

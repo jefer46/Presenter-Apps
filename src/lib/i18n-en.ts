@@ -1129,4 +1129,6 @@ export const EN: Record<string, string> = {
   "Klik untuk tampilkan; Ctrl+klik untuk memilih slide yang akan ditambahkan": "Click to show; Ctrl+click to select slides to add",
   "+ {n} slide ke Ibadah": "+ {n} slides to Service",
   "Tambahkan semua bait lagu ini": "Add every part of this song",
+  "Ketik teks di sini…": "Type text here…",
+  "Klik lagi": "Click again",
 };

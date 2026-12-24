@@ -1,10 +1,12 @@
 mod bible;
+mod bridge;
 mod commands;
 mod custom_theme;
 mod db;
 mod display;
 mod docx;
 mod error;
+mod files;
 mod layer;
 mod ewb;
 mod live;
@@ -22,10 +24,16 @@ use tauri::{Listener, Manager, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Bilah menu hanya di desktop; di tablet menu tampil di dalam aplikasi.
+    #[cfg(desktop)]
+    let builder = builder.on_menu_event(menu::handle);
+    builder
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
         .manage(live::Live::default())
         .manage(remote::Remote::default())
+        .manage(bridge::Bridge::default())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
@@ -48,9 +56,14 @@ pub fn run() {
 
             // Pantau monitor: mode Extend langsung menampilkan proyektor di monitor kedua.
             display::watch(app.handle().clone());
+
+            // Tablet: layar HDMI memuat tampilan proyektor dari jembatan lokal.
+            // Di desktop hanya untuk uji (RISEN_BRIDGE=1).
+            if cfg!(mobile) || std::env::var_os("RISEN_BRIDGE").is_some() {
+                bridge::start(app.handle());
+            }
             Ok(())
         })
-        .on_menu_event(menu::handle)
         .on_window_event(|window, event| {
             // Menutup jendela operator menutup seluruh aplikasi,
             // termasuk jendela output di proyektor.
@@ -61,6 +74,9 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            files::file_localize,
+            files::file_temp_path,
+            files::file_export,
             commands::songs_search,
             commands::rwp_save,
             commands::rwp_open,
