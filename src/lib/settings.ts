@@ -75,6 +75,44 @@ export interface Settings {
   textOutline: string;
   /** Tebal garis tepi huruf, persen ukuran huruf (1–15). */
   textOutlineWidth: number;
+  /** Logo Warta per kata kunci: ibadah yang namanya memuat kata kunci memakai logo itu. */
+  wartaLogos: WartaLogoRule[];
+}
+
+export interface WartaLogoRule {
+  keyword: string;
+  mediaId: number | null;
+}
+
+/** Kata kunci bawaan (BIPRA + Lansia); logo diunggah di Pengaturan → Logo Warta. */
+export const DEFAULT_WARTA_LOGOS: WartaLogoRule[] = ["WKI", "PKB", "PEMUDA", "REMAJA", "ANAK", "LANSIA"].map((keyword) => ({
+  keyword,
+  mediaId: null,
+}));
+
+export function parseWartaLogos(raw: string | undefined): WartaLogoRule[] {
+  if (!raw) return DEFAULT_WARTA_LOGOS;
+  try {
+    const list = JSON.parse(raw) as unknown;
+    if (!Array.isArray(list)) return DEFAULT_WARTA_LOGOS;
+    return list
+      .map((r): WartaLogoRule | null => {
+        if (!r || typeof r !== "object") return null;
+        const o = r as { k?: unknown; m?: unknown };
+        const keyword = typeof o.k === "string" ? o.k.trim().toUpperCase().slice(0, 40) : "";
+        const m = Number(o.m);
+        return { keyword, mediaId: Number.isInteger(m) && m > 0 ? m : null };
+      })
+      .filter((r): r is WartaLogoRule => r !== null)
+      .slice(0, 40);
+  } catch {
+    return DEFAULT_WARTA_LOGOS;
+  }
+}
+
+/** Bentuk ringkas untuk disimpan (batas panjang nilai pengaturan). */
+export function serializeWartaLogos(rules: WartaLogoRule[]): string {
+  return JSON.stringify(rules.map((r) => ({ k: r.keyword.trim().toUpperCase(), m: r.mediaId })));
 }
 
 export const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"] as const;
@@ -135,6 +173,7 @@ export const DEFAULT_SETTINGS: Settings = {
   clockFormat: "24",
   textOutline: "",
   textOutlineWidth: 5,
+  wartaLogos: DEFAULT_WARTA_LOGOS,
 };
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -219,6 +258,7 @@ export function parseSettings(raw: Record<string, string>): Settings {
     clockFormat: oneOf(raw.clock_format, ["24", "12"] as const, d.clockFormat),
     textOutline: raw.text_outline && HEX_COLOR.test(raw.text_outline) ? raw.text_outline.toLowerCase() : "",
     textOutlineWidth: clamp(Number(raw.text_outline_width ?? d.textOutlineWidth), 1, 15, d.textOutlineWidth),
+    wartaLogos: parseWartaLogos(raw.warta_logos),
   };
 }
 
@@ -266,6 +306,7 @@ const KEY_OF: Record<keyof Settings, string> = {
   clockFormat: "clock_format",
   textOutline: "text_outline",
   textOutlineWidth: "text_outline_width",
+  wartaLogos: "warta_logos",
 };
 
 export function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void> {
@@ -276,8 +317,10 @@ export function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]
         : "off"
       : value === null || value === ""
         ? null
-        : typeof value === "object"
-          ? JSON.stringify(value)
+        : key === "wartaLogos"
+          ? serializeWartaLogos(value as WartaLogoRule[])
+          : typeof value === "object"
+            ? JSON.stringify(value)
           : String(value);
   return api.setSetting(KEY_OF[key], text);
 }

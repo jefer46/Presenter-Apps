@@ -8,7 +8,7 @@ import { Icon } from "./Icon";
 import { t } from "../lib/i18n";
 import { ask } from "../lib/dialog";
 import {
-  rememberLogo,
+  keywordLogo,
   addDays,
   servicePage,
   COLUMN_TYPES,
@@ -61,7 +61,18 @@ interface Props {
 const MediaAddedContext = createContext<(m: Media) => void>(() => undefined);
 
 /** Logo khusus (ibadah BIPRA/komisi atau sampul): unggah, ganti, hapus. Kosong = logo gereja / lambang bawaan. */
-function LogoField({ value, onChange, hint }: { value: string | null | undefined; onChange: (path: string | null) => void; hint: string }) {
+function LogoField({
+  value,
+  onChange,
+  hint,
+  auto,
+}: {
+  value: string | null | undefined;
+  onChange: (path: string | null) => void;
+  hint: string;
+  /** Logo otomatis dari Pengaturan → Logo Warta (kata kunci di nama ibadah). */
+  auto?: { keyword: string; path: string } | null;
+}) {
   const onMediaAdded = useContext(MediaAddedContext);
   const [error, setError] = useState<string | null>(null);
   const upload = async () => {
@@ -77,16 +88,20 @@ function LogoField({ value, onChange, hint }: { value: string | null | undefined
   };
   return (
     <div className="warta-logo">
-      <span className="warta-logo__box">{value ? <img src={mediaUrl(value)} alt="" /> : <Icon name="image" size={18} />}</span>
+      <span className="warta-logo__box">
+        {value || auto ? <img src={mediaUrl(value || auto!.path)} alt="" /> : <Icon name="image" size={18} />}
+      </span>
       <button type="button" className="warta-small" onClick={() => void upload()}>
-        {value ? t("Ganti logo") : t("Unggah logo")}
+        {value || auto ? t("Ganti logo") : t("Unggah logo")}
       </button>
       {value && (
         <button type="button" className="warta-small" onClick={() => onChange(null)}>
-          {t("Hapus logo")}
+          {auto ? t("Kembali ke logo {k}", { k: auto.keyword }) : t("Hapus logo")}
         </button>
       )}
-      <span className="warta-hint warta-hint--muted">{value ? null : hint}</span>
+      <span className="warta-hint warta-hint--muted">
+        {value ? null : auto ? t("otomatis: logo {k} (Pengaturan → Logo Warta)", { k: auto.keyword }) : hint}
+      </span>
       {error && <span className="warta-hint is-warn">{error}</span>}
     </div>
   );
@@ -418,11 +433,9 @@ function ServiceCard({
           <span>{t("Logo")}</span>
           <LogoField
             value={s.logo}
+            auto={keywordLogo(s.name)}
             hint={t("belum ada: memakai logo gereja")}
-            onChange={(path) => {
-              onChange({ ...s, logo: path });
-              rememberLogo(s.name, path);
-            }}
+            onChange={(path) => onChange({ ...s, logo: path })}
           />
         </div>
       )}

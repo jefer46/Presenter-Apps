@@ -1615,3 +1615,32 @@
   flex: none;
   margin: 0;
 }
+
+/* Pengaturan → Logo Warta */
+.warta-logos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+}
+.warta-logos__head,
+.warta-logos__row {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+.warta-logos__head {
+  font-size: 12px;
+  color: var(--muted);
+}
+.warta-logos__logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.warta-logos__logo select {
+  flex: 1;
+  min-width: 0;
+}

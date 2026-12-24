@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   dateTile,
-  rememberLogo,
+  keywordLogo,
+  setWartaKeywordLogos,
   servicePage,
   setWartaLogo,
   WARTA_THEMES,
@@ -193,16 +194,26 @@ describe("logo per ibadah", () => {
     expect(pb.k === "service" && pb.logo).toBe("/m/gereja.png");
     setWartaLogo(null);
   });
-  it("logo diingat per nama ibadah untuk minggu berikutnya", () => {
-    const store = new Map<string, string>();
-    vi.stubGlobal("localStorage", {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => void store.set(k, v),
-    });
-    rememberLogo("ibadah pkb", "/m/pkb.png");
-    expect(newService("IBADAH PKB").logo).toBe("/m/pkb.png");
-    rememberLogo("IBADAH PKB", null);
-    expect(newService("IBADAH PKB").logo).toBeNull();
-    vi.unstubAllGlobals();
+  it("logo otomatis dari kata kunci nama ibadah; logo khusus tetap menang", () => {
+    setWartaLogo("/m/gereja.png");
+    setWartaKeywordLogos([
+      { keyword: "wki", path: "/m/wki.png" },
+      { keyword: "PEMUDA", path: "/m/pemuda.png" },
+      { keyword: "PEMUDA WILAYAH", path: "/m/wilayah.png" },
+    ]);
+    const logo = (name: string, own: string | null = null) => {
+      const p = servicePage({ ...newService(name), logo: own }, "hijau");
+      return p.k === "service" ? p.logo : null;
+    };
+    expect(logo("IBADAH WKI")).toBe("/m/wki.png");
+    expect(logo("Ibadah wki rayon 2")).toBe("/m/wki.png");
+    expect(logo("IBADAH PEMUDA WILAYAH")).toBe("/m/wilayah.png");
+    expect(logo("IBADAH PEMUDA")).toBe("/m/pemuda.png");
+    // Kata kunci harus kata utuh: "WKIX" bukan WKI.
+    expect(logo("IBADAH WKIX")).toBe("/m/gereja.png");
+    expect(logo("IBADAH WKI", "/m/khusus.png")).toBe("/m/khusus.png");
+    expect(keywordLogo("IBADAH LANSIA")).toBeNull();
+    setWartaKeywordLogos([]);
+    setWartaLogo(null);
   });
 });

@@ -7,6 +7,7 @@ import type { Media, MonitorInfo } from "../lib/types";
 import { Modal } from "./Modal";
 import { pickAndImportMedia } from "../lib/mediaImport";
 import { RemoteSettings } from "./RemoteSettings";
+import { WartaLogoSettings } from "./WartaLogoSettings";
 import { t } from "../lib/i18n";
 
 interface Props {
@@ -23,7 +24,7 @@ interface Props {
 }
 
 /** Pengaturan ditampilkan per bagian, supaya tidak terlalu banyak sekaligus. */
-export type SettingsSection = "display" | "app" | "slide" | "message" | "props" | "remote" | "church";
+export type SettingsSection = "display" | "app" | "slide" | "message" | "props" | "remote" | "church" | "warta";
 
 export const SETTINGS_SECTIONS: { id: SettingsSection; label: string; hint: string }[] = [
   { id: "display", label: "Layar proyektor", hint: "Monitor, Extend/Duplicate, layar panggung" },
@@ -31,6 +32,7 @@ export const SETTINGS_SECTIONS: { id: SettingsSection; label: string; hint: stri
   { id: "message", label: "Pesan di layar", hint: "Gaya, ukuran, dan kecepatan pesan berjalan" },
   { id: "props", label: "Props di pojok layar", hint: "Logo kecil dan jam di pojok" },
   { id: "church", label: "Gereja dan logo", hint: "Nama gereja dan layar logo" },
+  { id: "warta", label: "Logo Warta", hint: "Logo otomatis per ibadah: WKI, PKB, Lansia, …" },
   { id: "remote", label: "Remote HP (Android)", hint: "Kendali slide dari ponsel" },
   { id: "app", label: "Tampilan aplikasi", hint: "Tema gelap/terang dan bahasa" },
 ];
@@ -553,6 +555,7 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
       )}
 
       {section === "remote" && <RemoteSettings settings={settings} onError={onError} />}
+      {section === "warta" && <WartaLogoSettings settings={settings} media={media} onMediaAdded={onMediaAdded} onError={onError} />}
 
       {section === "church" && (
       <section className="settings__section">

@@ -64,7 +64,7 @@ import { SettingsDialog, type SettingsSection } from "../components/SettingsDial
 import { TransitionDialog } from "../components/TransitionDialog";
 import { ServiceItemEditor, type NewItemTemplate } from "../components/ServiceItemEditor";
 import { WartaEditor } from "../components/WartaEditor";
-import { setWartaLogo } from "../lib/warta";
+import { setWartaKeywordLogos, setWartaLogo } from "../lib/warta";
 import { praiseBody, sermonBody } from "../lib/sermon";
 import { ServicePanel } from "../components/ServicePanel";
 import { SlideGrid } from "../components/SlideGrid";
@@ -313,6 +313,12 @@ export function OperatorApp() {
 
   // ---- Media
   const [media, setMedia] = useState<Media[]>([]);
+  // Logo Warta per kata kunci (Pengaturan → Logo Warta): "IBADAH WKI" memakai logo WKI.
+  const wartaKeywordLogos = settings.wartaLogos
+    .map((r) => ({ keyword: r.keyword, path: media.find((m) => m.id === r.mediaId && !m.missing)?.path ?? "" }))
+    .filter((r) => r.keyword && r.path);
+  setWartaKeywordLogos(wartaKeywordLogos);
+  const wartaKeywordKey = wartaKeywordLogos.map((r) => `${r.keyword}=${r.path}`).join("|");
   const [selectedMediaId, setSelectedMediaId] = useState<number | null>(null);
   const refreshMedia = useCallback(() => api.listMedia().then(setMedia).catch(report), [report]);
   // File unggahan dihapus dari pemilih latar (tema, editor slide, dsb.).
@@ -643,6 +649,7 @@ export function OperatorApp() {
       settings.uiLanguage,
       settings.minFontSize,
       logo?.path,
+      wartaKeywordKey,
       settings.fontMode,
       settings.uniformFontSize,
       settings.aspectRatio,
@@ -2094,6 +2101,7 @@ export function OperatorApp() {
       case "settings.message":
       case "settings.props":
       case "settings.church":
+      case "settings.warta":
       case "settings.remote":
       case "settings.app":
         setSettingsSection(id.slice("settings.".length) as SettingsSection);

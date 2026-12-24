@@ -69,6 +69,7 @@ fn english(text: &str) -> &str {
         "Transisi Slide…" => "Slide Transitions…",
         "Props di Pojok Layar…" => "Corner Props…",
         "Gereja dan Logo…" => "Church and Logo…",
+        "Logo Warta…" => "Bulletin Logos…",
         "Remote HP (Android)…" => "Phone Remote (Android)…",
         "Tampilan Aplikasi dan Bahasa…" => "App Appearance and Language…",
         "Bantuan" => "Help",
@@ -173,6 +174,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>>
         .item(&item("settings.message", "Pesan di Layar…", None)?)
         .item(&item("settings.props", "Props di Pojok Layar…", None)?)
         .item(&item("settings.church", "Gereja dan Logo…", None)?)
+        .item(&item("settings.warta", "Logo Warta…", None)?)
         .item(&item("settings.remote", "Remote HP (Android)…", None)?)
         .separator()
         .item(&item("settings.app", "Tampilan Aplikasi dan Bahasa…", None)?)

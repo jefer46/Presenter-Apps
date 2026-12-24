@@ -255,34 +255,29 @@ export function wartaId(): string {
   return `w${Date.now().toString(36)}${seq.toString(36)}`;
 }
 
-const LOGOS_KEY = "presenter.wartaLogos";
+// ---------- Logo per kata kunci (Pengaturan → Logo Warta) ----------
 
-function logoMap(): Record<string, string> {
-  try {
-    const m = JSON.parse(localStorage.getItem(LOGOS_KEY) ?? "{}") as unknown;
-    return m && typeof m === "object" ? (m as Record<string, string>) : {};
-  } catch {
-    return {};
-  }
+let keywordLogos: { keyword: string; path: string }[] = [];
+
+/** Logo per kata kunci, mis. { keyword: "WKI", path }: ibadah "IBADAH WKI" memakai logo WKI. */
+export function setWartaKeywordLogos(list: { keyword: string; path: string }[]): void {
+  // Kata kunci terpanjang dulu: "PEMUDA WILAYAH" mengalahkan "PEMUDA".
+  keywordLogos = list
+    .map((l) => ({ keyword: l.keyword.trim().toUpperCase(), path: l.path }))
+    .filter((l) => l.keyword && l.path)
+    .sort((a, b) => b.keyword.length - a.keyword.length);
 }
 
-/** Logo terakhir yang dipakai untuk nama ibadah ini (mis. "IBADAH PKB"), agar minggu depan terisi sendiri. */
-export function rememberedLogo(name: string): string | null {
-  const key = name.trim().toUpperCase();
-  return key ? (logoMap()[key] ?? null) : null;
+function hasWord(text: string, word: string): boolean {
+  const esc = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^A-Z0-9])${esc}($|[^A-Z0-9])`).test(text);
 }
 
-export function rememberLogo(name: string, path: string | null): void {
-  const key = name.trim().toUpperCase();
-  if (!key) return;
-  try {
-    const m = logoMap();
-    if (path) m[key] = path;
-    else delete m[key];
-    localStorage.setItem(LOGOS_KEY, JSON.stringify(m));
-  } catch {
-    // Penyimpanan lokal penuh/tidak tersedia: logo tetap tersimpan di warta ini.
-  }
+/** Logo otomatis untuk nama ibadah berdasarkan kata kunci, atau null. */
+export function keywordLogo(name: string): { keyword: string; path: string } | null {
+  const text = name.trim().toUpperCase();
+  if (!text) return null;
+  return keywordLogos.find((l) => hasWord(text, l.keyword)) ?? null;
 }
 
 export function newService(name = "", date = ""): WartaService {
@@ -297,7 +292,7 @@ export function newService(name = "", date = ""): WartaService {
     place: "",
     rows: [],
     note: "",
-    logo: rememberedLogo(name),
+    logo: null,
   };
 }
 
@@ -523,7 +518,7 @@ export function servicePage(s: WartaService, theme: WartaTheme): WartaPage {
   return {
     k: "service",
     theme,
-    logo: s.logo || wartaLogo,
+    logo: s.logo || keywordLogo(s.name)?.path || wartaLogo,
     name: s.name.trim() || "IBADAH",
     date: s.date ? longDate(s.date) : "",
     tile: s.date ? dateTile(s.date) : null,

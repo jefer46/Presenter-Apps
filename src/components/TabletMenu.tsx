@@ -65,6 +65,7 @@ const GROUPS: { title: string; items: [id: string, label: string][] }[] = [
       ["settings.message", "Pesan di Layar…"],
       ["settings.props", "Props di Pojok Layar…"],
       ["settings.church", "Gereja dan Logo…"],
+      ["settings.warta", "Logo Warta…"],
       ["settings.remote", "Remote HP (Android)…"],
       ["settings.app", "Tampilan Aplikasi dan Bahasa…"],
     ],

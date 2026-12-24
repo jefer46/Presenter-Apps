@@ -54,7 +54,17 @@ pub const KEYS: &[&str] = &[
     "clock_format",      // jam 24 (bawaan) atau 12
     "text_outline",      // garis tepi huruf slide bawaan "#rrggbb"; kosong = tanpa
     "text_outline_width", // tebal garis tepi huruf, persen tinggi huruf: 1–15
+    "warta_logos",       // JSON logo Warta per kata kunci ibadah: [{"k":"WKI","m":<id media>}]
 ];
+
+/// Panjang nilai maksimum; daftar logo Warta (JSON) boleh lebih panjang.
+fn max_len(key: &str) -> usize {
+    if key == "warta_logos" {
+        4000
+    } else {
+        500
+    }
+}
 
 pub fn all(conn: &Connection) -> Result<HashMap<String, String>> {
     let mut stmt = conn.prepare_cached("SELECT key, value FROM settings")?;
@@ -74,7 +84,7 @@ pub fn set(conn: &Connection, key: &str, value: Option<&str>) -> Result<()> {
         return Err(Error::Invalid(format!("Pengaturan tidak dikenal: {key}")));
     }
     match value.map(str::trim).filter(|v| !v.is_empty()) {
-        Some(v) if v.len() > 500 => Err(Error::Invalid("Nilai pengaturan terlalu panjang".into())),
+        Some(v) if v.len() > max_len(key) => Err(Error::Invalid("Nilai pengaturan terlalu panjang".into())),
         Some(v) => {
             conn.execute(
                 "INSERT INTO settings (key, value) VALUES (?1, ?2)
@@ -106,5 +116,14 @@ mod tests {
         set(&conn, "church_name", Some("")).unwrap();
         assert_eq!(get(&conn, "church_name").unwrap(), None);
         assert!(set(&conn, "rahasia", Some("x")).is_err());
+    }
+
+    #[test]
+    fn warta_logos_may_be_longer() {
+        let conn = open_in_memory().unwrap();
+        let long = format!("[{}]", vec![r#"{"k":"IBADAH KATEGORIAL","m":123}"#; 30].join(","));
+        assert!(long.len() > 500);
+        set(&conn, "warta_logos", Some(&long)).unwrap();
+        assert!(set(&conn, "church_name", Some(&long)).is_err());
     }
 }
