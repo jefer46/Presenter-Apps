@@ -54,7 +54,14 @@ function Body({ page }: { page: WartaPage }) {
           {page.date && <div className="warta__date">{page.date}</div>}
           {page.time && <div className="warta__time">{page.time}</div>}
           {page.note && <div className="warta__note">{page.note}</div>}
-          {page.lines.length > 0 && (
+          {page.stacked && page.lines[0] ? (
+            <div className="warta__places warta__places--stacked">
+              <div className="warta__place-label">{page.lines[0].label} :</div>
+              <div>
+                <span>{page.lines[0].value}</span>
+              </div>
+            </div>
+          ) : page.lines.length > 0 && (
             <div className="warta__places">
               {page.lines.map((l, i) => (
                 <div key={i}>

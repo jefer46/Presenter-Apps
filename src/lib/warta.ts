@@ -103,6 +103,8 @@ export type WartaPage =
       tile?: { dow: string; day: string; month: string } | null;
       time: string;
       lines: WartaPlaceRow[];
+      /** Satu tempat: "Tempat :" di baris sendiri, nama tempat di bawahnya. */
+      stacked?: boolean;
       note: string;
     }
   | {
@@ -494,6 +496,7 @@ export function servicePage(s: WartaService, theme: WartaTheme): WartaPage {
     tile: s.date ? dateTile(s.date) : null,
     time: timeText(s),
     lines,
+    stacked: s.placeMode !== "rows" && lines.length > 0,
     note: s.note.trim(),
   };
 }
