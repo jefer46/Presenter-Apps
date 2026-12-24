@@ -206,11 +206,13 @@ jobs:
           fi
       - name: Build APK tablet (arm64)
         env:
-          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
           RISEN_KEYSTORE_PASSWORD: ${{ secrets.RISEN_KEYSTORE_PASSWORD }}
           RISEN_KEY_ALIAS: ${{ secrets.RISEN_KEY_ALIAS }}
           RISEN_KEY_PASSWORD: ${{ secrets.RISEN_KEY_PASSWORD }}
         run: |
+          # NDK bawaan runner GitHub.
+          export NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          echo "NDK: $NDK_HOME"
           npx tauri android build --apk --target aarch64
           mkdir -p dist
           cp "$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)" "dist/RISEN-Presenter-Tablet_${APP_VERSION}.apk"
