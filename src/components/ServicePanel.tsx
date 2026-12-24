@@ -142,21 +142,33 @@ export function ServicePanel(props: Props) {
           <Icon name="library" />
         </button>
       </div>
-      <div className="row service__actions">
-        <button type="button" onClick={() => openForm("new")}>
-          {t("+ Baru")}
+      {/* Ringkas: hanya ikon, keterangan di tooltip. */}
+      <div className="row service__actions service__actions--icons">
+        <button type="button" onClick={() => openForm("new")} title={t("Ibadah baru")} aria-label={t("Ibadah baru")}>
+          <Icon name="newDoc" size={18} />
         </button>
-        <button type="button" className="primary" onClick={props.onImport} title={t("Buka file ibadah (.rwp) atau impor dari Word/PowerPoint")}>
-          {t("Import")}
+        <button
+          type="button"
+          className="primary"
+          onClick={props.onImport}
+          title={t("Buka file ibadah (.rwp) atau impor dari Word/PowerPoint")}
+          aria-label={t("Import")}
+        >
+          <Icon name="import" size={18} />
         </button>
         {service && (
-          <button type="button" onClick={() => openForm("duplicate")} title={t("Salin untuk minggu berikutnya")}>
-            {t("Salin")}
+          <button type="button" onClick={() => openForm("duplicate")} title={t("Salin untuk minggu berikutnya")} aria-label={t("Salin")}>
+            <Icon name="copy" size={18} />
           </button>
         )}
         {service && (
-          <button type="button" onClick={props.onSaveFile} title={t("Simpan ibadah ini ke file .rwp untuk dibuka di komputer lain (Ctrl+Shift+S)")}>
-            {t("Simpan File")}
+          <button
+            type="button"
+            onClick={props.onSaveFile}
+            title={t("Simpan ibadah ini ke file .rwp untuk dibuka di komputer lain (Ctrl+Shift+S)")}
+            aria-label={t("Simpan File")}
+          >
+            <Icon name="save" size={18} />
           </button>
         )}
       </div>

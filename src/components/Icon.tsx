@@ -75,6 +75,8 @@ const PATHS = {
   pause: "M7.5 5h3v14h-3zM13.5 5h3v14h-3z",
   cornerLogo: "M3 4h18v16H3zM14 7h4v4h-4z",
   clearAll: "M4 20h16M7 16 17 6l-3-3L4 13l3 3zM10 9l3 3M18 13l3 3M21 13l-3 3",
+  save: "M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6",
+  newDoc: "M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14h6",
   zoom: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20M8 10.5h5",
 } as const;
 

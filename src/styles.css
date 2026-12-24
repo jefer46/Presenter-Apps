@@ -6259,3 +6259,14 @@ div.free-el__input {
   color: #fff;
   background: color-mix(in srgb, var(--live) 70%, transparent);
 }
+.service__actions--icons {
+  gap: 4px;
+}
+.service .service__actions--icons button {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 34px;
+  padding: 0;
+}
