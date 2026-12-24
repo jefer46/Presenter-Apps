@@ -62,7 +62,7 @@
   width: 14cqh;
   height: 0.8cqh;
   margin: 3.4cqh auto 0;
-  border-radius: 1cqh;
+  border-radius: 0;
   background: var(--slide-accent);
 }
 .slide[data-theme="samudra"][data-layout="closing"] .slide__decor::before {
@@ -136,7 +136,7 @@
   right: auto;
   transform: translateX(-50%);
   padding: 0.6cqh 2.6cqh;
-  border-radius: 3cqh;
+  border-radius: 0;
   white-space: nowrap;
   color: #ffffff;
   background: rgb(75 42 133 / 0.7);
@@ -730,7 +730,7 @@
   max-width: 78cqw;
   padding: 7cqh 8cqh;
   border: 0.25cqh solid rgb(255 255 255 / 0.2);
-  border-radius: 4.5cqh;
+  border-radius: 0;
   background: rgb(255 255 255 / 0.07);
   backdrop-filter: blur(2.5cqh);
   -webkit-backdrop-filter: blur(2.5cqh);

@@ -1,3 +1,16 @@
+/* Gaya kotak: tidak ada sudut lengkung di seluruh tampilan aplikasi (kontrol bawaan juga). */
+*,
+*::before,
+*::after {
+  border-radius: 0;
+}
+::-webkit-slider-thumb {
+  border-radius: 0;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 0;
+}
+
 :root {
   --bg: #12161f;
   --panel: #1a2030;
@@ -8,7 +21,7 @@
   --accent: #f5c451;
   --live: #e5484d;
   --danger: #e5484d;
-  --radius: 8px;
+  --radius: 0;
 
   /* Tampilan slide (nanti diganti sistem tema). */
   --slide-bg: #0b1a33;
@@ -41,7 +54,7 @@ button {
   color: var(--text);
   background: var(--panel-2);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 0;
   padding: 6px 12px;
   cursor: pointer;
 }
@@ -69,7 +82,7 @@ textarea {
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 0;
   padding: 7px 9px;
   width: 100%;
 }
@@ -89,7 +102,7 @@ kbd {
   padding: 1px 5px;
   border: 1px solid var(--border);
   border-bottom-width: 2px;
-  border-radius: 4px;
+  border-radius: 0;
   color: var(--muted);
 }
 
@@ -277,7 +290,7 @@ h3 {
   display: inline-block;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--live);
   margin-right: 4px;
 }
@@ -302,7 +315,7 @@ h3 {
   overflow: hidden;
   background: var(--slide-bg);
   color: var(--slide-text);
-  border-radius: 4px;
+  border-radius: 0;
   isolation: isolate;
 }
 .slide--black {
@@ -353,7 +366,7 @@ h3 {
   font-size: 0.6em;
   vertical-align: 0.25em;
   border: 0.06em solid currentColor;
-  border-radius: 0.2em;
+  border-radius: 0;
   opacity: 0.85;
 }
 .slide__caption {
@@ -447,7 +460,7 @@ body.output {
   padding: 16px;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 0;
 }
 .editor__grid {
   display: grid;
@@ -531,7 +544,7 @@ select {
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 0;
   padding: 5px 8px;
 }
 
@@ -602,7 +615,7 @@ button.link:hover {
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 0;
   background: var(--panel-2);
 }
 .danger-zone {
@@ -643,7 +656,7 @@ button.link:hover {
   display: flex;
   align-items: stretch;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 0;
 }
 .item-row:hover {
   background: var(--panel-2);
@@ -706,7 +719,7 @@ button.link:hover {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--panel-2);
   color: var(--muted);
   border: 1px solid var(--border);
@@ -737,7 +750,7 @@ button.link:hover {
   max-height: 46vh;
   overflow: auto;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 0;
   padding: 4px;
 }
 .checkbox {
@@ -809,7 +822,7 @@ button.link:hover {
 }
 .theme-filter .chip {
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: 0;
 }
 .theme-filter .chip.is-selected {
   border-color: var(--accent);
@@ -854,7 +867,7 @@ button.link:hover {
   gap: 4px;
 }
 .theme-card__slides .slide {
-  border-radius: 2px;
+  border-radius: 0;
 }
 .theme-card__name {
   display: flex;
@@ -1219,7 +1232,7 @@ html[data-message-motion="static"] .slide__message span {
 }
 .stage__status {
   padding: 0.3vh 1vw;
-  border-radius: 0.6vh;
+  border-radius: 0;
   background: #e5484d;
   color: #fff;
   font-weight: 700;
@@ -1277,7 +1290,7 @@ html[data-message-motion="static"] .slide__message span {
 }
 .stage__message {
   padding: 1vh 1.5vw;
-  border-radius: 0.8vh;
+  border-radius: 0;
   background: rgb(200 30 40 / 0.9);
   font-size: 3vh;
   font-weight: 700;
@@ -1322,7 +1335,7 @@ html[data-message-motion="static"] .slide__message span {
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: 0;
   background: #000;
   color: var(--muted);
 }
@@ -1385,7 +1398,7 @@ html[data-message-motion="static"] .slide__message span {
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: 0;
   background: #000;
   color: var(--muted);
 }
@@ -1435,7 +1448,7 @@ html[data-message-motion="static"] .slide__message span {
   margin: 0;
   padding: 6px 10px 10px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 0;
 }
 .settings__radios legend {
   padding: 0 4px;
@@ -1444,7 +1457,7 @@ html[data-message-motion="static"] .slide__message span {
 }
 .display-status {
   padding: 8px 10px;
-  border-radius: var(--radius);
+  border-radius: 0;
   border: 1px solid #6b5520;
   background: rgb(245 196 81 / 0.08);
 }
@@ -1520,7 +1533,7 @@ html[data-message-motion="static"] .slide__message span {
   --live: #ff4d5a;
   --ok: #3ecf8e;
   --danger: #ff5c66;
-  --radius: 12px;
+  --radius: 0;
   --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px rgb(0 0 0 / 0.25);
 
   font-family: "Inter", system-ui, "Segoe UI", "Noto Sans", sans-serif;
@@ -1534,7 +1547,7 @@ html[data-message-motion="static"] .slide__message span {
 }
 
 button {
-  border-radius: 8px;
+  border-radius: 0;
   padding: 6px 11px;
   font-weight: 500;
   background: var(--panel-2);
@@ -1595,7 +1608,7 @@ textarea,
 select {
   background: #0f131b;
   border-color: var(--border);
-  border-radius: 8px;
+  border-radius: 0;
 }
 input:focus,
 textarea:focus,
@@ -1609,7 +1622,7 @@ kbd {
   font-size: 10.5px;
   line-height: 1.4;
   padding: 0 5px;
-  border-radius: 4px;
+  border-radius: 0;
   border-color: rgb(255 255 255 / 0.12);
   background: rgb(255 255 255 / 0.04);
   color: inherit;
@@ -1639,7 +1652,7 @@ h3 {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: 0;
   background: linear-gradient(135deg, #f5c451, #e98a3b);
   color: #1b1405;
   font-weight: 800;
@@ -1672,7 +1685,7 @@ h3 {
   margin-left: 8px;
   padding: 3px;
   gap: 3px;
-  border-radius: 11px;
+  border-radius: 0;
   background: #0e121a;
   border: 1px solid var(--border);
 }
@@ -1708,7 +1721,7 @@ h3 {
 .chip.display-chip {
   gap: 7px;
   padding: 5px 11px;
-  border-radius: 999px;
+  border-radius: 0;
   font-size: 12px;
   color: #e2c27a;
   border: 1px solid #5a4a22;
@@ -1717,7 +1730,7 @@ h3 {
 .display-chip .dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: 0;
   background: currentColor;
 }
 .chip.display-chip.is-ok {
@@ -1733,7 +1746,7 @@ h3 {
   gap: 12px;
   margin: 10px 14px 0;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: 0;
 }
 .error-bar {
   background: rgb(255 77 90 / 0.12);
@@ -1775,7 +1788,7 @@ h3 {
 .panel {
   padding: 14px;
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius);
+  border-radius: 0;
   background: var(--panel);
   box-shadow: var(--shadow);
 }
@@ -1794,7 +1807,7 @@ h3 {
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--border-soft);
-  border-radius: 10px;
+  border-radius: 0;
   background: #10141c;
 }
 .tabs button {
@@ -1803,7 +1816,7 @@ h3 {
   gap: 3px;
   padding: 6px 2px 5px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 0;
   font-size: 11.5px;
   color: var(--muted);
   background: transparent;
@@ -1822,7 +1835,7 @@ h3 {
 .song-item,
 .item-row,
 .media-row {
-  border-radius: 9px;
+  border-radius: 0;
 }
 .song-item.is-selected,
 .item-row.is-selected,
@@ -1838,12 +1851,12 @@ h3 {
 }
 .slide-card {
   padding: 6px;
-  border-radius: 11px;
+  border-radius: 0;
   background: var(--panel-2);
   border-color: var(--border-soft);
 }
 .slide-card .slide {
-  border-radius: 7px;
+  border-radius: 0;
   overflow: hidden;
 }
 .slide-card:hover:not(:disabled) {
@@ -1862,7 +1875,7 @@ h3 {
 
 /* Panel live */
 .live .slide {
-  border-radius: 9px;
+  border-radius: 0;
   overflow: hidden;
   box-shadow: 0 0 0 1px var(--border);
 }
@@ -1926,7 +1939,7 @@ h3 {
 }
 .modal {
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 0;
   background: var(--panel);
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.55);
 }
@@ -1955,7 +1968,7 @@ h3 {
   right: 4px;
   transform: translateY(-50%);
   padding: 3px;
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--panel-3);
   box-shadow: -10px 0 12px var(--panel-2);
 }
@@ -2248,7 +2261,7 @@ body.splash-on .operator > :not(.splash) {
   text-align: center;
   vertical-align: 0.22em;
   border: 0;
-  border-radius: 0.24em;
+  border-radius: 0;
   opacity: 1;
   box-shadow: 0 0.06em 0.25em rgb(0 0 0 / 0.3);
   /* Teks peran tidak ikut bayangan/gradasi teks tema. */
@@ -2270,7 +2283,7 @@ body.splash-on .operator > :not(.splash) {
 .stage__role {
   min-width: 2.6em;
   padding: 0.05em 0.3em;
-  border-radius: 0.2em;
+  border-radius: 0;
   text-align: center;
   font-weight: 800;
 }
@@ -2290,7 +2303,7 @@ body.splash-on .operator > :not(.splash) {
   display: flex;
   align-items: stretch;
   max-width: 84%;
-  border-radius: 1.4cqh;
+  border-radius: 0;
   overflow: hidden;
   font-family: var(--slide-font);
   font-size: 5.6cqh;
@@ -2336,13 +2349,13 @@ body.splash-on .operator > :not(.splash) {
   margin: 0;
   padding: 8px 12px 8px 36px;
   border: 1px solid var(--border-soft);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--panel-2);
   line-height: 1.7;
 }
 .notice-inline {
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: 0;
   border: 1px solid rgb(62 207 142 / 0.4);
   background: rgb(62 207 142 / 0.1);
 }
@@ -2370,7 +2383,7 @@ body.splash-on .operator > :not(.splash) {
   gap: 10px;
 }
 .transitions__preview .scene {
-  border-radius: 8px;
+  border-radius: 0;
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
 }
 .transitions__preview .slide {
@@ -2386,7 +2399,7 @@ body.splash-on .operator > :not(.splash) {
   padding: 8px 10px;
   text-align: left;
   font-size: 13px;
-  border-radius: 8px;
+  border-radius: 0;
 }
 .effect.is-selected {
   border-color: var(--accent);
@@ -2444,7 +2457,7 @@ body.splash-on .operator > :not(.splash) {
   padding: 0 6px 0 12px;
   border: 1px solid transparent;
   border-bottom: none;
-  border-radius: 9px 9px 0 0;
+  border-radius: 0;
   color: var(--muted);
   cursor: pointer;
   user-select: none;
@@ -2466,7 +2479,7 @@ body.splash-on .operator > :not(.splash) {
   position: absolute;
   inset: -1px -1px auto;
   height: 2px;
-  border-radius: 9px 9px 0 0;
+  border-radius: 0;
   background: var(--accent);
 }
 .worktab__title {
@@ -2485,7 +2498,7 @@ body.splash-on .operator > :not(.splash) {
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--live);
   box-shadow: 0 0 0 3px rgb(229 72 77 / 0.2);
 }
@@ -2495,7 +2508,7 @@ body.splash-on .operator > :not(.splash) {
   height: 22px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   font-size: 16px;
@@ -2517,7 +2530,7 @@ body.splash-on .operator > :not(.splash) {
   width: 20px;
   height: 28px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: 0;
   font-size: 11px;
   line-height: 1;
 }
@@ -2525,7 +2538,7 @@ body.splash-on .operator > :not(.splash) {
   width: 28px;
   height: 28px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: 0;
   font-size: 18px;
   line-height: 1;
 }
@@ -2540,7 +2553,7 @@ body.splash-on .operator > :not(.splash) {
   max-width: 360px;
   padding: 6px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--panel);
   box-shadow: 0 14px 36px rgb(0 0 0 / 0.35);
 }
@@ -2584,7 +2597,7 @@ body.splash-on .operator > :not(.splash) {
 .busy-bar {
   margin: 8px 14px 0;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 0;
   border: 1px solid var(--border-soft);
   background: var(--panel-2);
   color: var(--muted);
@@ -2649,7 +2662,7 @@ body.splash-on .operator > :not(.splash) {
   width: 100%;
   padding: 8px 10px;
   border: 1px solid var(--border-soft);
-  border-radius: 9px;
+  border-radius: 0;
   background: var(--panel-2);
   text-align: left;
 }
@@ -2676,7 +2689,7 @@ body.splash-on .operator > :not(.splash) {
 .lyrics-hit__snippet mark {
   background: color-mix(in srgb, var(--accent) 35%, transparent);
   color: var(--text);
-  border-radius: 3px;
+  border-radius: 0;
 }
 .lyrics-hit--local {
   align-items: center;
@@ -2699,7 +2712,7 @@ body.splash-on .operator > :not(.splash) {
 .lyrics-section {
   padding: 8px 10px;
   border-left: 3px solid var(--accent);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--panel-2);
 }
 .lyrics-section__label {
@@ -2736,7 +2749,7 @@ body.splash-on .operator > :not(.splash) {
   margin: 8px 0;
   padding: 12px 14px;
   border: 1px solid var(--border-soft);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--panel-2);
 }
 .remote-status > div {
@@ -2792,7 +2805,7 @@ button.linklike:hover {
 .source-tabs button {
   max-width: 100%;
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: 0;
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2860,7 +2873,7 @@ html[data-message-position="top"][data-message-style="glass"] .slide__message {
 }
 .message-style {
   padding: 5px 10px;
-  border-radius: 6px;
+  border-radius: 0;
   font-weight: 700;
   font-size: 12px;
   border: 2px solid transparent;
@@ -2904,7 +2917,7 @@ html[data-message-position="top"][data-message-style="glass"] .slide__message {
   height: 30px;
   padding: 2px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 0;
   background: none;
 }
 .style-fields__reset {
@@ -2945,7 +2958,7 @@ html[data-message-position="top"][data-message-style="glass"] .slide__message {
   padding: 0;
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: 0;
   font-size: 14px;
   line-height: 1;
   background: rgb(15 18 28 / 0.78);
@@ -2991,7 +3004,7 @@ html[data-message-position="top"][data-message-style="glass"] .slide__message {
   z-index: 1000;
   max-width: 280px;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--accent);
   color: #1d1404;
   font-size: 13px;
@@ -3016,7 +3029,7 @@ body.is-dragging * {
 .item-list.is-drop-target {
   outline: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent);
   outline-offset: 4px;
-  border-radius: 8px;
+  border-radius: 0;
 }
 .tabs button.is-drop-ready {
   outline: 2px dashed color-mix(in srgb, var(--accent) 70%, transparent);
@@ -3042,7 +3055,7 @@ body.is-dragging * {
   gap: 6px;
   padding: 28px 40px;
   border: 3px dashed var(--accent);
-  border-radius: 18px;
+  border-radius: 0;
   background: var(--panel);
   color: var(--text);
   text-align: center;
@@ -3071,7 +3084,7 @@ body.is-dragging * {
   align-items: center;
   gap: 6px;
   padding: 8px;
-  border-radius: 10px;
+  border-radius: 0;
 }
 .arrangement__palette {
   background: var(--panel-2);
@@ -3102,7 +3115,7 @@ body.is-dragging * {
   width: 3px;
   align-self: stretch;
   background: var(--accent);
-  border-radius: 2px;
+  border-radius: 0;
 }
 .arrangement__footer {
   display: flex;
@@ -3116,7 +3129,7 @@ body.is-dragging * {
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 0;
   border: 0;
   background: var(--grp);
   color: #fff;
@@ -3155,7 +3168,7 @@ body.is-dragging * {
   opacity: 1;
 }
 .drag-ghost--section {
-  border-radius: 999px;
+  border-radius: 0;
 }
 
 /* Slide lagu ditandai warna grupnya. */
@@ -3173,7 +3186,7 @@ body.is-dragging * {
   width: 8px;
   height: 8px;
   margin-right: 5px;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--grp);
   vertical-align: 0;
 }
@@ -3258,7 +3271,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   height: 100%;
   display: flex;
   align-items: center;
-  border-radius: 1.2cqh;
+  border-radius: 0;
   background: rgb(0 0 0 / 0.45);
   color: #fff;
   font-family: "Inter", "Segoe UI", sans-serif;
@@ -3288,7 +3301,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
 .layer-bar button {
   padding: 3px 9px;
   font-size: 12px;
-  border-radius: 999px;
+  border-radius: 0;
   opacity: 0.65;
 }
 .layer-bar button[aria-pressed="true"] {
@@ -3344,7 +3357,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   gap: 10px;
   padding: 6px 8px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--panel-2);
 }
 .service-library__list li.is-selected {
@@ -3399,7 +3412,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   place-items: center;
   width: 16px;
   height: 16px;
-  border-radius: 3px;
+  border-radius: 0;
   font-size: 10px;
   font-weight: 800;
   color: #fff;
@@ -3446,7 +3459,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   margin-top: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 0;
 }
 .settings__uniform.is-on {
   border-color: var(--accent);
@@ -3560,7 +3573,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   margin: 12px 0 0;
   padding: 10px 12px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 0;
   min-width: 0;
 }
 .bg-fields legend {
@@ -3574,7 +3587,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
 }
 .segmented button {
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: 0;
 }
 .segmented button.is-active {
   border-color: var(--accent);
@@ -3596,7 +3609,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   width: 26px;
   height: 26px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: 0;
   border: 1px solid rgb(127 127 127 / 0.5);
 }
 .bg-fields__swatch.is-active {
@@ -3733,7 +3746,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
 }
 .free-editor__canvas .slide {
   user-select: none;
-  border-radius: 6px;
+  border-radius: 0;
 }
 .free-editor__stage {
   position: absolute;
@@ -3759,7 +3772,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   height: 10px;
   margin: -5px 0 0 -5px;
   border: 1.5px solid #3b82f6;
-  border-radius: 2px;
+  border-radius: 0;
   background: #ffffff;
 }
 .free-el .free-el__handle {
@@ -3892,7 +3905,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   width: 22px;
   height: 22px;
   padding: 0;
-  border-radius: 5px;
+  border-radius: 0;
   border: 1px solid rgb(127 127 127 / 0.5);
 }
 .free-color__row input[type="color"] {
@@ -4064,7 +4077,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   width: 26px;
   height: 26px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: 0;
   background: rgb(0 0 0 / 0.65);
   color: #fff;
   border: 0;
@@ -4135,7 +4148,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
 }
 .rt--mark {
   background: var(--slide-mark, rgb(250 204 21 / 0.5));
-  border-radius: 0.12em;
+  border-radius: 0;
   padding: 0 0.1em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
@@ -4205,7 +4218,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   padding: 10px;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 0;
   box-shadow: 0 12px 30px rgb(0 0 0 / 0.25);
 }
 .format-toolbar .format-toolbar__swatch {
@@ -4213,7 +4226,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   width: 26px;
   height: 26px;
   padding: 0;
-  border-radius: 50%;
+  border-radius: 0;
   border: 1px solid rgb(0 0 0 / 0.25);
 }
 .format-toolbar__custom {
@@ -4246,7 +4259,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 0;
   padding: 8px 10px;
   font-size: 14px;
   line-height: 1.5;
@@ -4291,7 +4304,7 @@ html[data-message-position="top"] .slide__message ~ .slide__props--top-right {
 }
 .rte .rt-mark {
   background: rgb(250 204 21 / 0.55);
-  border-radius: 2px;
+  border-radius: 0;
 }
 /* Teks berwarna (mis. putih) tetap terbaca di kolom editor yang terang. */
 .rte [data-color] {
@@ -4484,7 +4497,7 @@ div.free-el__input {
   margin: 0;
   padding: 0;
   border: 0.25cqh dashed transparent;
-  border-radius: 1cqh;
+  border-radius: 0;
   background: transparent;
   cursor: text;
   display: flex;
@@ -4495,7 +4508,7 @@ div.free-el__input {
   opacity: 0;
   transform: translateY(-110%);
   padding: 0.3em 0.7em;
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--accent);
   color: #111;
   font: 600 12px/1.2 Inter, system-ui, sans-serif;
@@ -4532,7 +4545,7 @@ div.free-el__input {
   padding: 6px;
   margin-bottom: 6px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 0;
   background: var(--panel-2);
 }
 .free-editor__group-label {
@@ -4550,7 +4563,7 @@ div.free-el__input {
   height: 32px;
   padding: 0 10px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 0;
   background: transparent;
   color: var(--text);
   font-size: 13px;
@@ -4600,7 +4613,7 @@ div.free-el__input {
   padding: 5px 6px;
   margin-bottom: 8px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 0;
   background: var(--panel);
 }
 .free-format--empty {
@@ -4613,14 +4626,14 @@ div.free-el__input {
   width: 160px;
   height: 32px;
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: 0;
 }
 .free-format__size {
   display: inline-flex;
   align-items: center;
   height: 32px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 0;
   overflow: hidden;
 }
 .free-format__size button {
@@ -4680,7 +4693,7 @@ div.free-el__input {
 .color-pop__bar {
   width: 16px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: 0;
   border: 1px solid rgb(127 127 127 / 0.45);
 }
 .color-pop__bar[data-none] {
@@ -4699,7 +4712,7 @@ div.free-el__input {
   min-width: 240px;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 0;
   background: var(--panel);
   box-shadow: 0 18px 40px rgb(0 0 0 / 0.4);
   display: grid;
@@ -4721,7 +4734,7 @@ div.free-el__input {
   gap: 10px;
   padding: 7px 9px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: 0;
   background: transparent;
   color: var(--text);
   text-align: left;
@@ -4755,7 +4768,7 @@ div.free-el__input {
 }
 .shape-preview--line {
   height: 3px;
-  border-radius: 2px;
+  border-radius: 0;
   transform: rotate(-30deg);
 }
 .shape-preview--diamond,
@@ -4774,7 +4787,7 @@ div.free-el__input {
 /* Kanvas */
 .free-editor__canvas {
   padding: 10px;
-  border-radius: 14px;
+  border-radius: 0;
   background:
     linear-gradient(45deg, rgb(127 127 127 / 0.08) 25%, transparent 25%) 0 0 / 16px 16px,
     linear-gradient(-45deg, rgb(127 127 127 / 0.08) 25%, transparent 25%) 0 0 / 16px 16px,
@@ -4782,7 +4795,7 @@ div.free-el__input {
   border: 1px solid var(--border);
 }
 .free-editor__canvas .slide {
-  border-radius: 8px;
+  border-radius: 0;
   box-shadow: 0 12px 34px rgb(0 0 0 / 0.35);
 }
 .free-el.is-active {
@@ -4794,7 +4807,7 @@ div.free-el__input {
   height: 11px;
   margin: -5.5px 0 0 -5.5px;
   border: 2px solid var(--accent);
-  border-radius: 50%;
+  border-radius: 0;
   background: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
 }
@@ -4825,7 +4838,7 @@ div.free-el__input {
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 0;
   background: var(--panel-2);
 }
 .free-section h4 {
@@ -4887,7 +4900,7 @@ div.free-el__input {
   gap: 8px;
   padding: 6px 8px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 0;
   background: transparent;
   color: var(--text);
   font-size: 13px;
@@ -4917,10 +4930,10 @@ div.free-el__input {
 .free-color__swatch {
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: 0;
 }
 .free-color__none {
-  border-radius: 999px;
+  border-radius: 0;
 }
 .free-section .free-panel__row button {
   font-size: 12px;
@@ -4982,7 +4995,7 @@ div.free-el__input {
   height: 46px;
   padding: 4px 10px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: 0;
   background: transparent;
   font-size: 11px;
   font-weight: 600;
@@ -5021,7 +5034,7 @@ div.free-el__input {
 .screen-controls {
   padding: 2px;
   gap: 2px;
-  border-radius: 11px;
+  border-radius: 0;
 }
 :root:not([data-ui="light"]) .screen-controls {
   background: #0d0d0f;
@@ -5050,7 +5063,7 @@ div.free-el__input {
 }
 .worktab {
   height: 32px;
-  border-radius: 7px 7px 0 0;
+  border-radius: 0;
   font-size: 12.5px;
 }
 :root:not([data-ui="light"]) .worktab.is-active {
@@ -5064,7 +5077,7 @@ div.free-el__input {
 }
 .panel {
   padding: 0 12px 12px;
-  border-radius: 10px;
+  border-radius: 0;
 }
 .panel > .panel__header,
 .panel > .tabs {
@@ -5120,7 +5133,7 @@ div.free-el__input {
   padding: 0;
   gap: 0;
   border: 2px solid transparent;
-  border-radius: 8px;
+  border-radius: 0;
   overflow: hidden;
   background: #000;
   box-shadow: 0 0 0 1px var(--border-soft);
@@ -5182,7 +5195,7 @@ div.free-el__input {
 .slide-card__tools button {
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: 0;
   background: rgb(0 0 0 / 0.65);
   backdrop-filter: blur(4px);
   opacity: 0;
@@ -5197,12 +5210,12 @@ div.free-el__input {
 /* Panel live: bingkai merah tegas */
 .live .live-view,
 .live > .slide:first-of-type {
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 /* Baris daftar ibadah */
 .item-row {
-  border-radius: 7px;
+  border-radius: 0;
 }
 .item-row.is-selected,
 .song-item.is-selected,
@@ -5310,7 +5323,7 @@ div.free-el__input {
   display: flex;
   align-items: center;
   gap: 2px;
-  border-radius: 8px;
+  border-radius: 0;
 }
 .free-editor .free-layers li > button {
   flex: 1;
@@ -5345,7 +5358,7 @@ div.free-el__input {
   height: 24px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: 0;
   background: transparent;
   color: var(--text);
   box-shadow: none;
@@ -5366,7 +5379,7 @@ div.free-el__input {
   left: 4px;
   right: 4px;
   height: 2px;
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--accent);
 }
 .free-layers li.is-drop-before::before {
@@ -5409,7 +5422,7 @@ div.free-el__input {
   max-height: 52vh;
   overflow: auto;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--panel-2);
 }
 .add-song__list button {
@@ -5419,7 +5432,7 @@ div.free-el__input {
   width: 100%;
   padding: 7px 10px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 0;
   background: transparent;
   color: var(--text);
   text-align: left;
@@ -5498,7 +5511,7 @@ div.free-el__input {
   width: 100%;
   padding: 9px 12px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
   color: var(--text);
@@ -5568,7 +5581,7 @@ div.free-el__input {
   height: 22px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 0;
   background: rgb(0 0 0 / 0.65);
   color: #fff;
   font-size: 15px;
@@ -5593,7 +5606,7 @@ div.free-el__input {
   justify-content: center;
   gap: 4px;
   padding: 4px;
-  border-radius: 10px;
+  border-radius: 0;
   background: rgb(10 10 14 / 0.86);
   color: #fff;
   font-size: 11.5px;
@@ -5723,7 +5736,7 @@ div.free-el__input {
 .reading__divider span {
   flex: 1;
   height: 0.45cqh;
-  border-radius: 1cqh;
+  border-radius: 0;
   background: linear-gradient(90deg, transparent, var(--slide-accent, var(--slide-heading)));
 }
 .reading__divider span:last-child {
@@ -5747,7 +5760,7 @@ div.free-el__input {
   margin-top: 3.4cqh;
   padding: 0.9cqh 2.6cqh;
   border: 0.35cqh solid color-mix(in srgb, var(--slide-accent, var(--slide-text)) 75%, transparent);
-  border-radius: 99cqh;
+  border-radius: 0;
   font-family: var(--slide-font);
   font-size: 3.1cqh;
   font-weight: 700;
@@ -5804,7 +5817,7 @@ div.free-el__input {
   max-width: 86%;
   padding: 1.2cqh 2.8cqh 1.2cqh 2.2cqh;
   border: 0.32cqh solid color-mix(in srgb, var(--slide-accent, var(--slide-heading)) 70%, transparent);
-  border-radius: 99cqh;
+  border-radius: 0;
   font-family: var(--slide-title-font);
   font-size: 5.6cqh;
   line-height: 1.1;
@@ -5831,7 +5844,7 @@ div.free-el__input {
 .slide__verse-version {
   flex: none;
   padding: 0.18em 0.55em;
-  border-radius: 0.5em;
+  border-radius: 0;
   font-family: var(--slide-font);
   font-size: 0.62em;
   font-weight: 800;
@@ -5877,7 +5890,7 @@ div.free-el__input {
   min-width: 190px;
   padding: 6px;
   border: 1px solid var(--border-soft, var(--border));
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--panel-3, var(--panel));
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.45);
 }
