@@ -115,6 +115,8 @@ export type WartaPage =
       title: string;
       head: string[];
       align: ("c" | "l" | "r")[];
+      /** Kolom yang punya tanda (2x): tiap selnya diberi ruang tanda di kanan angka agar angka tetap sejajar. */
+      marks?: boolean[];
       rows: WartaTableCell[][];
       total: string[] | null;
       page: string;
@@ -491,6 +493,7 @@ export function tablePages(table: WartaTable, theme: WartaTheme, rowsPerSlide: n
     const w = last.reduce((a, r) => a + rowWeight(r), 0);
     if (w + 1 > TABLE_CAPACITY && last.length > 1) groups.push([last.pop()!]);
   }
+  const markCols = cols.map((_, ci) => rows.some((r) => (r[ci]?.x ?? 0) > 1));
   return groups.map((g, i) => {
     const weight = g.reduce((a, r) => a + rowWeight(r), 0) + (total && i === groups.length - 1 ? 1 : 0);
     return {
@@ -499,6 +502,7 @@ export function tablePages(table: WartaTable, theme: WartaTheme, rowsPerSlide: n
       title: table.title.trim() || " ",
       head,
       align,
+      marks: markCols,
       rows: g,
       total: i === groups.length - 1 ? total : null,
       page: groups.length > 1 ? `${i + 1}/${groups.length}` : "",

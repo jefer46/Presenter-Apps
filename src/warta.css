@@ -281,8 +281,14 @@
 .warta__rp {
   text-align: left;
 }
-.warta__rp .warta__times {
-  margin-left: 0.4em;
+/* Ruang tanda (2x) di kanan angka; lebarnya sama di setiap baris kolom itu. */
+.warta__xslot {
+  display: inline-block;
+  width: 2.6em;
+  text-align: left;
+}
+.warta__xslot .warta__times {
+  margin-left: 0.35em;
 }
 .warta__amt {
   text-align: right;

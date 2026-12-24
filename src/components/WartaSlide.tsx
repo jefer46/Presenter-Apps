@@ -26,16 +26,18 @@ function Logo({ path }: { path?: string | null }) {
   );
 }
 
-/** Uang gaya akuntansi: "Rp" rata kiri, angka rata kanan (angka antarbaris sejajar). */
-function Amount({ text, x }: { text: string; x?: number }) {
+/** Uang gaya akuntansi: "Rp" rata kiri, angka rata kanan, tanda (2x) sesudah angka.
+    `slot`: kolom ini punya tanda, jadi sel tanpa tanda pun diberi ruang yang sama agar angka sejajar. */
+function Amount({ text, x, slot }: { text: string; x?: number; slot?: boolean }) {
   const m = /^Rp\s+(.+)$/.exec(text);
   if (!m) return <>{text}</>;
   return (
     <span className="warta__money">
-      <span className="warta__rp">
-        Rp{x ? <span className="warta__times">({x}x)</span> : null}
+      <span className="warta__rp">Rp</span>
+      <span className="warta__amt">
+        {m[1]}
+        {slot || x ? <span className="warta__xslot">{x ? <span className="warta__times">({x}x)</span> : null}</span> : null}
       </span>
-      <span className="warta__amt">{m[1]}</span>
     </span>
   );
 }
@@ -123,7 +125,7 @@ function Body({ page }: { page: WartaPage }) {
                   {c.lines.map((l, li) => (
                     <span key={li} className="warta__line">
                       {/^Rp\s/.test(l) ? (
-                        <Amount text={l} x={li === c.lines.length - 1 ? c.x : undefined} />
+                        <Amount text={l} x={li === c.lines.length - 1 ? c.x : undefined} slot={page.marks?.[ci]} />
                       ) : (
                         <>
                           {l}
@@ -140,7 +142,7 @@ function Body({ page }: { page: WartaPage }) {
             <tr className="warta__total">
               {page.total.map((c, i) => (
                 <td key={i} className={`warta__td--${i === 0 ? "l" : page.align[i] ?? "r"}`}>
-                  {i > 0 ? <Amount text={c} /> : c}
+                  {i > 0 ? <Amount text={c} slot={page.marks?.[i]} /> : c}
                 </td>
               ))}
             </tr>
