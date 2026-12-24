@@ -72,7 +72,7 @@ describe("i18n", () => {
       ...constantTexts("windows/StageApp.tsx", "MODE_LABEL"),
       ...constantTexts("components/HelpDialog.tsx", "SHORTCUTS"),
       ...constantTexts("components/HelpDialog.tsx", "STEPS"),
-      "→  ↓  Spasi  PageDown",
+      "→  Spasi  PageDown",
       "B  atau  .",
       "Esc (di proyektor)",
       "Klik ganda (di proyektor)",

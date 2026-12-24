@@ -782,14 +782,13 @@ export function OperatorApp() {
   const handleKey = useCallback(
     (key: string): boolean => {
       switch (key) {
+        // ↑/↓ tidak mengganti Live: di layar operator keduanya memilih butir (lihat onKey).
         case "ArrowRight":
-        case "ArrowDown":
         case "PageDown":
         case " ":
           step(1);
           return true;
         case "ArrowLeft":
-        case "ArrowUp":
         case "PageUp":
           step(-1);
           return true;
@@ -816,6 +815,18 @@ export function OperatorApp() {
   // Ctrl+Z bisa datang dua jalan: dari menu (akselerator) atau dari keydown di
   // webview. Lihat historyRequest di bawah.
   const historyRequestRef = useRef<(kind: "undo" | "redo", source: "key" | "menu") => boolean>(() => false);
+
+  /** ↑/↓: pilih butir sebelumnya/berikutnya di susunan ibadah (pratinjau saja, Live tetap). */
+  const moveSelectionRef = useRef<(delta: number) => boolean>(() => false);
+  moveSelectionRef.current = (delta) => {
+    if (previewKind !== "service" || serviceDecks.length === 0) return false;
+    const keys = serviceDecks.map((d) => d.key);
+    const at = selectedKey ? keys.indexOf(selectedKey) : -1;
+    const next = at < 0 ? (delta > 0 ? 0 : keys.length - 1) : Math.min(keys.length - 1, Math.max(0, at + delta));
+    setSelectedKey(keys[next]);
+    requestAnimationFrame(() => document.querySelector(".item-row.is-selected")?.scrollIntoView({ block: "nearest" }));
+    return true;
+  };
 
   // Pintasan keyboard. PageUp/PageDown/B juga dikirim oleh clicker presentasi.
   useEffect(() => {
@@ -856,6 +867,10 @@ export function OperatorApp() {
       if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         setMessageOpen(true);
+        return;
+      }
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        if (moveSelectionRef.current(e.key === "ArrowDown" ? 1 : -1)) e.preventDefault();
         return;
       }
       if (handleKey(e.key)) e.preventDefault();

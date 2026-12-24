@@ -117,8 +117,9 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 
 | Tombol | Fungsi |
 |---|---|
-| `→` `↓` `Spasi` `PageDown` | Slide berikutnya |
-| `←` `↑` `PageUp` | Slide sebelumnya |
+| `→` `Spasi` `PageDown` | Slide berikutnya |
+| `←` `PageUp` | Slide sebelumnya |
+| `↑` `↓` | Pilih butir sebelumnya/berikutnya di susunan ibadah (Live tidak berubah) |
 | `B` atau `.` | Layar hitam (tekan lagi untuk kembali) |
 | `C` | Sembunyikan teks, latar tetap |
 | `Ctrl+T` | Tab ibadah baru |
@@ -223,7 +224,7 @@ app-icon.png                Sumber ikon (`npx tauri icon app-icon.png -o src-tau
 
 - **Status Live disimpan di Rust**, bukan di React. Jendela operator dan proyektor sama-sama mendengarkan event `live://changed`, sehingga keduanya tidak pernah berbeda isi.
 - **Jendela proyektor adalah webview terpisah.** Bila antarmuka operator error, proyektor tetap menampilkan slide terakhir. Layar operator juga dibungkus `ErrorBoundary`.
-- **Memilih lagu tidak mengubah proyektor.** Pratinjau dan Live terpisah; hanya klik slide (atau tombol panah) yang mengirim ke layar.
+- **Memilih lagu tidak mengubah proyektor.** Pratinjau dan Live terpisah; hanya klik slide (atau tombol → ← Spasi PageUp/PageDown) yang mengirim ke layar.
 - **Tema murni CSS** (gradien dan bentuk), tanpa gambar: ringan, tajam di resolusi apa pun, dan tanpa urusan lisensi gambar. Huruf dibundel agar tampilan sama di setiap komputer tanpa internet.
 - **Ukuran huruf slide memakai satuan container (`cqh`)**, sehingga thumbnail, pratinjau, dan proyektor memiliki tata letak yang identik.
 - **SQLite memakai WAL** agar data aman bila listrik padam atau aplikasi ditutup paksa.

@@ -1265,4 +1265,8 @@ export const EN: Record<string, string> = {
   "Tabel buatan sendiri": "Custom table",
   "Rupiah": "Rupiah",
   "Keluarga": "Family",
+  "→  Spasi  PageDown": "→  Space  PageDown",
+  "←  PageUp": "←  PageUp",
+  "↑  ↓": "↑  ↓",
+  "Pilih butir sebelumnya/berikutnya di susunan ibadah (Live tidak berubah)": "Select the previous/next item in the service order (Live does not change)",
 };

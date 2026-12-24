@@ -6,8 +6,9 @@ import { useAppVersion } from "../lib/version";
 export type HelpTab = "guide" | "shortcuts" | "about";
 
 const SHORTCUTS: [string, string][] = [
-  ["→  ↓  Spasi  PageDown", "Slide berikutnya (lanjut ke butir berikutnya di akhir butir)"],
-  ["←  ↑  PageUp", "Slide sebelumnya"],
+  ["→  Spasi  PageDown", "Slide berikutnya (lanjut ke butir berikutnya di akhir butir)"],
+  ["←  PageUp", "Slide sebelumnya"],
+  ["↑  ↓", "Pilih butir sebelumnya/berikutnya di susunan ibadah (Live tidak berubah)"],
   ["B  atau  .", "Layar hitam (tekan lagi untuk kembali)"],
   ["C", "Sembunyikan teks, latar tetap"],
   ["L", "Tampilkan logo gereja"],
