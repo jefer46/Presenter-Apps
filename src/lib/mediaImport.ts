@@ -1,6 +1,6 @@
 // Memilih lalu menyalin satu foto/video ke pustaka media (dipakai editor latar dan logo).
 
-import { open } from "@tauri-apps/plugin-dialog";
+import { open } from "./dialog";
 import { api } from "./api";
 import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS, makeThumbnail } from "./media";
 import type { Media } from "./types";

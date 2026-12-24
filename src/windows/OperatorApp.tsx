@@ -2,7 +2,9 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { Icon } from "../components/Icon";
 import { SongbookImportDialog } from "../components/SongbookImportDialog";
 import { Splash } from "../components/Brand";
-import { open as openDialog, save as saveDialog, ask } from "@tauri-apps/plugin-dialog";
+import { open as openDialog, saveFile, ask } from "../lib/dialog";
+import { isTablet } from "../lib/bridge";
+import { TabletMenu } from "../components/TabletMenu";
 import {
   api,
   onDisplayChange,
@@ -1100,16 +1102,18 @@ export function OperatorApp() {
       setNotice(t("Buka ibadah yang ingin disimpan dulu."));
       return;
     }
-    const path = await saveDialog({
-      title: t("Simpan ibadah ke file"),
-      defaultPath: rwpFileName(service),
-      filters: [{ name: t("File ibadah RISEN"), extensions: [RWP_EXTENSION] }],
-    });
-    if (!path) return;
-    const file = /\.rwp$/i.test(path) ? path : `${path}.${RWP_EXTENSION}`;
     const doc = buildRwpDocument(service, { bibleDecks: bibleItems, customThemes, appVersion });
     const mediaIds = serviceMediaIds(service);
-    await api.saveRwp(file, JSON.stringify(doc), mediaIds);
+    const file = await saveFile(
+      {
+        title: t("Simpan ibadah ke file"),
+        defaultPath: rwpFileName(service),
+        filters: [{ name: t("File ibadah RISEN"), extensions: [RWP_EXTENSION] }],
+        extension: RWP_EXTENSION,
+      },
+      (path) => api.saveRwp(path, JSON.stringify(doc), mediaIds),
+    );
+    if (!file) return;
     const name = file.split(/[\\/]/).pop() ?? file;
     setNotice(
       doc.theme.custom
@@ -1954,13 +1958,16 @@ export function OperatorApp() {
   // ---- Data
   const backup = async () => {
     const today = new Date().toISOString().slice(0, 10);
-    const path = await saveDialog({
-      title: t("Simpan cadangan data"),
-      defaultPath: `risen-cadangan-${today}.db`,
-      filters: [{ name: t("Cadangan RISEN"), extensions: ["db"] }],
-    });
+    const path = await saveFile(
+      {
+        title: t("Simpan cadangan data"),
+        defaultPath: `risen-cadangan-${today}.db`,
+        filters: [{ name: t("Cadangan RISEN"), extensions: ["db"] }],
+        extension: "db",
+      },
+      (dest) => api.backupData(dest),
+    );
     if (!path) return;
-    await api.backupData(path);
     setNotice(t("Cadangan tersimpan di {path}. Foto/video ada di folder data (Berkas → Buka Folder Data).", { path }));
   };
 
@@ -2136,16 +2143,22 @@ export function OperatorApp() {
       <header className="topbar">
         {/* Judul untuk pembaca layar; nama ibadah sudah tampil di tab. */}
         <h1 className="sr-only">RISEN Worship Presenter</h1>
+        {isTablet && <TabletMenu onAction={(id) => menuRef.current(id)} />}
         <button type="button" className="ghost tb tb--theme" onClick={() => setPickingTheme(true)} title={t("Tema, latar, sampul & penutup (Ctrl+T)")}>
           <Icon name="theme" size={18} /> <span className="tb__label">{themeById(service ? serviceTheme : defaultTheme).name}</span>
         </button>
-        <span className="topbar__sep" />
-        <button type="button" className="tb" onClick={() => api.openOutput().catch(report)} title={t("Buka layar proyektor (F5)")}>
-          <Icon name="projector" size={18} /> <span className="tb__label">{t("Proyektor")}</span> <kbd>F5</kbd>
-        </button>
-        <button type="button" className="tb" onClick={() => api.openStage().catch(report)} title={t("Layar panggung untuk pemusik (F6)")}>
-          <Icon name="stage" size={18} /> <span className="tb__label">{t("Panggung")}</span> <kbd>F6</kbd>
-        </button>
+        {/* Di tablet proyektor tampil sendiri saat kabel HDMI dipasang. */}
+        {!isTablet && (
+          <>
+            <span className="topbar__sep" />
+            <button type="button" className="tb" onClick={() => api.openOutput().catch(report)} title={t("Buka layar proyektor (F5)")}>
+              <Icon name="projector" size={18} /> <span className="tb__label">{t("Proyektor")}</span> <kbd>F5</kbd>
+            </button>
+            <button type="button" className="tb" onClick={() => api.openStage().catch(report)} title={t("Layar panggung untuk pemusik (F6)")}>
+              <Icon name="stage" size={18} /> <span className="tb__label">{t("Panggung")}</span> <kbd>F6</kbd>
+            </button>
+          </>
+        )}
         <span className="spacer" />
         <button
           type="button"

@@ -1,4 +1,4 @@
-import { open as openDialog } from "@tauri-apps/plugin-dialog";
+import { open as openDialog } from "../lib/dialog";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { PdfCopyForbiddenError, readPdfLines } from "../lib/pdf";

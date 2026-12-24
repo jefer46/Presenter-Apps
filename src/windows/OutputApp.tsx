@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { inTauri } from "../lib/bridge";
 import { REMOTE_KEYS, api, onLiveChange, onMediaControl, onSettingsChange } from "../lib/api";
 import { applyDisplay } from "../lib/display";
 import { useSettings } from "../lib/settings";
@@ -106,6 +107,7 @@ export function OutputApp() {
 
   // Klik ganda: layar penuh / jendela (berguna bila hanya satu monitor).
   const toggleFullscreen = async () => {
+    if (!inTauri) return; // Layar HDMI tablet selalu penuh.
     const win = getCurrentWindow();
     await win.setFullscreen(!(await win.isFullscreen()));
   };

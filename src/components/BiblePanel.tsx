@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open } from "../lib/dialog";
 import { api } from "../lib/api";
 import { BOOK_COUNT, FIRST_NT_BOOK, bookDisplayName, normalizeBookName } from "../lib/bibleBooks";
 import { bibleDeck, type Deck } from "../lib/deck";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open } from "../lib/dialog";
 import { api } from "../lib/api";
 import { getLyricLines, songDisplayTitle } from "../lib/deck";
 import { parseLiturgy, type ServiceDraft } from "../lib/liturgy";

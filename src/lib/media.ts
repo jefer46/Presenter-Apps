@@ -1,6 +1,6 @@
 // Foto/video dari pustaka media: URL untuk webview dan pembuatan gambar kecil.
 
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { convertFileSrc } from "./bridge";
 import type { LiveMedia, Media } from "./types";
 import { t } from "./i18n";
 

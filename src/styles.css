@@ -6445,3 +6445,69 @@ div.free-el__input {
 .part-picker__status.is-some {
   color: var(--accent);
 }
+
+/* ---- Tablet (Android): menu ☰ dan sentuhan */
+.tablet-menu {
+  position: relative;
+}
+.tablet-menu > button.is-active {
+  background: var(--accent);
+  color: #1a1a1a;
+}
+.tablet-menu__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(220px, 1fr));
+  gap: 4px 16px;
+  width: min(820px, calc(100vw - 24px));
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+.tablet-menu__panel section {
+  display: flex;
+  flex-direction: column;
+}
+.tablet-menu__panel h4 {
+  margin: 6px 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tablet-menu__panel button {
+  justify-content: flex-start;
+  min-height: 40px;
+  padding: 8px 10px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+}
+.tablet-menu__panel button:hover,
+.tablet-menu__panel button:focus-visible {
+  background: var(--accent-soft, rgba(255, 196, 0, 0.14));
+}
+@media (pointer: coarse) {
+  button,
+  .tb,
+  .icon-only {
+    min-height: 40px;
+  }
+  .slide-card {
+    touch-action: manipulation;
+  }
+  /* Geser daftar dengan jari; seret butir dari nomornya. */
+  .item-row__num {
+    touch-action: none;
+    min-width: 28px;
+    min-height: 28px;
+    display: inline-grid;
+    place-items: center;
+  }
+}

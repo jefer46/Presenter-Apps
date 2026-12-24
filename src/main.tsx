@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { bridgeWindowLabel, inTauri } from "./lib/bridge";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { OperatorApp } from "./windows/OperatorApp";
 import { OutputApp } from "./windows/OutputApp";
@@ -14,7 +15,8 @@ import "./themes-galeri.css";
 import "./themes-sinema.css";
 
 // Satu bundle untuk semua jendela; label jendela menentukan tampilannya.
-const label = getCurrentWebviewWindow().label;
+// Di layar HDMI tablet (tanpa Tauri) labelnya dari alamat: ?window=output.
+const label = inTauri ? getCurrentWebviewWindow().label : bridgeWindowLabel();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

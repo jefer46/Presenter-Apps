@@ -154,3 +154,78 @@ jobs:
           gh release upload "$tag" dist/RISEN-Remote.apk --clobber \
             || gh release create "$tag" dist/RISEN-Remote.apk --prerelease --target "$GITHUB_SHA" \
                  --title "Build terbaru ($GITHUB_REF_NAME)" --notes "Dibangun otomatis dari commit $GITHUB_SHA."
+
+  tablet:
+    name: APK Tablet (aplikasi lengkap Android/HarmonyOS)
+    runs-on: ubuntu-24.04
+    needs: windows
+    if: always()
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: android
+      - run: npm ci
+      - name: Nomor versi
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            base=$(node -p "require('./src-tauri/tauri.conf.json').version.split('.').slice(0,2).join('.')")
+            version="$base.${{ github.run_number }}"
+          fi
+          node -e "
+            const fs = require('fs');
+            for (const f of ['src-tauri/tauri.conf.json', 'package.json']) {
+              const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+              j.version = process.argv[1];
+              fs.writeFileSync(f, JSON.stringify(j, null, 2) + '\\n');
+            }" "$version"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Kunci tanda tangan (opsional)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RISEN_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/risen.jks"
+            echo "RISEN_KEYSTORE_FILE=$RUNNER_TEMP/risen.jks" >> "$GITHUB_ENV"
+          fi
+      - name: Build APK tablet (arm64)
+        env:
+          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+          RISEN_KEYSTORE_PASSWORD: ${{ secrets.RISEN_KEYSTORE_PASSWORD }}
+          RISEN_KEY_ALIAS: ${{ secrets.RISEN_KEY_ALIAS }}
+          RISEN_KEY_PASSWORD: ${{ secrets.RISEN_KEY_PASSWORD }}
+        run: |
+          npx tauri android build --apk --target aarch64
+          mkdir -p dist
+          cp "$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)" "dist/RISEN-Presenter-Tablet_${APP_VERSION}.apk"
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: risen-tablet
+          retention-days: 7
+          path: dist/*.apk
+      - name: Lampirkan ke Release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then tag="$GITHUB_REF_NAME"; else tag="build-terbaru"; fi
+          gh release upload "$tag" dist/*.apk --clobber \
+            || gh release create "$tag" dist/*.apk --prerelease --target "$GITHUB_SHA" \
+                 --title "Build terbaru v$APP_VERSION ($GITHUB_REF_NAME)" --notes "Versi $APP_VERSION. Dibangun otomatis dari commit $GITHUB_SHA."

@@ -1,8 +1,7 @@
 // Pembungkus bertipe untuk perintah Rust (lihat src-tauri/src/commands.rs).
 
 import type { PptxSlide } from "./pptx";
-import { invoke } from "@tauri-apps/api/core";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { invoke, listen, type UnlistenFn } from "./bridge";
 import type { DocParagraph } from "./liturgy";
 import type {
   BibleInfo,

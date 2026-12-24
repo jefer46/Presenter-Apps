@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open } from "../lib/dialog";
 import { api } from "../lib/api";
 import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS, makeThumbnail, mediaUrl } from "../lib/media";
 import type { Media } from "../lib/types";

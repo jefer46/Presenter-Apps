@@ -14,16 +14,30 @@ val tauriProperties = Properties().apply {
     }
 }
 
+// Kunci tanda tangan dari CI (sama dengan APK Remote); tanpa kunci memakai kunci debug.
+val keystoreFile: String? = System.getenv("RISEN_KEYSTORE_FILE")
+val hasReleaseKey = keystoreFile != null && file(keystoreFile).exists()
+
 android {
-    compileSdk = 37
+    compileSdk = 36
     namespace = "app.presenter.gereja"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "app.presenter.gereja"
         minSdk = 24
-        targetSdk = 37
+        targetSdk = 34
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+    }
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keystoreFile!!)
+                storePassword = System.getenv("RISEN_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RISEN_KEY_ALIAS")
+                keyPassword = System.getenv("RISEN_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         getByName("debug") {
@@ -39,6 +53,7 @@ android {
             }
         }
         getByName("release") {
+            signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
             optimization {
                enable = true
             }
