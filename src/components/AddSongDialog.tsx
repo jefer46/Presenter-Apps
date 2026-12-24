@@ -1,15 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { t } from "../lib/i18n";
+import { pickSongParts, songParts, type SongPart } from "../lib/lyrics";
 import type { SongSummary } from "../lib/types";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import { songCode } from "./SongLibrary";
+import { SongPartPicker } from "./SongPartPicker";
+
+/** Bait yang dipilih untuk ditambahkan; null = lagu utuh. */
+export type SongPick = { sequence: string | null; body: string } | null;
 
 interface Props {
   /** Daftar lagu pustaka (dipakai saat kotak cari masih kosong). */
   songs: SongSummary[];
-  onAdd: (song: SongSummary) => void;
+  onAdd: (song: SongSummary, pick: SongPick) => void;
   /** Membuka pencarian lirik internet dengan kata kunci yang sudah diketik. */
   onSearchOnline: (query: string) => void;
   /** Menulis lagu sendiri (tanpa internet / lagu belum ada di database). */
@@ -44,6 +49,28 @@ export function AddSongDialog({ songs, onAdd, onSearchOnline, onManual, onClose 
   useEffect(() => setSelected(0), [found]);
   const current = list[selected];
 
+  // Bait lagu terpilih (dimuat dari database) untuk dipilih dengan Ctrl+klik.
+  const [parts, setParts] = useState<{ id: number; parts: SongPart[] } | null>(null);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  useEffect(() => {
+    setPicked(new Set());
+    if (!current) {
+      setParts(null);
+      return;
+    }
+    let alive = true;
+    api
+      .getSong(current.id)
+      .then((song) => alive && setParts(song ? { id: song.id, parts: songParts(song.lyrics, song.sequence) } : null))
+      .catch(() => alive && setParts(null));
+    return () => {
+      alive = false;
+    };
+  }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shownParts = parts && parts.id === current?.id ? parts.parts : [];
+  const pick = useMemo(() => pickSongParts(shownParts, picked), [shownParts, picked]);
+  const add = (song: SongSummary | undefined) => song && onAdd(song, song.id === current?.id ? pick : null);
+
   return (
     <Modal
       title={t("Tambah lagu ke ibadah")}
@@ -61,8 +88,8 @@ export function AddSongDialog({ songs, onAdd, onSearchOnline, onManual, onClose 
           <button type="button" onClick={onClose}>
             {t("Batal")}
           </button>
-          <button type="button" className="primary" disabled={!current} onClick={() => current && onAdd(current)}>
-            {t("Tambahkan")}
+          <button type="button" className="primary" disabled={!current} onClick={() => add(current)}>
+            {picked.size > 0 ? t("Tambahkan {n} bait", { n: picked.size }) : t("Tambahkan")}
           </button>
         </>
       }
@@ -83,7 +110,7 @@ export function AddSongDialog({ songs, onAdd, onSearchOnline, onManual, onClose 
             setSelected((i) => Math.max(0, i - 1));
           } else if (e.key === "Enter" && current) {
             e.preventDefault();
-            onAdd(current);
+            add(current);
           }
         }}
       />
@@ -105,6 +132,7 @@ export function AddSongDialog({ songs, onAdd, onSearchOnline, onManual, onClose 
           </div>
         </div>
       ) : (
+        <div className="add-song__body">
         <ul className="add-song__list" role="listbox" aria-label={t("Daftar lagu")}>
           {list.map((s, i) => (
             <li key={s.id}>
@@ -114,7 +142,7 @@ export function AddSongDialog({ songs, onAdd, onSearchOnline, onManual, onClose 
                 aria-selected={i === selected}
                 className={i === selected ? "is-selected" : undefined}
                 onClick={() => setSelected(i)}
-                onDoubleClick={() => onAdd(s)}
+                onDoubleClick={() => add(s)}
               >
                 {songCode(s) && <span className="add-song__code">{songCode(s)}</span>}
                 <span className="add-song__title">{s.title}</span>
@@ -122,6 +150,14 @@ export function AddSongDialog({ songs, onAdd, onSearchOnline, onManual, onClose 
             </li>
           ))}
         </ul>
+          <div className="add-song__parts">
+            {shownParts.length > 0 ? (
+              <SongPartPicker parts={shownParts} selected={picked} onChange={setPicked} onConfirm={() => add(current)} />
+            ) : (
+              <p className="muted">{t("Pilih lagu untuk melihat baitnya.")}</p>
+            )}
+          </div>
+        </div>
       )}
     </Modal>
   );

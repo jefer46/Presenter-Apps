@@ -226,3 +226,77 @@ export function slidesToBody(slides: Pick<Slide, "sectionKey" | "text">[]): stri
   }
   return parts.join("\n\n");
 }
+
+/** Satu bait/bagian lagu yang bisa dipilih saat menambahkan lagu ke ibadah. */
+export interface SongPart {
+  key: string;
+  label: string;
+  text: string;
+}
+
+/**
+ * Bagian lagu sesuai urutan tayang: bagian berpenanda ([V1], [C]) satu per
+ * kemunculan; lirik tanpa penanda dipecah per paragraf (baris kosong).
+ */
+export function songParts(lyrics: string, sequence?: string | null): SongPart[] {
+  const sections = parseSections(lyrics);
+  const byKey = new Map<string, Section>();
+  for (const section of sections) {
+    const key = normalizeKey(section.key);
+    if (!byKey.has(key)) byKey.set(key, section);
+  }
+  const tokens = parseSequence(sequence);
+  const ordered = tokens.length ? tokens.map((tk) => byKey.get(normalizeKey(tk))).filter((s): s is Section => !!s) : sections;
+  const parts: SongPart[] = [];
+  for (const section of ordered) {
+    if (section.key) {
+      parts.push({ key: section.key, label: section.label || section.key, text: section.slides.join("\n\n") });
+    } else {
+      for (const text of section.slides) parts.push({ key: "", label: t("Bagian {n}", { n: parts.length + 1 }), text });
+    }
+  }
+  return parts;
+}
+
+/**
+ * Lagu dari bagian yang dipilih. null = semua bagian (lagu utuh, tanpa perubahan).
+ * Bila semua bagian berpenanda, cukup urutan tayang (lagu tetap terhubung ke
+ * pustaka); bila tidak, isi butir ditulis dari bagian terpilih.
+ */
+export function pickSongParts(
+  parts: SongPart[],
+  picked: Iterable<number>,
+  /** Selalu tulis isi butir (mis. lirik internet yang mungkin berbeda dari salinan di pustaka). */
+  asBody = false,
+): { sequence: string | null; body: string } | null {
+  const chosen = [...new Set(picked)].filter((i) => i >= 0 && i < parts.length).sort((a, b) => a - b);
+  if (chosen.length === 0 || chosen.length === parts.length) return null;
+  const list = chosen.map((i) => parts[i]);
+  if (!asBody && list.every((p) => p.key)) return { sequence: list.map((p) => p.key.replace(/\s+/g, "")).join(" "), body: "" };
+  return { sequence: null, body: list.map((p) => (p.key ? `[${p.key}]\n${p.text}` : p.text)).join("\n\n") };
+}
+
+/**
+ * Pilihan dengan mouse seperti di daftar file: klik = hanya itu, Ctrl/Cmd+klik
+ * = tambah/buang, Shift+klik = rentang dari klik terakhir.
+ */
+export function nextSelection(
+  current: ReadonlySet<number>,
+  index: number,
+  mods: { ctrl: boolean; shift: boolean },
+  anchor: number | null,
+): Set<number> {
+  if (mods.shift && anchor !== null) {
+    const next = mods.ctrl ? new Set(current) : new Set<number>();
+    const [from, to] = anchor < index ? [anchor, index] : [index, anchor];
+    for (let i = from; i <= to; i++) next.add(i);
+    return next;
+  }
+  if (mods.ctrl) {
+    const next = new Set(current);
+    if (next.has(index)) next.delete(index);
+    else next.add(index);
+    return next;
+  }
+  return current.size === 1 && current.has(index) ? new Set() : new Set([index]);
+}

@@ -20,9 +20,26 @@ interface Props {
   onDelete?: (index: number) => void;
   /** Tombol ⊞ editor slide bebas (tidak tampil bila tidak diisi). */
   onFreeEdit?: (index: number) => void;
+  /** Slide yang dipilih dengan Ctrl/Shift+klik (untuk ditambahkan sebagian). */
+  picked?: ReadonlySet<number>;
+  /** Bila diisi: Ctrl/Cmd+klik dan Shift+klik memilih slide, bukan menayangkannya. */
+  onPick?: (index: number, mods: { ctrl: boolean; shift: boolean }) => void;
 }
 
-export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada slide."), theme, background, textStyle, onEdit, onDelete, onFreeEdit }: Props) {
+export function SlideGrid({
+  slides,
+  liveIndex,
+  onShow,
+  emptyText = t("Tidak ada slide."),
+  theme,
+  background,
+  textStyle,
+  onEdit,
+  onDelete,
+  onFreeEdit,
+  picked,
+  onPick,
+}: Props) {
   const gridRef = useRef<HTMLOListElement>(null);
   // Slide yang sedang tayang selalu terlihat: gulir otomatis saat maju/mundur
   // (panah, clicker, remote) bila slide itu di luar bagian yang terlihat.
@@ -40,11 +57,22 @@ export function SlideGrid({ slides, liveIndex, onShow, emptyText = t("Tidak ada 
         <li key={slide.index} className="slide-grid__item">
           <button
             type="button"
-            className={slide.index === liveIndex ? "slide-card is-live" : "slide-card"}
+            className={`slide-card${slide.index === liveIndex ? " is-live" : ""}${picked?.has(slide.index) ? " is-picked" : ""}`}
             data-group={sectionGroup(slide.sectionKey) ?? undefined}
-            onClick={() => onShow(slide.index)}
-            title={t("Klik untuk tampilkan di proyektor")}
+            aria-pressed={onPick ? !!picked?.has(slide.index) : undefined}
+            onClick={(e) => {
+              if (onPick && (e.ctrlKey || e.metaKey || e.shiftKey)) {
+                e.preventDefault();
+                onPick(slide.index, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
+              } else onShow(slide.index);
+            }}
+            title={onPick ? t("Klik untuk tampilkan; Ctrl+klik untuk memilih slide yang akan ditambahkan") : t("Klik untuk tampilkan di proyektor")}
           >
+            {picked?.has(slide.index) && (
+              <span className="slide-card__pick" aria-hidden="true">
+                <Icon name="check" size={14} />
+              </span>
+            )}
             <SlideRenderer
               text={slide.text}
               caption={slide.caption}

@@ -72,7 +72,7 @@ import { ThemePicker, type ThemeChoice } from "../components/ThemePicker";
 import { CoverEditor, type CoverEdit } from "../components/CoverEditor";
 import { SlideTextEditor, type SlideEdit } from "../components/SlideTextEditor";
 import { LogoScreenEditor } from "../components/LogoScreenEditor";
-import { slidesToBody, type Slide, type SlideLook } from "../lib/lyrics";
+import { nextSelection, slidesToBody, type Slide, type SlideLook } from "../lib/lyrics";
 import { applySlideBackground, currentBackground, shiftAfterDelete, type BackgroundTarget } from "../lib/slideBackground";
 import { applySlideLayer, currentLayer, resolveLayer, type LayerScope } from "../lib/slideLayer";
 import { FreeSlideEditor } from "../components/FreeSlideEditor";
@@ -85,7 +85,7 @@ import { WordImportDialog } from "../components/WordImportDialog";
 import { ServiceLibraryDialog } from "../components/ServiceLibraryDialog";
 import { WorkTabs } from "../components/WorkTabs";
 import { LyricsSearchDialog } from "../components/LyricsSearchDialog";
-import { AddSongDialog } from "../components/AddSongDialog";
+import { AddSongDialog, type SongPick } from "../components/AddSongDialog";
 import { useAppVersion } from "../lib/version";
 import { onMediaDeleted } from "../lib/mediaEvents";
 import { buildRwpDocument, restoreService, rwpFileName, serviceMediaIds, RWP_EXTENSION, type RwpDocument } from "../lib/rwp";
@@ -1485,7 +1485,7 @@ export function OperatorApp() {
 
   /** Butir baru disisipkan setelah butir yang dipilih (sampul: di awal), atau di akhir. */
   /** Menampilkan lagu pustaka di pratinjau (dan bila diminta, menambahkannya ke ibadah). */
-  const showLibrarySong = async (id: number, addToService: boolean) => {
+  const showLibrarySong = async (id: number, addToService: boolean, pick: SongPick = null) => {
     setLyricsSearch(null);
     setTab("songs");
     selectSong(id);
@@ -1496,8 +1496,9 @@ export function OperatorApp() {
           kind: "song",
           title: song.title,
           subtitle: [song.book, song.number].filter(Boolean).join(" ") || null,
-          body: "",
+          body: pick?.body ?? "",
           songId: song.id,
+          sequence: pick?.sequence ?? null,
         });
         setNotice(t("“{title}” ditambahkan ke {service}.", { title: song.title, service: service.title }));
       }
@@ -1509,7 +1510,7 @@ export function OperatorApp() {
     [...(service?.items ?? []).slice(0, at)].reverse().find((i) => i.kind === "bible")?.title ?? "";
 
   /** "+ Lagu": lagu masuk di bawah butir yang dipilih lewat tombol +, atau di bawah butir terakhir. */
-  const addSongToService = async (song: Pick<SongSummary, "id" | "title" | "book" | "number">) => {
+  const addSongToService = async (song: Pick<SongSummary, "id" | "title" | "book" | "number">, pick: SongPick = null) => {
     if (!service) return;
     const at = insertAtRef.current ?? Number.POSITIVE_INFINITY;
     insertAtRef.current = null;
@@ -1518,8 +1519,9 @@ export function OperatorApp() {
         kind: "song",
         title: song.title,
         subtitle: [song.book, song.number].filter(Boolean).join(" ") || null,
-        body: "",
+        body: pick?.body ?? "",
         songId: song.id,
+        sequence: pick?.sequence ?? null,
       },
       at,
     );
@@ -1527,7 +1529,7 @@ export function OperatorApp() {
   };
 
   /** Lagu dari internet: disimpan ke pustaka bila belum ada, lalu langsung dimuat ke slide. */
-  const pickOnlineSong = async (input: SongInput, addToService: boolean) => {
+  const pickOnlineSong = async (input: SongInput, addToService: boolean, pick: SongPick = null) => {
     try {
       if (lyricsAdd) {
         const result = await api.importSongs([{ ...input, source: input.source ?? "Internet" }]);
@@ -1537,7 +1539,7 @@ export function OperatorApp() {
         const song = await api.getSong(id);
         setLyricsSearch(null);
         setLyricsAdd(false);
-        if (song) await addSongToService(song);
+        if (song) await addSongToService(song, pick);
         return;
       }
       // Lagu dari internet dikelompokkan dalam satu tab "Internet" di pustaka.
@@ -1545,7 +1547,7 @@ export function OperatorApp() {
       const id = result.ids[0];
       if (!id) throw new Error(t("Lagu tidak dapat disimpan."));
       setSongsVersion((v) => v + 1);
-      await showLibrarySong(id, addToService);
+      await showLibrarySong(id, addToService, pick);
       if (!addToService) {
         setNotice(
           result.added > 0
@@ -1647,17 +1649,29 @@ export function OperatorApp() {
   const addPreviewToService = () => {
     if (!service || !preview) return;
     if (previewKind === "songs" && selected) {
+      // Slide yang dipilih dengan Ctrl+klik saja; tanpa pilihan = lagu utuh.
+      const chosen = preview.slides.filter((s) => previewPicked.has(s.index));
       void insertItem({
         kind: "song",
         title: selected.title,
         subtitle: [selected.book, selected.number].filter(Boolean).join(" ") || null,
-        body: "",
+        body: chosen.length > 0 && chosen.length < preview.slides.length ? slidesToBody(chosen) : "",
         songId: selected.id,
       });
+      setPreviewPicked(new Set());
     } else if (previewKind === "bible") {
       void insertItem({ kind: "bible", title: preview.title, subtitle: null, body: preview.title });
     }
   };
+
+  // Pilihan slide (Ctrl/Shift+klik) di pratinjau lagu pustaka; hilang bila pratinjau berganti.
+  const [previewPicked, setPreviewPicked] = useState<Set<number>>(new Set());
+  const pickAnchor = useRef<number | null>(null);
+  const previewPickKey = previewKind === "songs" ? (preview?.key ?? null) : null;
+  useEffect(() => {
+    setPreviewPicked(new Set());
+    pickAnchor.current = null;
+  }, [previewPickKey]);
 
   const liveIndexInPreview = liveDeck && preview && liveDeck.deck.key === preview.key ? liveDeck.index : null;
   const nextSlide = useMemo(() => {
@@ -2182,17 +2196,6 @@ export function OperatorApp() {
               >
                 <Icon name={mode} size={18} /> <span className="tb__label">{t(label)}</span> <kbd>{key}</kbd>
               </button>
-              {mode === "logo" && (
-                <button
-                  type="button"
-                  className="mode mode-edit"
-                  onClick={() => setLogoEditorOpen(true)}
-                  title={t("Ubah layar logo…")}
-                  aria-label={t("Ubah layar logo…")}
-                >
-                  <Icon name="edit" size={14} />
-                </button>
-              )}
             </Fragment>
           ))}
         </div>
@@ -2398,7 +2401,9 @@ export function OperatorApp() {
                 <span className="row">
                   {service && previewKind !== "service" && (
                     <button type="button" onClick={addPreviewToService} title={t("Tambahkan ke {name}", { name: service.title })}>
-                      {t("+ ke Ibadah")}
+                      {previewKind === "songs" && previewPicked.size > 0
+                        ? t("+ {n} slide ke Ibadah", { n: previewPicked.size })
+                        : t("+ ke Ibadah")}
                     </button>
                   )}
                   {previewKind === "songs" && selected && (
@@ -2444,6 +2449,15 @@ export function OperatorApp() {
                 }
                 liveIndex={liveIndexInPreview}
                 onShow={showFromPreview}
+                picked={previewKind === "songs" && service ? previewPicked : undefined}
+                onPick={
+                  previewKind === "songs" && service
+                    ? (index, mods) => {
+                        setPreviewPicked((cur) => nextSelection(cur, index, { ...mods, ctrl: true }, pickAnchor.current));
+                        if (!mods.shift) pickAnchor.current = index;
+                      }
+                    : undefined
+                }
                 emptyText={
                   previewKind === "bible"
                     ? t("Ayat tidak ditemukan di versi ini.")
@@ -2796,9 +2810,9 @@ export function OperatorApp() {
       {addingSong && (
         <AddSongDialog
           songs={songs}
-          onAdd={(song) => {
+          onAdd={(song, pick) => {
             setAddingSong(false);
-            void addSongToService(song).catch(report);
+            void addSongToService(song, pick).catch(report);
           }}
           onSearchOnline={(q) => {
             setAddingSong(false);

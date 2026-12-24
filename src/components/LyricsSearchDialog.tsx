@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { getLyricLines } from "../lib/deck";
 import { t } from "../lib/i18n";
-import { buildSlides, parseSections } from "../lib/lyrics";
+import { buildSlides, pickSongParts, songParts } from "../lib/lyrics";
+import type { SongPick } from "./AddSongDialog";
+import { SongPartPicker } from "./SongPartPicker";
 import { LYRICS_SOURCE, lyricsToSong, normalize, searchLyricsOnline, type OnlineSong } from "../lib/lyricsOnline";
 import type { SongInput, SongSummary } from "../lib/types";
 import { Modal } from "./Modal";
@@ -12,7 +14,8 @@ interface Props {
   initialQuery: string;
   /** Nama ibadah yang terbuka, untuk tombol "pilih & tambahkan". */
   serviceTitle: string | null;
-  onPick: (song: SongInput, addToService: boolean) => Promise<void>;
+  /** `pick`: bait terpilih untuk butir ibadah (null = lagu utuh); lagu di pustaka tetap utuh. */
+  onPick: (song: SongInput, addToService: boolean, pick: SongPick) => Promise<void>;
   onPickLocal: (id: number, addToService: boolean) => void;
   /** Dibuka dari "+ Lagu": tombol utama langsung menambahkan ke ibadah. */
   addMode?: boolean;
@@ -75,7 +78,9 @@ export function LyricsSearchDialog({ initialQuery, serviceTitle, onPick, onPickL
   const current = results[selected];
   useEffect(() => setTitle(current?.title ?? ""), [current]);
   const formatted = useMemo(() => (current ? lyricsToSong(current.lyrics) : null), [current]);
-  const sections = useMemo(() => (formatted ? parseSections(formatted.lyrics) : []), [formatted]);
+  const parts = useMemo(() => (formatted ? songParts(formatted.lyrics, formatted.sequence) : []), [formatted]);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  useEffect(() => setPicked(new Set()), [formatted]);
   const slideCount = useMemo(
     () => (formatted ? buildSlides(formatted.lyrics, formatted.sequence, getLyricLines()).length : 0),
     [formatted],
@@ -88,6 +93,7 @@ export function LyricsSearchDialog({ initialQuery, serviceTitle, onPick, onPickL
       await onPick(
         { title: title.trim(), author: current.artist || null, lyrics: formatted.lyrics, sequence: formatted.sequence },
         addToService,
+        addToService ? pickSongParts(parts, picked, true) : null,
       );
     } finally {
       setSaving(false);
@@ -108,13 +114,17 @@ export function LyricsSearchDialog({ initialQuery, serviceTitle, onPick, onPickL
           </span>
           {addMode ? (
             <button type="button" className="primary" disabled={!current || saving} onClick={() => void pick(true)}>
-              {saving ? t("Menyimpan…") : t("Pilih & tambahkan ke ibadah")}
+              {saving
+                ? t("Menyimpan…")
+                : picked.size > 0
+                  ? t("Tambahkan {n} bait ke ibadah", { n: picked.size })
+                  : t("Pilih & tambahkan ke ibadah")}
             </button>
           ) : (
             <>
               {serviceTitle && (
                 <button type="button" disabled={!current || saving} onClick={() => void pick(true)}>
-                  {t("Pilih & tambahkan ke ibadah")}
+                  {picked.size > 0 ? t("Tambahkan {n} bait ke ibadah", { n: picked.size }) : t("Pilih & tambahkan ke ibadah")}
                 </button>
               )}
               <button type="button" className="primary" disabled={!current || saving} onClick={() => void pick(false)}>
@@ -216,14 +226,7 @@ export function LyricsSearchDialog({ initialQuery, serviceTitle, onPick, onPickL
                 {t("{n} slide", { n: slideCount })}
                 {formatted.sequence && ` · ${t("urutan")} ${formatted.sequence}`}
               </p>
-              <div className="lyrics-sections">
-                {sections.map((s) => (
-                  <div key={s.key} className="lyrics-section">
-                    <span className="lyrics-section__label">{s.label}</span>
-                    <pre>{s.slides.join("\n")}</pre>
-                  </div>
-                ))}
-              </div>
+              <SongPartPicker parts={parts} selected={picked} onChange={setPicked} />
             </>
           ) : (
             <p className="muted lyrics-search__empty">{t("Pilih hasil untuk melihat liriknya.")}</p>
