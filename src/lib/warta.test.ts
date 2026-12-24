@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  dateTile,
+  WARTA_THEMES,
   copyForNextWeek,
   emptyFields,
   enterMoney,
@@ -163,5 +165,16 @@ describe("dokumen warta", () => {
     expect(ns?.kind === "services" && ns.services[0].date).toBe("2027-01-12");
     expect(np?.kind === "table" && np.table.rows[0][1]).toEqual({ v: "" });
     expect(np?.kind === "table" && np.table.rows[0][0]).toEqual({ v: "1" });
+  });
+});
+
+describe("desain warta", () => {
+  it("kotak tanggal besar untuk desain Kartu Jadwal", () => {
+    expect(dateTile("2026-12-29")).toEqual({ dow: "SELASA", day: "29", month: "DES 2026" });
+    expect(dateTile("")).toBeNull();
+  });
+  it("sembilan desain, id unik", () => {
+    expect(WARTA_THEMES).toHaveLength(9);
+    expect(new Set(WARTA_THEMES.map((t) => t.id)).size).toBe(9);
   });
 });

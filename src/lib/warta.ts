@@ -4,12 +4,18 @@
 
 import type { Slide } from "./lyrics";
 
-export type WartaTheme = "hijau" | "merah" | "biru";
+export type WartaTheme = "hijau" | "merah" | "biru" | "emas" | "kaca" | "kartu" | "natal" | "mini" | "ombak";
 
-export const WARTA_THEMES: { id: WartaTheme; name: string; colors: [string, string, string] }[] = [
-  { id: "hijau", name: "Hijau Pita", colors: ["#0f5c2e", "#1f7a3a", "#7bc043"] },
-  { id: "merah", name: "Merah Pita", colors: ["#8e1b1b", "#b3261e", "#e8a33d"] },
-  { id: "biru", name: "Biru Langit", colors: ["#1a7fc0", "#3aa3e0", "#a8e2fb"] },
+export const WARTA_THEMES: { id: WartaTheme; name: string; hint: string }[] = [
+  { id: "hijau", name: "Hijau Pita", hint: "hijau, judul berbingkai" },
+  { id: "merah", name: "Merah Pita", hint: "merah, judul berbingkai" },
+  { id: "biru", name: "Biru Langit", hint: "biru muda, judul berbingkai" },
+  { id: "emas", name: "Malam Emas", hint: "elegan, gelap" },
+  { id: "kaca", name: "Kaca Modern", hint: "gradasi warna-warni" },
+  { id: "kartu", name: "Kartu Jadwal", hint: "tanggal besar" },
+  { id: "natal", name: "Natal Merah", hint: "musim Natal" },
+  { id: "mini", name: "Minimal Putih", hint: "bersih, tegas" },
+  { id: "ombak", name: "Ombak Biru", hint: "segar, cerah" },
 ];
 
 export interface WartaPlaceRow {
@@ -93,6 +99,8 @@ export type WartaPage =
       logo?: string | null;
       name: string;
       date: string;
+      /** Kotak tanggal besar (desain Kartu Jadwal): "SELASA" / "29" / "DES 2026". */
+      tile?: { dow: string; day: string; month: string } | null;
       time: string;
       lines: WartaPlaceRow[];
       note: string;
@@ -146,6 +154,17 @@ export function longDate(date: string): string {
   const d = parseIso(date);
   if (!d) return date.trim();
   return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+/** "2026-12-29" → { dow: "SELASA", day: "29", month: "DES 2026" }. */
+export function dateTile(date: string): { dow: string; day: string; month: string } | null {
+  const d = parseIso(date);
+  if (!d) return null;
+  return {
+    dow: DAYS[d.getUTCDay()].toUpperCase(),
+    day: String(d.getUTCDate()),
+    month: `${MONTHS[d.getUTCMonth()].slice(0, 3).toUpperCase()} ${d.getUTCFullYear()}`,
+  };
 }
 
 export function addDays(date: string, days: number): string {
@@ -472,6 +491,7 @@ export function servicePage(s: WartaService, theme: WartaTheme): WartaPage {
     logo: wartaLogo,
     name: s.name.trim() || "IBADAH",
     date: s.date ? longDate(s.date) : "",
+    tile: s.date ? dateTile(s.date) : null,
     time: timeText(s),
     lines,
     note: s.note.trim(),

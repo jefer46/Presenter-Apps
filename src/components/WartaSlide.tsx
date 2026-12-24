@@ -36,6 +36,13 @@ function Body({ page }: { page: WartaPage }) {
       <div className="warta__service">
         <Logo path={page.logo} />
         <Ribbon text={page.name} />
+        {page.tile && (
+          <div className="warta__tile" aria-hidden="true">
+            <span>{page.tile.dow}</span>
+            <b>{page.tile.day}</b>
+            <span>{page.tile.month}</span>
+          </div>
+        )}
         <div className="warta__service-body">
           {page.date && <div className="warta__date">{page.date}</div>}
           {page.time && <div className="warta__time">{page.time}</div>}

@@ -278,6 +278,678 @@
   color: var(--w-mid);
 }
 
+/* ---------- Kotak tanggal (hanya desain Kartu Jadwal) ---------- */
+.warta__tile {
+  display: none;
+}
+
+/* ===================== 4. Malam Emas ===================== */
+.slide.warta[data-warta="emas"] {
+  --w-dark: #e6be64;
+  --w-mid: #e6be64;
+  --w-light: #e6be64;
+  --w-text: #ffffff;
+  --w-mark: #ff8a7a;
+  background: radial-gradient(90% 80% at 50% -10%, #24376a 0%, #0c1430 55%, #070b1a 100%);
+}
+.slide.warta[data-warta="emas"]::before,
+.slide.warta[data-warta="emas"]::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.slide.warta[data-warta="emas"]::before {
+  inset: 2cqw;
+  border: 0.15cqw solid rgb(230 190 100 / 0.55);
+}
+.slide.warta[data-warta="emas"]::after {
+  inset: 2.7cqw;
+  border: 0.08cqw solid rgb(230 190 100 / 0.25);
+}
+.slide.warta[data-warta="emas"] .warta__ribbon {
+  background:
+    linear-gradient(#e6be64, #e6be64) left 50% / 7cqw 0.12cqw no-repeat,
+    linear-gradient(#e6be64, #e6be64) right 50% / 7cqw 0.12cqw no-repeat;
+  box-shadow: none;
+  color: #e6be64;
+  font-size: 2.4cqw;
+  font-weight: 600;
+  letter-spacing: 0.45em;
+  padding: 0 9cqw;
+  margin-top: 4.5cqw;
+}
+.slide.warta[data-warta="emas"] .warta__logo + .warta__ribbon {
+  margin-top: 1cqw;
+}
+.slide.warta[data-warta="emas"] .warta__logo {
+  margin-top: 4cqw;
+  height: 6cqw;
+}
+.slide.warta[data-warta="emas"] .warta__date {
+  font-size: 5.2cqw;
+}
+.slide.warta[data-warta="emas"] .warta__time {
+  color: #e6be64;
+  font-weight: 600;
+}
+.slide.warta[data-warta="emas"] .warta__places {
+  color: #cfd8ea;
+  font-weight: 500;
+}
+.slide.warta[data-warta="emas"] .warta__places span {
+  color: #fff;
+  font-weight: 700;
+}
+.slide.warta[data-warta="emas"] .warta__note {
+  color: #e6be64;
+}
+.slide.warta[data-warta="emas"] .warta__foot {
+  background: none;
+  height: auto;
+  bottom: 3.6cqw;
+  color: #e6be64;
+  font-size: 1.5cqw;
+  font-weight: 600;
+  letter-spacing: 0.5em;
+}
+.slide.warta[data-warta="emas"] .warta__content {
+  bottom: 6cqw;
+}
+.slide.warta[data-warta="emas"] .warta__table {
+  width: 76cqw;
+}
+.slide.warta[data-warta="emas"] .warta__table th {
+  background: none;
+  color: #e6be64;
+  border-bottom: 0.2cqw solid #e6be64;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  font-size: 0.75em;
+}
+.slide.warta[data-warta="emas"] .warta__table tbody tr td {
+  background: none;
+  border-bottom: 0.1cqw solid rgb(255 255 255 / 0.12);
+  color: #eef2fb;
+  font-weight: 500;
+}
+.slide.warta[data-warta="emas"] .warta__table td.warta__td--c {
+  color: #e6be64;
+}
+.slide.warta[data-warta="emas"] .warta__table tbody tr.warta__total td {
+  background: none;
+  color: #e6be64;
+  font-weight: 700;
+  border-top: 0.2cqw solid #e6be64;
+  border-bottom: none;
+}
+.slide.warta[data-warta="emas"] .warta__total .warta__times {
+  color: #e6be64;
+}
+.slide.warta[data-warta="emas"] .warta__page,
+.slide.warta[data-warta="emas"] .warta__footnote {
+  color: #e6be64;
+}
+.slide.warta[data-warta="emas"] .warta__page {
+  right: 4.5cqw;
+}
+.slide.warta[data-warta="emas"] .warta__footnote {
+  left: 12cqw;
+}
+
+/* ===================== 5. Kaca Modern ===================== */
+.slide.warta[data-warta="kaca"] {
+  --w-dark: #ffffff;
+  --w-mid: #67e8f9;
+  --w-light: #67e8f9;
+  --w-text: #ffffff;
+  --w-mark: #fda4af;
+  background:
+    radial-gradient(circle at 12% 18%, #7c3aed 0, transparent 38%),
+    radial-gradient(circle at 88% 22%, #06b6d4 0, transparent 36%),
+    radial-gradient(circle at 62% 105%, #ec4899 0, transparent 42%),
+    #141030;
+}
+.slide.warta[data-warta="kaca"] .warta__foot {
+  display: none;
+}
+.slide.warta[data-warta="kaca"] .warta__content {
+  bottom: 5cqw;
+}
+.slide.warta[data-warta="kaca"] .warta__service,
+.slide.warta[data-warta="kaca"] .warta__table-page {
+  align-items: flex-start;
+  padding: 4cqw 5cqw 0;
+  box-sizing: border-box;
+}
+.slide.warta[data-warta="kaca"] .warta__ribbon {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  margin-top: 0;
+  font-size: 3.6cqw;
+  letter-spacing: 0.02em;
+  text-align: left;
+}
+.slide.warta[data-warta="kaca"] .warta__ribbon::before {
+  content: "WARTA JEMAAT";
+  display: block;
+  font-size: 1.4cqw;
+  letter-spacing: 0.4em;
+  color: #67e8f9;
+  font-weight: 600;
+}
+.slide.warta[data-warta="kaca"] .warta__service .warta__logo,
+.slide.warta[data-warta="kaca"] .warta__table-page .warta__logo {
+  position: absolute;
+  left: 5cqw;
+  top: 4cqw;
+  height: 5cqw;
+  margin: 0;
+}
+.slide.warta[data-warta="kaca"] .warta__service .warta__logo + .warta__ribbon {
+  margin-left: 7cqw;
+  margin-top: 0;
+}
+.slide.warta[data-warta="kaca"] .warta__service-body {
+  align-self: stretch;
+  justify-content: center;
+  margin-top: 2.6cqw;
+  padding: 3cqw 4cqw;
+  text-align: left;
+  background: rgb(255 255 255 / 0.1);
+  border: 0.15cqw solid rgb(255 255 255 / 0.28);
+  box-shadow: 0 1cqw 4cqw rgb(0 0 0 / 0.35);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.slide.warta[data-warta="kaca"] .warta__date {
+  font-size: 5cqw;
+}
+.slide.warta[data-warta="kaca"] .warta__time {
+  color: #67e8f9;
+}
+.slide.warta[data-warta="kaca"] .warta__places {
+  color: #e9e6ff;
+  font-weight: 500;
+}
+.slide.warta[data-warta="kaca"] .warta__places span,
+.slide.warta[data-warta="kaca"] .warta__note {
+  color: #fff;
+  font-weight: 700;
+}
+.slide.warta[data-warta="kaca"] .warta__table {
+  width: 90cqw;
+  margin-top: 2.4cqw;
+  background: rgb(255 255 255 / 0.1);
+  border: 0.15cqw solid rgb(255 255 255 / 0.28);
+}
+.slide.warta[data-warta="kaca"] .warta__table th {
+  background: rgb(255 255 255 / 0.18);
+  font-weight: 600;
+}
+.slide.warta[data-warta="kaca"] .warta__table tbody tr td {
+  background: none;
+  border-bottom: 0.1cqw solid rgb(255 255 255 / 0.14);
+  color: #fff;
+  font-weight: 500;
+}
+.slide.warta[data-warta="kaca"] .warta__table tbody tr.warta__total td {
+  background: rgb(103 232 249 / 0.22);
+  font-weight: 700;
+}
+.slide.warta[data-warta="kaca"] .warta__footnote {
+  left: 5cqw;
+}
+.slide.warta[data-warta="kaca"] .warta__page {
+  right: 5cqw;
+}
+.slide.warta[data-warta="kaca"] .warta__cover-title {
+  color: #fff;
+}
+
+/* ===================== 6. Kartu Jadwal ===================== */
+.slide.warta[data-warta="kartu"] {
+  --w-dark: #264653;
+  --w-mid: #e76f51;
+  --w-light: #e76f51;
+  --w-row1: #ffffff;
+  --w-row2: #ece7dc;
+  --w-text: #1d2a33;
+  --w-mark: #e76f51;
+  background: #f6f3ec;
+}
+.slide.warta[data-warta="kartu"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 1.4cqw;
+  background: #e76f51;
+}
+.slide.warta[data-warta="kartu"] .warta__service,
+.slide.warta[data-warta="kartu"] .warta__table-page,
+.slide.warta[data-warta="kartu"] .warta__announce {
+  align-items: flex-start;
+  padding: 5cqw 5cqw 0 7cqw;
+  box-sizing: border-box;
+}
+.slide.warta[data-warta="kartu"] .warta__ribbon {
+  background: none;
+  box-shadow: none;
+  color: #1d2a33;
+  font-size: 3.8cqw;
+  padding: 0 0 0.8cqw;
+  margin-top: 0;
+  border-bottom: 0.5cqw solid #e76f51;
+  text-align: left;
+}
+.slide.warta[data-warta="kartu"] .warta__table-page .warta__ribbon {
+  margin-top: 0;
+}
+.slide.warta[data-warta="kartu"] .warta__service .warta__logo {
+  position: absolute;
+  right: 5cqw;
+  top: 4cqw;
+  height: 6cqw;
+  margin: 0;
+}
+.slide.warta[data-warta="kartu"] .warta__tile {
+  position: absolute;
+  left: 7cqw;
+  top: 17cqw;
+  width: 24cqw;
+  height: 24cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #e76f51;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 1cqw 1cqw 0 #264653;
+}
+.slide.warta[data-warta="kartu"] .warta__tile b {
+  font-size: 12cqw;
+  line-height: 1;
+}
+.slide.warta[data-warta="kartu"] .warta__tile span {
+  font-size: 2.4cqw;
+  letter-spacing: 0.25em;
+  padding-left: 0.25em;
+}
+.slide.warta[data-warta="kartu"] .warta__service-body {
+  position: absolute;
+  left: 37cqw;
+  right: 5cqw;
+  top: 17.5cqw;
+  padding: 0;
+  display: block;
+  text-align: left;
+}
+.slide.warta[data-warta="kartu"] .warta__date {
+  font-size: 3.6cqw;
+  color: #264653;
+}
+.slide.warta[data-warta="kartu"] .warta__time {
+  font-size: 4.6cqw;
+  color: #e76f51;
+}
+.slide.warta[data-warta="kartu"] .warta__places {
+  font-size: 2.8cqw;
+  margin-top: 1.4cqw;
+}
+.slide.warta[data-warta="kartu"] .warta__places span,
+.slide.warta[data-warta="kartu"] .warta__note {
+  color: #264653;
+}
+.slide.warta[data-warta="kartu"] .warta__note {
+  font-size: 2.5cqw;
+}
+.slide.warta[data-warta="kartu"] .warta__foot {
+  background: none;
+  color: #264653;
+  justify-items: start;
+  padding-left: 7cqw;
+  font-size: 1.6cqw;
+  letter-spacing: 0.4em;
+  height: 5cqw;
+}
+.slide.warta[data-warta="kartu"] .warta__content {
+  bottom: 5cqw;
+}
+.slide.warta[data-warta="kartu"] .warta__table {
+  width: 86cqw;
+  margin-top: 2.4cqw;
+}
+.slide.warta[data-warta="kartu"] .warta__table th {
+  background: #264653;
+  font-weight: 600;
+}
+.slide.warta[data-warta="kartu"] .warta__table td {
+  border-bottom: none;
+  font-weight: 500;
+}
+.slide.warta[data-warta="kartu"] .warta__table td.warta__td--c {
+  color: #e76f51;
+  font-weight: 700;
+}
+.slide.warta[data-warta="kartu"] .warta__table tbody tr.warta__total td {
+  background: #e76f51;
+}
+.slide.warta[data-warta="kartu"] .warta__page,
+.slide.warta[data-warta="kartu"] .warta__footnote {
+  color: #264653;
+}
+.slide.warta[data-warta="kartu"] .warta__footnote {
+  left: 7cqw;
+}
+.slide.warta[data-warta="kartu"] .warta__announce .warta__points {
+  padding-left: 0;
+}
+.slide.warta[data-warta="kartu"] .warta__cover-title {
+  color: #264653;
+}
+.slide.warta[data-warta="kartu"] .warta__cover-church {
+  color: #e76f51;
+}
+
+/* ===================== 7. Natal Merah ===================== */
+.slide.warta[data-warta="natal"] {
+  --w-dark: #f3d27a;
+  --w-mid: #f3d27a;
+  --w-light: #f3d27a;
+  --w-text: #ffffff;
+  --w-mark: #f3d27a;
+  background: radial-gradient(100% 90% at 50% 0%, #a3142b 0%, #6d0b1c 55%, #3a0510 100%);
+}
+.slide.warta[data-warta="natal"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.5) 0.12cqw, transparent 0.2cqw) 0 0 / 5cqw 5cqw,
+    radial-gradient(circle, rgb(255 255 255 / 0.3) 0.1cqw, transparent 0.18cqw) 2.5cqw 2.5cqw / 7cqw 7cqw;
+}
+.slide.warta[data-warta="natal"] .warta__ribbon {
+  background: linear-gradient(90deg, #b8862b, #f3d27a 50%, #b8862b);
+  color: #5a0816;
+  box-shadow: none;
+  padding: 1.1cqh 7cqw;
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+}
+.slide.warta[data-warta="natal"] .warta__time,
+.slide.warta[data-warta="natal"] .warta__places span,
+.slide.warta[data-warta="natal"] .warta__note {
+  color: #f3d27a;
+}
+.slide.warta[data-warta="natal"] .warta__places {
+  color: #ffe3e6;
+}
+.slide.warta[data-warta="natal"] .warta__foot {
+  background: linear-gradient(90deg, #3a0510, #5a0816, #3a0510);
+  color: #f3d27a;
+  border-top: 0.4cqw solid #f3d27a;
+}
+.slide.warta[data-warta="natal"] .warta__foot::before {
+  display: none;
+}
+.slide.warta[data-warta="natal"] .warta__table th {
+  background: #f3d27a;
+  color: #5a0816;
+}
+.slide.warta[data-warta="natal"] .warta__table tbody tr:nth-child(odd) td {
+  background: rgb(255 255 255 / 0.12);
+}
+.slide.warta[data-warta="natal"] .warta__table tbody tr:nth-child(even) td {
+  background: rgb(255 255 255 / 0.05);
+}
+.slide.warta[data-warta="natal"] .warta__table td {
+  color: #fff;
+  border-bottom: 0.1cqw solid rgb(243 210 122 / 0.25);
+}
+.slide.warta[data-warta="natal"] .warta__table tbody tr.warta__total td {
+  background: #f3d27a;
+  color: #5a0816;
+}
+.slide.warta[data-warta="natal"] .warta__total .warta__times {
+  color: #5a0816;
+}
+
+/* ===================== 8. Minimal Putih ===================== */
+.slide.warta[data-warta="mini"] {
+  --w-dark: #111111;
+  --w-mid: #ff3d2e;
+  --w-light: #ff3d2e;
+  --w-text: #111111;
+  --w-mark: #ff3d2e;
+  background: #ffffff;
+}
+.slide.warta[data-warta="mini"] .warta__service,
+.slide.warta[data-warta="mini"] .warta__table-page,
+.slide.warta[data-warta="mini"] .warta__announce {
+  align-items: flex-start;
+  padding: 5cqw 6cqw 0;
+  box-sizing: border-box;
+}
+.slide.warta[data-warta="mini"] .warta__ribbon {
+  background: none;
+  box-shadow: none;
+  color: #111;
+  font-size: 2cqw;
+  font-weight: 600;
+  letter-spacing: 0.35em;
+  padding: 0;
+  margin-top: 0.3cqw;
+  text-align: left;
+}
+.slide.warta[data-warta="mini"] .warta__table-page .warta__ribbon {
+  margin-top: 0.3cqw;
+}
+.slide.warta[data-warta="mini"] .warta__ribbon::after {
+  content: "";
+  display: block;
+  width: 6cqw;
+  height: 0.5cqw;
+  background: #ff3d2e;
+  margin-top: 0.8cqw;
+}
+.slide.warta[data-warta="mini"] .warta__service .warta__logo {
+  position: absolute;
+  left: 6cqw;
+  top: 4.4cqw;
+  height: 4.5cqw;
+  margin: 0;
+}
+.slide.warta[data-warta="mini"] .warta__service .warta__logo + .warta__ribbon {
+  margin-left: 6.5cqw;
+}
+.slide.warta[data-warta="mini"] .warta__service-body {
+  flex: none;
+  margin-top: 4.5cqw;
+  padding: 0;
+  text-align: left;
+}
+.slide.warta[data-warta="mini"] .warta__date {
+  font-size: 6.4cqw;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.slide.warta[data-warta="mini"] .warta__time {
+  font-size: 3.4cqw;
+  color: #ff3d2e;
+  margin-top: 1.2cqw;
+}
+.slide.warta[data-warta="mini"] .warta__places {
+  font-size: 2.8cqw;
+  font-weight: 500;
+  color: #444;
+}
+.slide.warta[data-warta="mini"] .warta__places span,
+.slide.warta[data-warta="mini"] .warta__note {
+  color: #111;
+  font-weight: 700;
+}
+.slide.warta[data-warta="mini"] .warta__foot {
+  background: none;
+  color: #999;
+  justify-items: end;
+  padding-right: 6cqw;
+  font-size: 1.4cqw;
+  letter-spacing: 0.3em;
+  height: 6cqw;
+  font-weight: 600;
+}
+.slide.warta[data-warta="mini"] .warta__foot::before {
+  display: none;
+}
+.slide.warta[data-warta="mini"] .warta__content {
+  bottom: 6cqw;
+}
+.slide.warta[data-warta="mini"] .warta__table {
+  width: 88cqw;
+  margin-top: 2.4cqw;
+  border-top: 0.5cqw solid #111;
+}
+.slide.warta[data-warta="mini"] .warta__table th {
+  background: none;
+  color: #888;
+  font-weight: 600;
+  font-size: 0.7em;
+  letter-spacing: 0.25em;
+  border-bottom: 0.12cqw solid #111;
+}
+.slide.warta[data-warta="mini"] .warta__table tbody tr td {
+  background: none;
+  border-bottom: 0.1cqw solid #e6e6e6;
+  font-weight: 500;
+}
+.slide.warta[data-warta="mini"] .warta__table td.warta__td--c {
+  color: #ff3d2e;
+  font-weight: 700;
+}
+.slide.warta[data-warta="mini"] .warta__table tbody tr.warta__total td {
+  background: none;
+  color: #111;
+  font-weight: 700;
+  border-top: 0.4cqw solid #111;
+}
+.slide.warta[data-warta="mini"] .warta__total .warta__times {
+  color: #ff3d2e;
+}
+.slide.warta[data-warta="mini"] .warta__page {
+  color: #999;
+  left: auto;
+  right: 6cqw;
+}
+.slide.warta[data-warta="mini"] .warta__footnote {
+  left: 6cqw;
+  color: #999;
+}
+.slide.warta[data-warta="mini"] .warta__announce .warta__points {
+  padding-left: 0;
+}
+.slide.warta[data-warta="mini"] .warta__points li::before {
+  background: #ff3d2e;
+}
+
+/* ===================== 9. Ombak Biru ===================== */
+.slide.warta[data-warta="ombak"] {
+  --w-dark: #ffffff;
+  --w-mid: #ffca28;
+  --w-light: #ffca28;
+  --w-text: #ffffff;
+  --w-mark: #ffca28;
+  background: linear-gradient(160deg, #0a2e6e 0%, #1565c0 55%, #1e88e5 100%);
+}
+.slide.warta[data-warta="ombak"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16cqh;
+  pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 200' preserveAspectRatio='none'><path d='M0 90 C300 10 500 170 800 90 S1300 10 1600 80 V200 H0Z' fill='%23ffffff' fill-opacity='.18'/><path d='M0 130 C350 60 600 200 900 120 S1350 70 1600 120 V200 H0Z' fill='%23ffffff' fill-opacity='.28'/><path d='M0 165 C400 120 700 200 1000 160 S1400 130 1600 160 V200 H0Z' fill='%23ffffff'/></svg>") center / 100% 100% no-repeat;
+}
+.slide.warta[data-warta="ombak"] .warta__footnote,
+.slide.warta[data-warta="ombak"] .warta__page {
+  color: #ffffff;
+}
+.slide.warta[data-warta="ombak"] .warta__ribbon {
+  background: #fff;
+  color: #0d47a1;
+  transform: skewX(-12deg);
+  box-shadow: 0.8cqw 0.8cqw 0 #ffca28;
+}
+.slide.warta[data-warta="ombak"] .warta__time {
+  color: #ffca28;
+}
+.slide.warta[data-warta="ombak"] .warta__places {
+  color: #e3f0ff;
+}
+.slide.warta[data-warta="ombak"] .warta__places span,
+.slide.warta[data-warta="ombak"] .warta__note {
+  color: #fff;
+}
+.slide.warta[data-warta="ombak"] .warta__foot {
+  background: none;
+  color: #0d47a1;
+  height: 4.5cqw;
+  font-size: 1.7cqw;
+}
+.slide.warta[data-warta="ombak"] .warta__foot::before {
+  display: none;
+}
+.slide.warta[data-warta="ombak"] .warta__content {
+  bottom: 9.5cqw;
+}
+.slide.warta[data-warta="ombak"] .warta__table th {
+  background: #ffca28;
+  color: #0d2a5e;
+}
+.slide.warta[data-warta="ombak"] .warta__table tbody tr:nth-child(odd) td {
+  background: rgb(255 255 255 / 0.92);
+}
+.slide.warta[data-warta="ombak"] .warta__table tbody tr:nth-child(even) td {
+  background: rgb(255 255 255 / 0.8);
+}
+.slide.warta[data-warta="ombak"] .warta__table td {
+  color: #0d2a5e;
+  border-bottom: none;
+}
+.slide.warta[data-warta="ombak"] .warta__table tbody tr.warta__total td {
+  background: #0d47a1;
+  color: #fff;
+}
+.slide.warta[data-warta="ombak"] .warta__times {
+  color: #d9480f;
+}
+.slide.warta[data-warta="ombak"] .warta__total .warta__times {
+  color: #ffca28;
+}
+
+/* Tabel lebar: nomor halaman turun ke margin bawah agar tidak menimpa baris terakhir. */
+.slide.warta[data-warta="kaca"] .warta__page {
+  bottom: -5cqh;
+}
+.slide.warta[data-warta="mini"] .warta__page {
+  bottom: -6.5cqh;
+  right: auto;
+  left: 6cqw;
+}
+.slide.warta[data-warta="emas"] .warta__page {
+  bottom: -5cqh;
+}
+
+/* Desain tanpa pita kaki. */
+.slide.warta[data-warta="emas"] .warta__foot::before,
+.slide.warta[data-warta="kaca"] .warta__foot::before,
+.slide.warta[data-warta="kartu"] .warta__foot::before {
+  display: none;
+}
+
 /* ---------- Editor Warta Jemaat (jendela aplikasi) ---------- */
 
 .warta-ed {
@@ -739,27 +1411,75 @@
 }
 
 .warta-themes {
-  display: inline-flex;
-  gap: 6px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 .warta-themes__opt {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
-  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  text-align: left;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.warta-themes__opt .slide {
+  pointer-events: none;
 }
 .warta-themes__opt.is-on {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
 }
-.warta-themes__sw {
+.warta-themes__name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px 7px;
+  font-size: 12px;
+}
+.warta-themes__name small {
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+}
+.warta-theme-btn {
+  position: relative;
+}
+.warta-theme-btn > button {
   display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px 3px 3px;
+  font-size: 13px;
 }
-.warta-themes__sw i {
-  width: 12px;
-  height: 16px;
+.warta-theme-btn__thumb {
+  width: 64px;
+  display: block;
+}
+.warta-theme-btn__thumb .slide {
+  pointer-events: none;
+}
+.warta-theme-pop {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  width: min(820px, 80vw);
+  max-height: 72vh;
+  overflow: auto;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.55);
+}
+.warta-theme-pop__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
 }
 
 .warta-start {

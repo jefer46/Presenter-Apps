@@ -6,6 +6,8 @@ import { Icon } from "./Icon";
 import { t } from "../lib/i18n";
 import { ask } from "../lib/dialog";
 import {
+  addDays,
+  servicePage,
   COLUMN_TYPES,
   WARTA_THEMES,
   blankRow,
@@ -126,7 +128,7 @@ function StartScreen({
           ))}
         </div>
         <div className="warta-start__label">{t("2 · Desain")}</div>
-        <ThemeChooser value={theme} onChange={setTheme} />
+        <ThemeChooser value={theme} onChange={setTheme} doc={{ v: 1, theme, date, rowsPerSlide: 0, sections: [] }} />
         <div className="warta-start__label">{t("3 · Data awal")}</div>
         <div className="warta-start__fields">
           <label className="field">
@@ -161,7 +163,23 @@ function StartScreen({
   );
 }
 
-function ThemeChooser({ value, onChange }: { value: WartaTheme; onChange: (t: WartaTheme) => void }) {
+/** Slide contoh untuk gambar desain: ibadah pertama warta ini, atau contoh bawaan. */
+function samplePage(theme: WartaTheme, doc?: WartaDoc | null): string {
+  const first = doc?.sections.flatMap((s) => (s.kind === "services" ? s.services : [])).find((v) => v.name.trim() && v.date);
+  const base: WartaService = first ?? {
+    ...newService("IBADAH WKI", addDays(doc?.date || nextSunday(), 2)),
+    time: "14.00",
+    placeMode: "rows",
+    rows: [
+      { label: "Rayon 1", value: "Rumah Keluarga A" },
+      { label: "Rayon 2", value: "Rumah Keluarga B" },
+    ],
+  };
+  return JSON.stringify(servicePage(base, theme));
+}
+
+/** Gambar desain warta (slide contoh) untuk dipilih. */
+function ThemeChooser({ value, onChange, doc }: { value: WartaTheme; onChange: (t: WartaTheme) => void; doc?: WartaDoc | null }) {
   return (
     <div className="warta-themes">
       {WARTA_THEMES.map((th) => (
@@ -170,16 +188,50 @@ function ThemeChooser({ value, onChange }: { value: WartaTheme; onChange: (t: Wa
           type="button"
           className={value === th.id ? "warta-themes__opt is-on" : "warta-themes__opt"}
           onClick={() => onChange(th.id)}
+          aria-pressed={value === th.id}
         >
-          <span className="warta-themes__sw">
-            {th.colors.map((c) => (
-              <i key={c} style={{ background: c }} />
-            ))}
+          <SlideRenderer layout="warta" text={samplePage(th.id, doc)} />
+          <span className="warta-themes__name">
+            <b>{t(th.name)}</b>
+            <small>{t(th.hint)}</small>
           </span>
-          {th.name}
         </button>
       ))}
     </div>
+  );
+}
+
+/** Tombol "Desain" di kaki editor: gambar desain terpilih; klik membuka semua pilihan. */
+function ThemeButton({ doc, onChange }: { doc: WartaDoc; onChange: (t: WartaTheme) => void }) {
+  const [open, setOpen] = useState(false);
+  const current = WARTA_THEMES.find((th) => th.id === doc.theme) ?? WARTA_THEMES[0];
+  return (
+    <span className="warta-theme-btn">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <span className="warta-theme-btn__thumb">
+          <SlideRenderer layout="warta" text={samplePage(doc.theme, doc)} />
+        </span>
+        {t(current.name)} <Icon name="chevronDown" size={12} />
+      </button>
+      {open && (
+        <div className="warta-theme-pop">
+          <div className="warta-theme-pop__head">
+            <b>{t("Pilih desain warta")}</b>
+            <button type="button" onClick={() => setOpen(false)}>
+              {t("Tutup")}
+            </button>
+          </div>
+          <ThemeChooser
+            value={doc.theme}
+            doc={doc}
+            onChange={(th) => {
+              onChange(th);
+              setOpen(false);
+            }}
+          />
+        </div>
+      )}
+    </span>
   );
 }
 
@@ -897,7 +949,7 @@ export function WartaEditor({ item, churchName, serviceDate, onSave, onClose }: 
         </div>
         <footer className="warta-ed__foot">
           <span className="warta-hint warta-hint--muted">{t("Desain:")}</span>
-          <ThemeChooser value={doc.theme} onChange={(theme) => change({ ...doc, theme })} />
+          <ThemeButton doc={doc} onChange={(theme) => change({ ...doc, theme })} />
           <label className="warta-check">
             {t("Baris tabel per slide:")}
             <select value={doc.rowsPerSlide} onChange={(e) => change({ ...doc, rowsPerSlide: Number(e.target.value) })}>
