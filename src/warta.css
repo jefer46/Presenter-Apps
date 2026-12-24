@@ -271,6 +271,22 @@
 .warta__line {
   display: block;
 }
+/* Uang: "Rp" di kiri sel, angka di kanan — sejajar seperti format akuntansi. */
+.warta__money {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1.2em;
+}
+.warta__rp {
+  text-align: left;
+}
+.warta__rp .warta__times {
+  margin-left: 0.4em;
+}
+.warta__amt {
+  text-align: right;
+}
 .warta__times {
   color: var(--w-mark);
   font-size: 0.78em;

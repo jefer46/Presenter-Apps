@@ -26,6 +26,20 @@ function Logo({ path }: { path?: string | null }) {
   );
 }
 
+/** Uang gaya akuntansi: "Rp" rata kiri, angka rata kanan (angka antarbaris sejajar). */
+function Amount({ text, x }: { text: string; x?: number }) {
+  const m = /^Rp\s+(.+)$/.exec(text);
+  if (!m) return <>{text}</>;
+  return (
+    <span className="warta__money">
+      <span className="warta__rp">
+        Rp{x ? <span className="warta__times">({x}x)</span> : null}
+      </span>
+      <span className="warta__amt">{m[1]}</span>
+    </span>
+  );
+}
+
 function Ribbon({ text }: { text: string }) {
   return <div className="warta__ribbon">{text}</div>;
 }
@@ -108,8 +122,14 @@ function Body({ page }: { page: WartaPage }) {
                 <td key={ci} className={`warta__td--${page.align[ci] ?? "l"}`}>
                   {c.lines.map((l, li) => (
                     <span key={li} className="warta__line">
-                      {l}
-                      {c.x && li === c.lines.length - 1 ? <span className="warta__times">({c.x}x)</span> : null}
+                      {/^Rp\s/.test(l) ? (
+                        <Amount text={l} x={li === c.lines.length - 1 ? c.x : undefined} />
+                      ) : (
+                        <>
+                          {l}
+                          {c.x && li === c.lines.length - 1 ? <span className="warta__times">({c.x}x)</span> : null}
+                        </>
+                      )}
                     </span>
                   ))}
                 </td>
@@ -120,7 +140,7 @@ function Body({ page }: { page: WartaPage }) {
             <tr className="warta__total">
               {page.total.map((c, i) => (
                 <td key={i} className={`warta__td--${i === 0 ? "l" : page.align[i] ?? "r"}`}>
-                  {c}
+                  {i > 0 ? <Amount text={c} /> : c}
                 </td>
               ))}
             </tr>
