@@ -18,14 +18,24 @@ export function SongPartPicker({ parts, selected, onChange, onConfirm }: Props) 
   return (
     <div className="part-picker">
       <div className="part-picker__head">
-        <span className="muted">
+        <button
+          type="button"
+          className={selected.size === 0 ? "part-picker__all is-on" : "part-picker__all"}
+          aria-pressed={selected.size === 0}
+          onClick={() => onChange(new Set())}
+          title={t("Tambahkan semua bait lagu ini")}
+        >
+          <span className="part-picker__all-check" aria-hidden="true">
+            {selected.size === 0 ? "✓" : ""}
+          </span>
+          {t("Semua bait")}
+          <span className="part-picker__all-count">{parts.length}</span>
+        </button>
+        <span className={selected.size === 0 ? "part-picker__status" : "part-picker__status is-some"}>
           {selected.size === 0
             ? t("Semua bait ({n}) akan ditambahkan.", { n: parts.length })
             : t("{n} dari {total} bait dipilih.", { n: selected.size, total: parts.length })}
         </span>
-        <button type="button" className="link" disabled={selected.size === 0} onClick={() => onChange(new Set())}>
-          {t("Semua bait")}
-        </button>
       </div>
       <p className="part-picker__hint muted">{t("Klik bait untuk memilih; tahan Ctrl untuk memilih beberapa, Shift untuk rentang.")}</p>
       <ol className="part-picker__list" role="listbox" aria-multiselectable="true" aria-label={t("Bait lagu")}>
