@@ -6516,3 +6516,33 @@ div.free-el__input {
     place-items: center;
   }
 }
+
+/* Tombol butir terpilih tampil di bawah judul dan keterangan, di dalam barisnya:
+   baris menjadi lebih tinggi sehingga tidak menutupi teks maupun butir di bawahnya. */
+.item-row {
+  flex-wrap: wrap;
+}
+.item-row__actions {
+  position: static;
+  transform: none;
+  box-shadow: none;
+  flex-basis: 100%;
+  justify-content: flex-start;
+  gap: 2px;
+  margin: 0;
+  padding: 0 6px 6px 36px;
+  background: transparent;
+}
+.item-row__actions button {
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+.item-row__actions .add-here__toggle {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+@media (pointer: coarse) {
+  .item-row__actions {
+    padding-left: 44px;
+    gap: 4px;
+  }
+}

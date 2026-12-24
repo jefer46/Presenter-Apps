@@ -57,14 +57,16 @@ export function linesFromItems(items: PdfTextItem[], pageHeight: number): string
   return lines;
 }
 
-type PdfJs = typeof import("pdfjs-dist");
+// Build "legacy" pdf.js membawa pengganti fitur JavaScript baru (mis. Promise.withResolvers)
+// yang belum ada di WebView tablet Android/HarmonyOS; di Windows hasilnya sama.
+type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 
 let loader: Promise<PdfJs> | null = null;
 
 async function pdfjs(): Promise<PdfJs> {
   loader ??= (async () => {
-    const lib = await import("pdfjs-dist");
-    const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
+    const lib = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const worker = await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url");
     lib.GlobalWorkerOptions.workerSrc = worker.default;
     return lib;
   })();
