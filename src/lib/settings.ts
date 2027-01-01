@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { api, onSettingsChange } from "./api";
 import { DEFAULT_THEME_ID, THEME_KEY, themeById } from "./themes";
 import { parseMs, parseSceneEffect, parseTextEffect, type SceneEffect, type TextEffect } from "./transitions";
-import type { SlideStyle } from "./types";
+import { parseDesign, parseSavedDesigns, type SavedDesign } from "./slideDesign";
+import type { SlideDesign, SlideStyle } from "./types";
 
 export interface Settings {
   /** Nama monitor proyektor, "auto" (monitor kedua), atau "window". */
@@ -75,6 +76,10 @@ export interface Settings {
   textOutline: string;
   /** Tebal garis tepi huruf, persen ukuran huruf (1–15). */
   textOutlineWidth: number;
+  /** Bawaan semua slide: warna P/J/P+J dan desain judul lagu. */
+  slideDesign: SlideDesign | null;
+  /** Template hasil ubah warna yang disimpan pengguna. */
+  savedDesigns: SavedDesign[];
   /** Logo Warta per kata kunci: ibadah yang namanya memuat kata kunci memakai logo itu. */
   wartaLogos: WartaLogoRule[];
 }
@@ -173,6 +178,8 @@ export const DEFAULT_SETTINGS: Settings = {
   clockFormat: "24",
   textOutline: "",
   textOutlineWidth: 5,
+  slideDesign: null,
+  savedDesigns: [],
   wartaLogos: DEFAULT_WARTA_LOGOS,
 };
 
@@ -259,6 +266,8 @@ export function parseSettings(raw: Record<string, string>): Settings {
     textOutline: raw.text_outline && HEX_COLOR.test(raw.text_outline) ? raw.text_outline.toLowerCase() : "",
     textOutlineWidth: clamp(Number(raw.text_outline_width ?? d.textOutlineWidth), 1, 15, d.textOutlineWidth),
     wartaLogos: parseWartaLogos(raw.warta_logos),
+    slideDesign: parseDesign(raw.slide_design),
+    savedDesigns: parseSavedDesigns(raw.slide_templates),
   };
 }
 
@@ -307,6 +316,8 @@ const KEY_OF: Record<keyof Settings, string> = {
   textOutline: "text_outline",
   textOutlineWidth: "text_outline_width",
   wartaLogos: "warta_logos",
+  slideDesign: "slide_design",
+  savedDesigns: "slide_templates",
 };
 
 export function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void> {

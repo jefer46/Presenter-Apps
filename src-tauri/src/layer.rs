@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::live::{hex_color, LiveMedia};
+use crate::design::SlideDesign;
 
 const MAX_ELEMENTS: usize = 40;
 const MAX_TEXT: usize = 2000;
@@ -168,17 +169,17 @@ pub struct SlideLayer {
     pub hide_text: bool,
     #[serde(default)]
     pub elements: Vec<SlideElement>,
+    /// Template, desain judul lagu, dan warna P/J/P+J khusus slide ini.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub design: Option<SlideDesign>,
 }
 
 impl SlideLayer {
     pub fn normalized(self, live: bool) -> Option<SlideLayer> {
         let elements: Vec<SlideElement> =
             self.elements.into_iter().take(MAX_ELEMENTS).filter_map(|e| e.normalized(live)).collect();
-        if !self.hide_text && elements.is_empty() {
-            None
-        } else {
-            Some(SlideLayer { hide_text: self.hide_text, elements })
-        }
+        let layer = SlideLayer { hide_text: self.hide_text, elements, design: self.design.and_then(SlideDesign::normalized) };
+        (layer != SlideLayer::default()).then_some(layer)
     }
 
     pub fn from_json(value: Option<String>) -> Option<SlideLayer> {
@@ -262,16 +263,16 @@ mod tests {
     #[test]
     fn layers_round_trip_and_drop_empty_entries() {
         let mut map = SlideLayers::new();
-        map.insert(0, SlideLayer { hide_text: false, elements: vec![text_box("a")] });
-        map.insert(1, SlideLayer { hide_text: false, elements: vec![] });
-        map.insert(2, SlideLayer { hide_text: true, elements: vec![] });
+        map.insert(0, SlideLayer { hide_text: false, elements: vec![text_box("a")], ..Default::default() });
+        map.insert(1, SlideLayer { hide_text: false, elements: vec![], ..Default::default() });
+        map.insert(2, SlideLayer { hide_text: true, elements: vec![], ..Default::default() });
         let json = layers_to_json(Some(map));
         let back = layers_from_json(json).unwrap();
         assert_eq!(back.keys().copied().collect::<Vec<_>>(), vec![0, 2]);
         assert_eq!(back[&0].elements[0].text.as_deref(), Some("Halo"));
         assert!(back[&2].hide_text);
         assert_eq!(layers_from_json(Some("[1,2]".into())), None);
-        let many = SlideLayer { hide_text: false, elements: (0..60).map(|i| text_box(&format!("e{i}"))).collect() };
+        let many = SlideLayer { hide_text: false, elements: (0..60).map(|i| text_box(&format!("e{i}"))).collect(), ..Default::default() };
         assert_eq!(many.normalized(false).unwrap().elements.len(), MAX_ELEMENTS);
     }
 }

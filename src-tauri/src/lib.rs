@@ -3,6 +3,7 @@ mod bridge;
 mod commands;
 mod custom_theme;
 mod db;
+mod design;
 mod display;
 mod docx;
 mod error;

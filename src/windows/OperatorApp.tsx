@@ -78,7 +78,7 @@ import { SlideTextEditor, type SlideEdit } from "../components/SlideTextEditor";
 import { LogoScreenEditor } from "../components/LogoScreenEditor";
 import { nextSelection, slidesToBody, type Slide, type SlideLook } from "../lib/lyrics";
 import { applySlideBackground, currentBackground, shiftAfterDelete, type BackgroundTarget } from "../lib/slideBackground";
-import { applySlideLayer, currentLayer, resolveLayer, type LayerScope } from "../lib/slideLayer";
+import { applySlideLayer, applyLayerDesign, currentLayer, resolveLayer, type LayerScope } from "../lib/slideLayer";
 import { FreeSlideEditor } from "../components/FreeSlideEditor";
 import { closingText, coverCaption, coverText, renameSongTitle } from "../lib/service";
 import { fitDeck } from "../lib/fit";
@@ -1846,11 +1846,12 @@ export function OperatorApp() {
     setEditingSlide(null);
     if (!slideEditableItem || !preview || !service) return;
     const item = slideEditableItem;
-    const { text, background: bg, songTitle } = edit;
+    const { text, background: bg, songTitle, design } = edit;
     const patch = (input: ServiceInput): ServiceInput => {
       let out = input;
       if (songTitle) out = renameSongTitle(out, songTitle.from, songTitle.to);
       if (bg) out = applySlideBackground(out, { kind: "item", itemId: item.id, index }, bg.value, bg.scope);
+      if (design) out = applyLayerDesign(out, { kind: "item", itemId: item.id, index }, design.value, design.scope, preview.slides.length);
       return out;
     };
     const label = songTitle
@@ -1901,9 +1902,10 @@ export function OperatorApp() {
       which === "cover"
         ? { ...base, coverText: edit.text, coverStyle: edit.style, coverCaption: edit.caption ?? null }
         : { ...base, closingText: edit.text, closingStyle: edit.style };
+    const designed = applyLayerDesign(edited, { kind: which }, edit.design, "slide", 1);
     const input = edit.background
-      ? applySlideBackground(edited, { kind: which }, edit.background.value, edit.background.scope)
-      : edited;
+      ? applySlideBackground(designed, { kind: which }, edit.background.value, edit.background.scope)
+      : designed;
     const saved = await commitService(
       input,
       t(which === "cover" ? "Ubah halaman sampul" : "Ubah halaman penutup"),
@@ -2746,6 +2748,8 @@ export function OperatorApp() {
           scale={settings.textScale}
           media={media}
           slideBackground={currentBackground(service ?? { items: [] }, { kind: "item", itemId: slideEditableItem.id, index: editingSlide })}
+          layer={currentLayer(service ?? { items: [] }, { kind: "item", itemId: slideEditableItem.id, index: editingSlide })}
+          slideCount={preview.slides.length}
           onMediaAdded={addMediaFromEditor}
           onError={setError}
           onSave={(edit) => saveSlideText(editingSlide, edit)}

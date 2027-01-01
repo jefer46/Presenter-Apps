@@ -55,14 +55,17 @@ pub const KEYS: &[&str] = &[
     "text_outline",      // garis tepi huruf slide bawaan "#rrggbb"; kosong = tanpa
     "text_outline_width", // tebal garis tepi huruf, persen tinggi huruf: 1–15
     "warta_logos",       // JSON logo Warta per kata kunci ibadah: [{"k":"WKI","m":<id media>}]
+    "slide_design",        // JSON tampilan bawaan: warna P/J/P+J dan desain judul lagu
+    "slide_templates",   // JSON template buatan pengguna (hasil ubah warna)
 ];
 
-/// Panjang nilai maksimum; daftar logo Warta (JSON) boleh lebih panjang.
+/// Panjang nilai maksimum; daftar JSON (logo Warta, template) boleh lebih panjang.
 fn max_len(key: &str) -> usize {
-    if key == "warta_logos" {
-        4000
-    } else {
-        500
+    match key {
+        "warta_logos" => 4000,
+        "slide_design" => 4000,
+        "slide_templates" => 100_000,
+        _ => 500,
     }
 }
 
@@ -116,6 +119,14 @@ mod tests {
         set(&conn, "church_name", Some("")).unwrap();
         assert_eq!(get(&conn, "church_name").unwrap(), None);
         assert!(set(&conn, "rahasia", Some("x")).is_err());
+    }
+
+    #[test]
+    fn saved_templates_may_be_long() {
+        let conn = open_in_memory().unwrap();
+        let long = format!("[{}]", vec![r##"{"name":"Khotbah Biru","id":"khotbah-1","colors":{"c1":"#112233"}}"##; 100].join(","));
+        set(&conn, "slide_templates", Some(&long)).unwrap();
+        assert!(set(&conn, "slide_design", Some(&long)).is_err());
     }
 
     #[test]

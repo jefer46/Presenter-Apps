@@ -8,6 +8,7 @@ import { Modal } from "./Modal";
 import { pickAndImportMedia } from "../lib/mediaImport";
 import { RemoteSettings } from "./RemoteSettings";
 import { WartaLogoSettings } from "./WartaLogoSettings";
+import { DesignFields } from "./DesignFields";
 import { t } from "../lib/i18n";
 
 interface Props {
@@ -423,6 +424,9 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
             )}
           </small>
         </div>
+        <h3>{t("Warna P, J, P+J dan judul lagu")}</h3>
+        <small>{t("Berlaku di semua slide, kecuali butir atau slide yang punya pilihan sendiri.")}</small>
+        <DesignFields value={settings.slideDesign} parts={["roles", "song"]} isDefault onChange={(design) => void save("slideDesign", design)} />
       </section>
       )}
 

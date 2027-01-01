@@ -78,6 +78,23 @@ export interface SlideStyle {
   outline?: string | null;
   /** Tebal garis tepi, persen ukuran huruf (1–15). */
   outlineWidth?: number | null;
+  /** Template, desain judul lagu, dan warna P/J/P+J (lihat slideDesign.ts). */
+  design?: SlideDesign | null;
+}
+
+/** Desain bawaan (id) dengan warna bagian yang diubah pengguna. */
+export interface DesignRef {
+  id: string;
+  colors?: Record<string, string>;
+}
+
+/** Tampilan pilihan slide (sama dengan struct Rust SlideDesign). */
+export interface SlideDesign {
+  template?: DesignRef | null;
+  /** Desain judul lagu di atas lirik. */
+  song?: DesignRef | null;
+  /** "leader", "leaderText", "leaderLine", dan seterusnya → "#rrggbb". */
+  roles?: Record<string, string>;
 }
 
 /** Latar khusus satu slide, sampul, atau penutup (sama dengan enum Rust SlideBackground). */
@@ -131,6 +148,8 @@ export interface SlideLayer {
   /** Teks tata letak tema disembunyikan; isi slide dari kotak teks sendiri. */
   hideText: boolean;
   elements: SlideElement[];
+  /** Template, desain judul lagu, dan warna P/J/P+J khusus slide ini. */
+  design?: SlideDesign | null;
 }
 
 /** Pengaturan "Tema Saya" (sama dengan struct Rust ThemeConfig). */

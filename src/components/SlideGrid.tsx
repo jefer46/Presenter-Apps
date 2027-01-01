@@ -87,7 +87,7 @@ export function SlideGrid({
             <span className="slide-card__label">
               <span className="slide-card__num">{slide.index + 1}</span>
               <span className="slide-card__name">{slide.label}</span>
-              {slide.layer && (
+              {slide.layer && (slide.layer.hideText || slide.layer.elements.length > 0) && (
                 <span className="slide-card__bg" title={t("Slide bebas: kotak teks/gambar/bentuk")} aria-label={t("Slide bebas: kotak teks/gambar/bentuk")}>
                   <Icon name="grid" size={11} />
                 </span>

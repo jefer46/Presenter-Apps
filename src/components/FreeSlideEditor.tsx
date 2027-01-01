@@ -13,6 +13,8 @@ import { Modal } from "./Modal";
 import { SlideRenderer } from "./SlideRenderer";
 import { RichTextEditor } from "./RichTextEditor";
 import { stripInline } from "../lib/richText";
+import { placeTemplate, resolveDesign, resolveTemplate, templateElements } from "../lib/slideDesign";
+import { DesignFields } from "./DesignFields";
 import { t } from "../lib/i18n";
 
 interface Props {
@@ -102,7 +104,7 @@ interface Box {
 /** Letak teks tema dan ukuran hurufnya (persen/cqh panggung), dibaca dari slide yang tergambar. */
 function measureThemeText(
   stage: HTMLElement | null,
-  selector = ":scope > .slide__text, :scope > .slide__cover",
+  selector = ":scope > .slide__text, :scope > .slide__cover, :scope > .tpl",
 ): (Box & { size: number; align: "left" | "center" | "right" }) | null {
   const slide = stage?.closest(".slide");
   const node = slide?.querySelector<HTMLElement>(selector);
@@ -238,6 +240,17 @@ export function FreeSlideEditor(props: Props) {
    * digeser, dan diubah ukurannya, di tempat dan ukuran huruf yang sama.
    */
   const textToBox = (edit = false) => {
+    // Template: setiap isian (judul, ayat, tema, …) menjadi kotak teks sendiri di tempatnya.
+    const tpl = resolveTemplate(resolveDesign(props.textStyle, layerRef.current).template, props.slide);
+    if (tpl && !tpl.plain) {
+      const boxes = templateElements(
+        placeTemplate(tpl, props.slide, { scale: props.scale * (props.textStyle?.size ?? 1), font: props.textStyle?.font }),
+        newElementId,
+      );
+      commit((prev) => ({ ...prev, hideText: true, elements: [...prev.elements, ...boxes] }));
+      setSelectedId(boxes[0]?.id ?? null);
+      return;
+    }
     const id = newElementId();
     const at = measureThemeText(stageRef.current);
     const style = props.textStyle;
@@ -270,6 +283,7 @@ export function FreeSlideEditor(props: Props) {
           ]
         : [];
     commit((prev) => ({
+      ...prev,
       hideText: true,
       elements: [
         ...prev.elements,
@@ -321,7 +335,7 @@ export function FreeSlideEditor(props: Props) {
       window.clearTimeout(timer);
       ro.disconnect();
     };
-  }, [layer.hideText, props.slide.text, props.textStyle, props.theme, props.scale]);
+  }, [layer.hideText, props.slide.text, props.textStyle, props.theme, props.scale, layer.design]);
 
   const remove = (id: string) => {
     commit((prev) => ({ ...prev, elements: prev.elements.filter((e) => e.id !== id) }));
@@ -588,7 +602,7 @@ export function FreeSlideEditor(props: Props) {
   const shown = (el: SlideElement): SlideElement => (el.kind === "media" ? { ...el, media: mediaOf(el.mediaId) } : el);
 
   const save = () => {
-    props.onSave(layer.hideText || layer.elements.length ? layer : null, scope);
+    props.onSave(layer.hideText || layer.elements.length || layer.design ? layer : null, scope);
   };
 
   const hasThemeText = !!props.slide.text.trim();
@@ -700,7 +714,7 @@ export function FreeSlideEditor(props: Props) {
               background={props.background}
               textStyle={props.textStyle}
               scale={props.scale}
-              layer={{ hideText: layer.hideText, elements: [] }}
+              layer={{ hideText: layer.hideText, elements: [], design: layer.design }}
               motion
             >
               <div
@@ -772,6 +786,19 @@ export function FreeSlideEditor(props: Props) {
           </p>
         </div>
         <aside className="free-editor__panel">
+          <section className="free-section">
+            <h4>
+              <Icon name="image" size={14} /> {t("Template dan warna")}
+            </h4>
+            <DesignFields
+              value={layer.design}
+              inherited={props.textStyle?.design}
+              onChange={(design) => commit((prev) => ({ ...prev, design }))}
+              layout={props.slide.layout}
+              parts={props.slide.songTitle ? ["template", "roles", "song"] : ["template", "roles"]}
+              onError={props.onError}
+            />
+          </section>
           <section className="free-section">
             <h4>
               <Icon name="layers" size={14} /> {t("Lapisan (Layer)")}
@@ -852,7 +879,7 @@ export function FreeSlideEditor(props: Props) {
               </ul>
             )}
             {(layer.elements.length > 0 || layer.hideText) && (
-              <button type="button" className="linklike danger-text" onClick={() => commit({ hideText: false, elements: [] })}>
+              <button type="button" className="linklike danger-text" onClick={() => commit((prev) => ({ ...prev, hideText: false, elements: [] }))}>
                 {t("Hapus semua lapisan")}
               </button>
             )}

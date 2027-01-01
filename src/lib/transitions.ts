@@ -1,6 +1,7 @@
 // Pilihan transisi tayangan: efek teks (slide berganti di latar yang sama)
 // dan efek adegan (latar, tema, sampul/isi, atau mode Logo/Hitam berganti).
 
+import { resolveDesign, resolveTemplate } from "./slideDesign";
 import { locale, t } from "./i18n";
 
 export const TEXT_EFFECTS = ["none", "fade", "rise", "drop", "zoom", "blur", "slide", "wipe"] as const;
@@ -69,5 +70,8 @@ export function liveSceneKey(state: import("./types").LiveState, defaultTheme: s
     return `countdown|${countdown.theme ?? defaultTheme}|${mediaKey(countdown.background)}`;
   }
   const show = mode === "clear" ? "clear" : "show";
+  // Template mengganti latar: hanya pergantian template (atau warnanya) yang memakai efek adegan.
+  const template = slide ? resolveTemplate(resolveDesign(slide.style, slide.layer).template, slide) : null;
+  if (template) return `${show}|${template.def.id}|${template.plain}|${JSON.stringify(template.colors)}`;
   return `${show}|${slide?.theme ?? defaultTheme}|${slide?.layout ?? "content"}|${mediaKey(slide?.background)}`;
 }

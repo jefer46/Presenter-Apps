@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { SlideElement } from "../lib/types";
 import { fontByName } from "../lib/display";
 import { RichText } from "./RichText";
+import { splitRole } from "../lib/roles";
 
 /** Gaya kotak (posisi, ukuran, putaran) satu benda dalam persen slide. */
 export function elementBoxStyle(el: Pick<SlideElement, "x" | "y" | "w" | "h" | "rotate" | "opacity">): CSSProperties {
@@ -50,11 +51,17 @@ function TextElement({ el }: { el: SlideElement }) {
   return (
     <div className="slide-el__text" style={style}>
       <div>
-        {(el.text ?? "").split("\n").map((line, i) => (
-          <div key={i} className="slide-el__line-text">
-            {line ? <RichText text={line} /> : "\u00a0"}
-          </div>
-        ))}
+        {(el.text ?? "").split("\n").map((line, i) => {
+          // "P: …" di kotak teks sendiri memakai tanda berwarna yang sama dengan teks tema.
+          const role = splitRole(line);
+          const text = role ? role.text : line;
+          return (
+            <div key={i} className="slide-el__line-text">
+              {role && <span className={`slide__role slide__role--${role.kind}`}>{role.role}</span>}
+              {text || role ? <RichText text={text} /> : "\u00a0"}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

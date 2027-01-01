@@ -5,6 +5,7 @@ import { useNow } from "../components/LiveView";
 import { formatRemaining } from "../lib/time";
 import { useForwardKeys, useLiveState } from "./OutputApp";
 import { splitRole } from "../lib/roles";
+import { resolveDesign, roleVars } from "../lib/slideDesign";
 import { applyDisplay } from "../lib/display";
 import { useSettings } from "../lib/settings";
 import { useCustomThemes } from "../lib/customThemes";
@@ -71,7 +72,7 @@ export function StageApp() {
   const status = MODE_LABEL[live.mode] ? t(MODE_LABEL[live.mode]) : undefined;
 
   return (
-    <main className="stage" onDoubleClick={() => void toggleFullscreen().catch(console.error)}>
+    <main className="stage" style={roleVars(resolveDesign(live.slide?.style, live.slide?.layer).roles) as React.CSSProperties} onDoubleClick={() => void toggleFullscreen().catch(console.error)}>
       <header className="stage__bar">
         <span className="stage__clock">{clock}</span>
         {countdown && <span className="stage__countdown">⏱ {countdown}</span>}

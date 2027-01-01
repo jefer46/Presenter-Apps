@@ -60,6 +60,9 @@ pub struct SlideStyle {
     /// Tebal garis tepi, persen ukuran huruf (1–15).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outline_width: Option<f64>,
+    /// Template slide, desain judul lagu, dan warna P/J/P+J.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub design: Option<crate::design::SlideDesign>,
 }
 
 /// "#rrggbb" huruf kecil, atau `None` bila tidak valid.
@@ -87,11 +90,16 @@ impl SlideStyle {
             _ => hex_color(self.outline),
         };
         let outline_width = self.outline_width.filter(|w| w.is_finite()).map(|w| (w.clamp(1.0, 15.0) * 10.0).round() / 10.0);
-        if font.is_none() && size.is_none() && color.is_none() && background.is_none() && outline.is_none() && outline_width.is_none() {
-            None
-        } else {
-            Some(SlideStyle { font, size, color, background, outline, outline_width })
-        }
+        let style = SlideStyle {
+            font,
+            size,
+            color,
+            background,
+            outline,
+            outline_width,
+            design: self.design.and_then(crate::design::SlideDesign::normalized),
+        };
+        (style != SlideStyle::default()).then_some(style)
     }
 
     /// Dari kolom JSON di database; data rusak diabaikan.
@@ -194,6 +202,9 @@ impl LiveState {
     pub fn show(&mut self, slide: Option<LiveSlide>) {
         let slide = slide.map(|mut s| {
             s.layer = s.layer.take().and_then(|l| l.normalized(true));
+            if let Some(style) = s.style.as_mut() {
+                style.design = style.design.take().and_then(crate::design::SlideDesign::normalized);
+            }
             s
         });
         let old = self.slide.as_ref().and_then(|s| s.background.as_ref()).map(|b| b.src.clone());
@@ -223,7 +234,7 @@ mod tests {
 
     #[test]
     fn slide_style_drops_invalid_values() {
-        let style = SlideStyle { font: Some(" Lora ".into()), size: Some(9.0), color: Some("#FFAA00".into()), background: Some("#0A0B0C".into()), outline: Some("#000000".into()), outline_width: Some(40.0) };
+        let style = SlideStyle { font: Some(" Lora ".into()), size: Some(9.0), color: Some("#FFAA00".into()), background: Some("#0A0B0C".into()), outline: Some("#000000".into()), outline_width: Some(40.0), ..Default::default() };
         assert_eq!(
             style.normalized(),
             Some(SlideStyle {
@@ -233,6 +244,7 @@ mod tests {
                 background: Some("#0a0b0c".into()),
                 outline: Some("#000000".into()),
                 outline_width: Some(15.0),
+                ..Default::default()
             })
         );
         let junk = SlideStyle { font: Some("x;}".into()), size: Some(1.0), color: Some("red".into()), background: Some("blue".into()), ..Default::default() };

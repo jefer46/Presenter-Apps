@@ -2,12 +2,13 @@ import { useState } from "react";
 import { autoCoverText, DEFAULT_CLOSING_TEXT } from "../lib/themes";
 import { closingText, coverCaption, coverText, formatDate } from "../lib/service";
 import type { BackgroundScope } from "../lib/slideBackground";
-import type { LiveMedia, Media, Service, SlideBackground, SlideStyle } from "../lib/types";
+import type { LiveMedia, Media, Service, SlideBackground, SlideDesign, SlideStyle } from "../lib/types";
 import { SlideBackgroundFields, previewLook } from "./SlideBackgroundFields";
 import { RichTextEditor } from "./RichTextEditor";
 import { Modal } from "./Modal";
 import { SlideRenderer } from "./SlideRenderer";
 import { SlideStyleFields } from "./SlideStyleFields";
+import { DesignFields } from "./DesignFields";
 import { t } from "../lib/i18n";
 
 export interface CoverEdit {
@@ -16,6 +17,8 @@ export interface CoverEdit {
   /** Sampul saja: null = tanggal otomatis, "" = disembunyikan. */
   caption?: string | null;
   style: SlideStyle | null;
+  /** Template dan warna P/J/P+J halaman ini. */
+  design: SlideDesign | null;
   /** Hanya diisi bila latar diubah. */
   background?: { value: SlideBackground | null; scope: BackgroundScope };
 }
@@ -41,6 +44,8 @@ export function CoverEditor({ service, which, theme, background, scale, media, o
   const automatic = isCover ? autoCoverText(service.title) : DEFAULT_CLOSING_TEXT;
   const [text, setText] = useState(isCover ? coverText(service) : closingText(service));
   const [style, setStyle] = useState<SlideStyle | null>(isCover ? service.coverStyle : service.closingStyle);
+  // Disimpan di lapisan slide, sama dengan pilihan di editor bebas.
+  const [design, setDesign] = useState<SlideDesign | null>((isCover ? service.coverLayer : service.closingLayer)?.design ?? null);
   const isAuto = text.trim() === automatic.trim();
   const autoCaption = formatDate(service.date);
   const [caption, setCaption] = useState(coverCaption(service));
@@ -77,6 +82,7 @@ export function CoverEditor({ service, which, theme, background, scale, media, o
                 text: isAuto || !text.trim() ? null : text,
                 caption: isCover ? captionValue : undefined,
                 style,
+                design,
                 background: bgChanged ? { value: bg, scope } : undefined,
               })
             }
@@ -134,9 +140,17 @@ export function CoverEditor({ service, which, theme, background, scale, media, o
           background={look.background}
           textStyle={look.style}
           scale={scale}
+          layer={design ? { hideText: false, elements: [], design } : null}
         />
       </div>
       <SlideStyleFields value={style} onChange={setStyle} />
+      <DesignFields
+        value={design}
+        onChange={setDesign}
+        layout={which}
+        parts={["template", "roles"]}
+        onError={onError}
+      />
       <SlideBackgroundFields
         media={media}
         value={bg}

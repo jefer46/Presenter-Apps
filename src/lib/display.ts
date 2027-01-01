@@ -1,6 +1,7 @@
 // Pengaturan tampilan yang berlaku di semua jendela (operator, proyektor,
 // panggung): rasio slide, huruf bawaan, ukuran minimum, dan gaya pesan.
 
+import { setDefaultDesign } from "./slideDesign";
 import type { AspectRatio, Corner, LogoSize, MinFontSize, Settings } from "./settings";
 
 /** Huruf yang bisa dipilih: huruf tema yang dibundel (OFL) dan huruf umum Windows. */
@@ -151,6 +152,7 @@ export function applyDisplay(settings: Settings): void {
     style: settings.logoStyle,
     color: settings.logoBackgroundColor,
   };
+  setDefaultDesign(settings.slideDesign);
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   const [w, h] = settings.aspectRatio.split(":");

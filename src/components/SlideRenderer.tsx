@@ -10,6 +10,10 @@ import { contentHeight, contentMaxSize, fitSize, parseLine, songTitleExtra, song
 import { parsePraise, parseSermon } from "../lib/sermon";
 import { t } from "../lib/i18n";
 import { WartaSlide } from "./WartaSlide";
+import { isLightColor, placeTemplate, resolveDesign, resolveTemplate, roleVars, songDesignById } from "../lib/slideDesign";
+import { TemplateArt, TemplateText } from "./TemplateArt";
+
+export { isLightColor };
 
 interface Props {
   text?: string;
@@ -75,12 +79,20 @@ function ContentText({
   maxSize,
   animate,
   song,
-}: Omit<TextProps, "scale"> & { maxSize: number; caption?: string | null; song?: SongTitleLayout | null }) {
+  roles,
+}: Omit<TextProps, "scale"> & { roles?: Record<string, string>; maxSize: number; caption?: string | null; song?: SongTitleLayout | null }) {
   const lines = text.split("\n").map(parseLine);
   // Judul lagu di atas memakai ±14cqh tinggi slide. Di mode ukuran seragam
   // teks memakai ukuran itu; hanya diperkecil bila (luar biasa) tetap tidak muat.
   const size = fitSize(lines, contentHeight(!!caption, song ?? null), charWidth, maxSize);
   const extra = songTitleExtra(song ?? null);
+  // Warna kalimat per peran berlaku juga untuk baris lanjutan, sampai tanda atau judul berikutnya.
+  let speaker: string | undefined;
+  const lineColors = lines.map((line) => {
+    if (line.heading) speaker = undefined;
+    else if (line.roleKind) speaker = line.roleKind;
+    return speaker ? roles?.[`${speaker}Line`] : undefined;
+  });
   return (
     <div
       className={animate ? "slide__text slide__fade" : "slide__text"}
@@ -90,6 +102,7 @@ function ContentText({
         <div
           key={i}
           className={line.heading ? "slide__heading" : line.people ? "slide__line slide__line--people" : "slide__line"}
+          style={lineColors[i] ? { color: lineColors[i] } : undefined}
         >
           {line.role && <span className={`slide__role slide__role--${line.roleKind}`}>{line.role}</span>}
           <RichText text={line.text} />
@@ -287,13 +300,6 @@ function CoverText({ text, charWidth, width, scale, animate }: TextProps & { wid
  */
 const HEX = /^#[0-9a-f]{6}$/i;
 
-/** Warna terang (luminans tinggi) memakai teks gelap. */
-export function isLightColor(hex: string): boolean {
-  const n = parseInt(hex.slice(1), 16);
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150;
-}
-
 /** Slide apa pun: halaman Warta Jemaat digambar terpisah dari tema ibadah. */
 export function SlideRenderer(props: Props) {
   if (props.layout === "warta") {
@@ -355,9 +361,37 @@ function ThemedSlide({
     vars["--slide-text"] = color;
     vars["--slide-title-color"] = color;
   }
+  // Template, desain judul lagu, dan warna P/J/P+J. Saat latar dibersihkan, template ikut dilepas.
+  const design = resolveDesign(textStyle, layer);
+  const template =
+    (mode === "normal" || mode === "clear") && !bare ? resolveTemplate(design.template, { text, layout, songTitle, caption }) : null;
+  Object.assign(vars, roleVars(design.roles));
+  const songDesign = songDesignById(design.song?.id);
+  if (songDesign) {
+    for (const [slot, value] of Object.entries({ ...songDesign.colors, ...design.song?.colors })) vars[`--song-${slot.toLowerCase()}`] = value;
+  }
+  const templateBg = template ? template.colors[(template.plain && template.def.page) || "bg"] : "";
+  if (template) {
+    const body = fontByName(textStyle?.font) ?? fontByName(template.def.font);
+    const c = template.colors;
+    Object.assign(vars, {
+      "--slide-text": c.title,
+      "--slide-title-color": c.title,
+      "--slide-heading": c.text,
+      "--slide-people": c.text,
+      "--slide-accent": c.text,
+      "--slide-caption": c.text,
+      "--slide-subtitle": c.text,
+      "--slide-shadow": "none",
+      "--slide-bg": templateBg,
+      ...(body ? { "--slide-font": body.family, "--slide-title-font": body.family } : {}),
+    });
+  }
   const outline = textOutlineCss(textStyle);
   if (outline) vars["--slide-outline"] = outline;
   // Slide judul pembacaan, khotbah, dan puji-pujian memakai latar dan hiasan tata letak isi.
+  const fields = template && !template.plain;
+  const placed = fields && mode === "normal" && !layer?.hideText ? placeTemplate(template, { text, caption, layout }, { scale: scale * sizeFactor, font: textStyle?.font }) : null;
   const reading = layout === "reading" || layout === "sermon" || layout === "praise";
   const kind: SlideLayout = reading ? "content" : layout ?? "content";
   const visible = mode !== "black";
@@ -369,19 +403,19 @@ function ThemedSlide({
   const wantsSolid = !!textStyle?.background && HEX.test(textStyle.background);
   const customBg = custom ? (kind === "content" ? custom.content : custom.cover) : null;
   // Latar khusus (butir/slide) > warna polos > gambar Tema Saya.
-  const media = visible && !bare ? background ?? (wantsSolid ? null : customBg) : null;
+  const media = visible && !bare && !template ? background ?? (wantsSolid ? null : customBg) : null;
   // Latar warna polos (gaya slide) bila tidak ada foto/video.
   const solid =
-    visible && !bare && !media && textStyle?.background && HEX.test(textStyle.background) ? textStyle.background : null;
+    visible && !bare && !template && !media && textStyle?.background && HEX.test(textStyle.background) ? textStyle.background : null;
   if (solid) vars["--slide-solid"] = solid;
   // Kunci berubah saat teks berganti: elemen dibuat ulang dan animasi pudar diputar.
   const key = animate ? `${kind}:${text}` : undefined;
   // Latar bergerak: fase animasi dihitung dari jam dinding saat slide dibuat,
   // sehingga salinan yang sedang ditransisikan tetap selaras.
   const [motionDelay] = useState(() => `${(-((Date.now() / 1000) % 3600)).toFixed(3)}s`);
-  const moving = visible && !media && !solid && t.animated && (playback || motion);
+  const moving = visible && !template && !media && !solid && t.animated && (playback || motion);
   // Ayat: keterangan (mis. "Ulangan 30:13 (TB)") tampil sebagai lencana di atas slide.
-  const verse = showText && kind === "content" && !reading && !songTitle && caption ? splitVerseCaption(caption) : null;
+  const verse = showText && !fields && kind === "content" && !reading && !songTitle && caption ? splitVerseCaption(caption) : null;
   const songLayout = showText && kind === "content" && songTitle ? songTitleLayout(songTitle, songCode, cfg?.position === "left" || cfg?.position === "right") : null;
 
   return (
@@ -393,21 +427,25 @@ function ThemedSlide({
             ? `slide slide--${mode} slide--verse`
             : `slide slide--${mode}`
       }
-      data-theme={visible ? t.id : undefined}
+      data-theme={visible && !template ? t.id : undefined}
+      data-template={template ? template.def.id : undefined}
+      data-song={songDesign?.id}
       data-layout={kind}
-      data-tone={t.tone}
-      data-group={visible ? t.group : undefined}
+      data-tone={template ? (isLightColor(templateBg) ? "light" : "dark") : t.tone}
+      data-group={visible && !template ? t.group : undefined}
       data-motion={moving ? "" : undefined}
       style={{ ...vars, ...(moving ? { "--md": motionDelay } : {}) } as CSSProperties}
       data-media={media ? media.fit ?? "cover" : undefined}
       data-bare={bare ? "" : undefined}
       data-solid={solid ? (isLightColor(solid) ? "light" : "dark") : undefined}
       data-outline={outline ? "" : undefined}
-      data-pos={cfg?.position && cfg.position !== "center" ? cfg.position : undefined}
-      data-vpos={cfg?.vertical && cfg.vertical !== "middle" ? cfg.vertical : undefined}
+      data-pos={!template && cfg?.position && cfg.position !== "center" ? cfg.position : undefined}
+      data-vpos={!template && cfg?.vertical && cfg.vertical !== "middle" ? cfg.vertical : undefined}
       data-noshadow={cfg && cfg.shadow === false ? "" : undefined}
     >
-      {media ? (
+      {template ? (
+        <TemplateArt tpl={template} />
+      ) : media ? (
         <MediaLayer media={media} playback={playback && !still} sharp={playback || still} videoRef={videoRef} />
       ) : (
         visible &&
@@ -420,7 +458,9 @@ function ThemedSlide({
           </div>
         )
       )}
+      {placed && <TemplateText key={key} placed={placed} animate={animate} />}
       {showText &&
+        !fields &&
         (layout === "sermon" ? (
           <SermonTitle key={key} text={text} charWidth={font ? font.charWidth * 1.1 : t.titleCharWidth} scale={scale * sizeFactor} animate={animate} />
         ) : layout === "praise" ? (
@@ -442,6 +482,7 @@ function ThemedSlide({
             maxSize={contentMaxSize(scale, sizeFactor)}
             animate={animate}
             song={songLayout}
+            roles={design.roles}
           />
         ) : (
           <CoverText
@@ -453,7 +494,7 @@ function ThemedSlide({
             animate={animate}
           />
         ))}
-      {showText && kind === "content" && songTitle && (
+      {showText && !fields && kind === "content" && songTitle && (
         <div
           className={songLayout && songLayout.lines > 1 ? "slide__song slide__song--wrap" : "slide__song"}
           style={songLayout && songLayout.size !== 5.6 ? { fontSize: `${songLayout.size}cqh` } : undefined}
@@ -469,7 +510,7 @@ function ThemedSlide({
           <span className="slide__verse-ref">{verse.reference}</span>
         </div>
       )}
-      {textMode && themeText && caption && !reading && !verse && <div className="slide__caption">{caption}</div>}
+      {textMode && themeText && caption && !reading && !verse && !fields && <div className="slide__caption">{caption}</div>}
       {elements && <SlideElements elements={elements} playback={playback && !still} sharp={playback || still} />}
       {children}
     </div>

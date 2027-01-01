@@ -2,15 +2,18 @@
 // gambar/video, dan bentuk per slide, sampul, atau penutup.
 
 import type { BackgroundTarget } from "./slideBackground";
-import type { LiveMedia, ServiceInput, SlideElement, SlideLayer, SlideLayers } from "./types";
+import { cleanDesign } from "./slideDesign";
+import type { LiveMedia, ServiceInput, SlideDesign, SlideElement, SlideLayer, SlideLayers } from "./types";
 
 /** "slide" = slide ini saja; "item" = semua slide butir ini. */
 export type LayerScope = "slide" | "item";
 
 /** Lapisan tanpa media yang sudah dibuka (bentuk yang disimpan ke database). */
 export function storedLayer(layer: SlideLayer | null | undefined): SlideLayer | null {
-  if (!layer || (!layer.hideText && layer.elements.length === 0)) return null;
+  const design = cleanDesign(layer?.design);
+  if (!layer || (!layer.hideText && layer.elements.length === 0 && !design)) return null;
   return {
+    ...(design ? { design } : {}),
     hideText: layer.hideText,
     elements: layer.elements.map((el) => {
       const copy = { ...el };
@@ -35,7 +38,38 @@ export function resolveLayer(
     const m = media(el.mediaId ?? null);
     if (m) elements.push({ ...el, media: m });
   }
-  return layer.hideText || elements.length ? { hideText: layer.hideText, elements } : undefined;
+  const design = cleanDesign(layer.design);
+  return layer.hideText || elements.length || design
+    ? { hideText: layer.hideText, elements, ...(design ? { design } : {}) }
+    : undefined;
+}
+
+/** Memasang tampilan (template, judul lagu, warna P/J) tanpa mengubah benda bebas di slide. */
+export function applyLayerDesign(
+  input: ServiceInput,
+  target: BackgroundTarget,
+  design: SlideDesign | null,
+  scope: LayerScope,
+  slideCount: number,
+): ServiceInput {
+  const withDesign = (layer: SlideLayer | null | undefined) =>
+    storedLayer({ hideText: layer?.hideText ?? false, elements: layer?.elements ?? [], design });
+  if (target.kind === "cover") return { ...input, coverLayer: withDesign(input.coverLayer) };
+  if (target.kind === "closing") return { ...input, closingLayer: withDesign(input.closingLayer) };
+  return {
+    ...input,
+    items: input.items.map((item) => {
+      if (item.id !== target.itemId) return item;
+      const map: SlideLayers = { ...(item.slideLayers ?? {}) };
+      const indices = scope === "item" ? Array.from({ length: Math.max(1, slideCount) }, (_, i) => i) : [target.index];
+      for (const i of indices) {
+        const next = withDesign(map[String(i)]);
+        if (next) map[String(i)] = next;
+        else delete map[String(i)];
+      }
+      return { ...item, slideLayers: Object.keys(map).length ? map : null };
+    }),
+  };
 }
 
 export function applySlideLayer(

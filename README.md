@@ -57,6 +57,12 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
   tambahkan kotak teks, gambar/GIF/video, kotak, lingkaran, dan garis, lalu seret, ubah ukuran, putar, dan atur
   huruf, warna, tepi, sudut, serta keburaman. Teks tema bisa disembunyikan atau dijadikan kotak teks yang bisa digeser.
   Ada garis bantu tengah/tepi, urungkan di dalam editor, dan pilihan terapkan ke slide ini saja atau semua slide butir itu.
+- **Template slide** (di editor slide, editor bebas, sampul/penutup, dan editor butir): masing-masing 5 desain khotbah,
+  puji-pujian, penutup, sampul, dan pembacaan Alkitab. Setiap warna (latar, elemen, judul, teks) bisa diganti, lalu hasilnya
+  disimpan sebagai template baru di **Template saya**. Lirik, ayat, dan liturgi tampil utuh di latar polos berwarna sama.
+- **Warna P, J, P+J**: kotak, huruf tanda, dan kalimatnya, per slide, per butir, atau bawaan semua slide
+  (Pengaturan → Teks dan slide).
+- **Desain judul lagu**: 5 desain dengan warna yang bisa diganti dan disimpan, per slide, per lagu, atau bawaan semua lagu.
 - **Huruf per butir**: di editor butir, pilih jenis huruf, ukuran, dan warna teks khusus untuk butir itu.
 - Satu tombol **Import** (`Ctrl+O`) menerima Word, PowerPoint, dan file ibadah **.rwp**.
 - **File ibadah .rwp** (untuk dibuka di komputer lain): tombol **Simpan File** di panel Ibadah, atau

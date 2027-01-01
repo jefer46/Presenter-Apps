@@ -7,7 +7,8 @@ import { parseReferenceInput } from "../lib/reference";
 import { lookupBibleReference, readingTextTemplate, type BibleLookup } from "../lib/service";
 import type { Media, ServiceItem, ServiceItemInput, ServiceItemKind } from "../lib/types";
 import { BackgroundPicker } from "./BackgroundPicker";
-import { SlideStyleFields } from "./SlideStyleFields";
+import { SlideStyleFields, cleanStyle } from "./SlideStyleFields";
+import { DesignFields } from "./DesignFields";
 import { ArrangementEditor } from "./ArrangementEditor";
 import { RichTextEditor } from "./RichTextEditor";
 import { t } from "../lib/i18n";
@@ -218,6 +219,15 @@ export function ServiceItemEditor({ item, media, onSave, onClose, preview, onImp
           <div className="field field--full">
             {t("Huruf butir ini")}
             <SlideStyleFields value={form.style} onChange={(style) => setForm((f) => ({ ...f, style }))} />
+          </div>
+          <div className="field field--full">
+            {t("Template dan warna butir ini")}
+            <DesignFields
+              value={form.style?.design}
+              onChange={(design) => setForm((f) => ({ ...f, style: cleanStyle({ ...(f.style ?? {}), design }) }))}
+              layout={form.kind === "bible" ? "reading" : previewDeck?.slides[0]?.layout}
+              parts={form.kind === "song" ? ["template", "roles", "song"] : ["template", "roles"]}
+            />
           </div>
           <div className="field field--full">
             {t("Latar butir ini")}

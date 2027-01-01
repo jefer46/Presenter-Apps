@@ -17,6 +17,8 @@ export function cleanStyle(style: SlideStyle): SlideStyle | null {
   if (style.background) out.background = style.background;
   if (style.outline) out.outline = style.outline;
   if (style.outline && style.outline !== "none" && style.outlineWidth != null) out.outlineWidth = style.outlineWidth;
+  // Template dan warna P/J diatur di bagian "Template dan warna"; tetap dibawa.
+  if (style.design) out.design = style.design;
   return Object.keys(out).length ? out : null;
 }
 
@@ -112,7 +114,7 @@ export function SlideStyleFields({ value, onChange }: Props) {
         <button
           type="button"
           className="style-fields__reset"
-          onClick={() => onChange(value.background ? { background: value.background } : null)}
+          onClick={() => onChange(cleanStyle({ background: value.background, design: value.design }))}
         >
           {t("Kembalikan ke bawaan")}
         </button>
