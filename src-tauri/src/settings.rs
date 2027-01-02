@@ -57,13 +57,19 @@ pub const KEYS: &[&str] = &[
     "warta_logos",       // JSON logo Warta per kata kunci ibadah: [{"k":"WKI","m":<id media>}]
     "slide_design",        // JSON tampilan bawaan: warna P/J/P+J dan desain judul lagu
     "slide_templates",   // JSON template buatan pengguna (hasil ubah warna)
+    "favorite_themes",    // JSON id tema favorit
+    "favorite_templates", // JSON id template slide favorit
+    "obs_enabled",       // tampilan OBS di 127.0.0.1: "on" atau "off" (bawaan)
+    "obs_look",          // JSON tampilan OBS (letak, ukuran, warna; lihat src/lib/obs.ts)
+    "audio_volume",      // volume pemutar audio: 0–1
+    "audio_repeat",      // off, all, one
 ];
 
 /// Panjang nilai maksimum; daftar JSON (logo Warta, template) boleh lebih panjang.
 fn max_len(key: &str) -> usize {
     match key {
         "warta_logos" => 4000,
-        "slide_design" => 4000,
+        "slide_design" | "favorite_themes" | "favorite_templates" => 4000,
         "slide_templates" => 100_000,
         _ => 500,
     }

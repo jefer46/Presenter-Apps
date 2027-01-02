@@ -84,6 +84,8 @@ export function serviceItemDeck(item: ServiceItem, bible?: Deck): Deck {
   if (item.kind === "bible") return { ...base, slides: bible?.slides ?? [] };
   // Warta Jemaat: slide dari isian terstruktur, tanpa latar/gaya ibadah.
   if (item.kind === "warta") return { ...base, style: null, slides: wartaSlides(item.body) };
+  // Foto/video utuh: satu slide tanpa teks; medianya dipasang pemanggil (mediaItemBackground).
+  if (item.kind === "media") return { ...base, style: null, slides: [{ index: 0, sectionKey: "media", label: base.title, text: "" }] };
   if (item.kind === "song") {
     const { lyrics, sequence } = songSource(item);
     const code = songCodeOf(item.subtitle) ?? songCodeOf([item.song?.book, item.song?.number].filter(Boolean).join(" "));

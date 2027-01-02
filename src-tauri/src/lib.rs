@@ -1,3 +1,4 @@
+mod audio;
 mod bible;
 mod bridge;
 mod commands;
@@ -18,6 +19,7 @@ mod rwp;
 mod menu;
 mod service;
 mod settings;
+mod songfile;
 
 use std::sync::Mutex;
 
@@ -40,6 +42,7 @@ pub fn run() {
             std::fs::create_dir_all(&dir)?;
             let conn = db::open(&dir.join("presenter.db"))?;
             media::cleanup_pending(&conn)?;
+            audio::cleanup_pending(&conn)?;
             app.manage(db::Db(Mutex::new(conn)));
 
             let media_dir = dir.join("media");
@@ -59,10 +62,8 @@ pub fn run() {
             display::watch(app.handle().clone());
 
             // Tablet: layar HDMI memuat tampilan proyektor dari jembatan lokal.
-            // Di desktop hanya untuk uji (RISEN_BRIDGE=1).
-            if cfg!(mobile) || std::env::var_os("RISEN_BRIDGE").is_some() {
-                bridge::start(app.handle());
-            }
+            // Di desktop hanya bila tampilan OBS dinyalakan (atau uji RISEN_BRIDGE=1).
+            commands::obs_apply(app.handle())?;
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -89,6 +90,14 @@ pub fn run() {
             commands::service_restore,
             commands::songs_import,
             commands::document_read,
+            commands::song_library_read,
+            commands::audio_list,
+            commands::audio_import,
+            commands::audio_rename,
+            commands::audio_delete,
+            commands::templates_save,
+            commands::templates_read,
+            commands::obs_status,
             commands::bible_import,
             commands::bibles_list,
             commands::bible_delete,

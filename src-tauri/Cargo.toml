@@ -18,7 +18,7 @@ tauri = { version = "2", features = ["protocol-asset"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # "bundled" menyertakan SQLite sendiri: versi sama di Windows/macOS/Linux.
-rusqlite = { version = "0.44", features = ["bundled", "backup"] }
+rusqlite = { version = "0.44", features = ["bundled", "backup", "collation"] }
 thiserror = "2"
 flate2 = "1"
 tauri-plugin-dialog = "2"

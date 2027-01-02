@@ -181,6 +181,39 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE service_items_new RENAME TO service_items;
     CREATE INDEX idx_service_items_service ON service_items (service_id, position);
     "#,
+    // v14: butir "media" (foto/video sebagai butir ibadah) dan pustaka audio.
+    r#"
+    CREATE TABLE service_items_new (
+        id                INTEGER PRIMARY KEY,
+        service_id        INTEGER NOT NULL REFERENCES services (id) ON DELETE CASCADE,
+        position          INTEGER NOT NULL,
+        kind              TEXT NOT NULL CHECK (kind IN ('song', 'text', 'bible', 'warta', 'media')),
+        title             TEXT NOT NULL DEFAULT '',
+        subtitle          TEXT,
+        body              TEXT NOT NULL DEFAULT '',
+        song_id           INTEGER REFERENCES songs (id) ON DELETE SET NULL,
+        sequence          TEXT,
+        background_id     INTEGER REFERENCES media (id) ON DELETE SET NULL,
+        style             TEXT,
+        slide_backgrounds TEXT,
+        slide_layers      TEXT
+    );
+    INSERT INTO service_items_new
+        (id, service_id, position, kind, title, subtitle, body, song_id, sequence,
+         background_id, style, slide_backgrounds, slide_layers)
+    SELECT id, service_id, position, kind, title, subtitle, body, song_id, sequence,
+           background_id, style, slide_backgrounds, slide_layers
+    FROM service_items;
+    DROP TABLE service_items;
+    ALTER TABLE service_items_new RENAME TO service_items;
+    CREATE INDEX idx_service_items_service ON service_items (service_id, position);
+    CREATE TABLE audio (
+        id          INTEGER PRIMARY KEY,
+        name        TEXT NOT NULL,
+        file        TEXT NOT NULL UNIQUE,    -- nama file di folder media
+        created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    "#,
 ];
 
 /// Lirik contoh buatan sendiri (bukan lagu berhak cipta) untuk
@@ -387,27 +420,58 @@ pub fn search_songs_in(conn: &Connection, query: &str, limit: u32, source: Optio
     let like = format!("%{}%", escape_like(q));
     let like_code = format!("%{}%", escape_like(&compact));
     let prefix = format!("{}%", escape_like(q));
+    let words = search_words(q);
 
-    let mut stmt = conn.prepare_cached(
+    // Setiap kata harus ada, urutannya bebas: "setia kasih" menemukan "Kasih Setia".
+    let mut args: Vec<&dyn rusqlite::ToSql> = vec![&like, &like_code, &compact, &prefix, &limit, &source];
+    let first = args.len() + 1;
+    args.extend(words.iter().map(|w| w as &dyn rusqlite::ToSql));
+    let all_in = |haystack: &str| {
+        if words.is_empty() {
+            return "0".to_string();
+        }
+        (0..words.len()).map(|i| format!(r"{haystack} LIKE ?{} ESCAPE '\'", first + i)).collect::<Vec<_>>().join(" AND ")
+    };
+    // Tanda petik dan hubung diabaikan: "setia mu" = "setia-Mu", "karna" = "kar'na".
+    let plain = |expr: &str| format!("REPLACE(REPLACE(REPLACE({expr}, char(39), ''), '’', ''), '-', ' ')");
+    let title_words = all_in(&plain("title"));
+    let any_words = all_in(&plain("title || ' ' || COALESCE(book, '') || ' ' || COALESCE(number, '') || ' ' || COALESCE(author, '') || ' ' || lyrics"));
+
+    let mut stmt = conn.prepare_cached(&format!(
         r"SELECT id, title, book, number FROM songs
           WHERE (title LIKE ?1 ESCAPE '\'
              OR lyrics LIKE ?1 ESCAPE '\'
-             OR (COALESCE(book, '') || COALESCE(number, '')) LIKE ?2 ESCAPE '\')
+             OR (COALESCE(book, '') || COALESCE(number, '')) LIKE ?2 ESCAPE '\'
+             OR ({any_words}))
             AND (?6 IS NULL OR COALESCE(source, '') = ?6)
           ORDER BY
              CASE
                WHEN (COALESCE(book, '') || COALESCE(number, '')) = ?3 COLLATE NOCASE THEN 0
                WHEN title LIKE ?4 ESCAPE '\' THEN 1
                WHEN title LIKE ?1 ESCAPE '\' THEN 2
-               ELSE 3
+               WHEN {title_words} THEN 3
+               WHEN lyrics LIKE ?1 ESCAPE '\' THEN 4
+               ELSE 5
              END,
              title COLLATE NOCASE
           LIMIT ?5",
-    )?;
-    for row in stmt.query_map(params![like, like_code, compact, prefix, limit, source], row_to_summary)? {
+    ))?;
+    for row in stmt.query_map(args.as_slice(), row_to_summary)? {
         out.push(row?);
     }
     Ok(out)
+}
+
+/// Kata-kata pencarian sebagai pola LIKE (paling banyak 12 kata).
+fn search_words(query: &str) -> Vec<String> {
+    query
+        .replace(['\'', '’'], "")
+        .split(|c: char| c.is_whitespace() || c == '-')
+        .map(|w| w.trim_matches(|c: char| ",.;:!?\"()“”".contains(c)))
+        .filter(|w| !w.is_empty())
+        .take(12)
+        .map(|w| format!("%{}%", escape_like(w)))
+        .collect()
 }
 
 pub fn get_song(conn: &Connection, id: i64) -> Result<Option<Song>> {
@@ -742,6 +806,25 @@ mod tests {
         // Karakter khusus LIKE diperlakukan sebagai teks biasa.
         assert_eq!(titles("100%"), vec!["100% Bahagia"]);
         assert!(titles("tidak-ada").is_empty());
+    }
+
+    #[test]
+    fn search_words_in_any_order() {
+        let conn = open_in_memory().unwrap();
+        save_song(&conn, input("Kasih Setia", Some("KJ"), Some("25"), "bait satu")).unwrap();
+        save_song(&conn, input("Besar Setia-Mu", None, None, "kar'na kasih-Mu besar,\nya Tuhan")).unwrap();
+        save_song(&conn, input("Lagu Lain", None, None, "hanya setia")).unwrap();
+        let titles = |q: &str| -> Vec<String> { search_songs(&conn, q, 50).unwrap().into_iter().map(|s| s.title).collect() };
+        // Cocok di judul didahulukan dari yang katanya tersebar di lirik.
+        assert_eq!(titles("setia kasih"), ["Kasih Setia", "Besar Setia-Mu"]);
+        assert_eq!(titles("Setia, KASIH!"), ["Kasih Setia", "Besar Setia-Mu"]);
+        // Kata di baris dan kolom yang berbeda, tanda petik dan hubung diabaikan.
+        assert_eq!(titles("tuhan karna"), ["Besar Setia-Mu"]);
+        assert_eq!(titles("besar setia mu"), ["Besar Setia-Mu"]);
+        assert_eq!(titles("kasih kj"), ["Kasih Setia"]);
+        assert!(titles("setia damai").is_empty());
+        // Hanya tanda baca: tidak menampilkan semua lagu.
+        assert!(titles("?!").is_empty());
     }
 
     #[test]

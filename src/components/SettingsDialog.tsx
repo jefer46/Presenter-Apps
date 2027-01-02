@@ -6,7 +6,9 @@ import { SLIDE_FONTS } from "../lib/display";
 import type { Media, MonitorInfo } from "../lib/types";
 import { Modal } from "./Modal";
 import { pickAndImportMedia } from "../lib/mediaImport";
+import { ObsSettings } from "./ObsSettings";
 import { RemoteSettings } from "./RemoteSettings";
+import { isTablet } from "../lib/bridge";
 import { WartaLogoSettings } from "./WartaLogoSettings";
 import { DesignFields } from "./DesignFields";
 import { t } from "../lib/i18n";
@@ -25,7 +27,7 @@ interface Props {
 }
 
 /** Pengaturan ditampilkan per bagian, supaya tidak terlalu banyak sekaligus. */
-export type SettingsSection = "display" | "app" | "slide" | "message" | "props" | "remote" | "church" | "warta";
+export type SettingsSection = "display" | "app" | "slide" | "message" | "props" | "remote" | "church" | "warta" | "obs";
 
 export const SETTINGS_SECTIONS: { id: SettingsSection; label: string; hint: string }[] = [
   { id: "display", label: "Layar proyektor", hint: "Monitor, Extend/Duplicate, layar panggung" },
@@ -35,6 +37,7 @@ export const SETTINGS_SECTIONS: { id: SettingsSection; label: string; hint: stri
   { id: "church", label: "Gereja dan logo", hint: "Nama gereja dan layar logo" },
   { id: "warta", label: "Logo Warta", hint: "Logo otomatis per ibadah: WKI, PKB, Lansia, …" },
   { id: "remote", label: "Remote HP (Android)", hint: "Kendali slide dari ponsel" },
+  { id: "obs", label: "OBS / live streaming", hint: "Lirik di bawah layar siaran, latar transparan" },
   { id: "app", label: "Tampilan aplikasi", hint: "Tema gelap/terang dan bahasa" },
 ];
 
@@ -131,7 +134,7 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
     <Modal title={t("Pengaturan")} onClose={onClose} className="settings">
       <div className="settings__layout">
       <nav className="settings__nav" aria-label={t("Bagian pengaturan")}>
-        {SETTINGS_SECTIONS.map((x) => (
+        {SETTINGS_SECTIONS.filter((x) => x.id !== "obs" || !isTablet).map((x) => (
           <button
             key={x.id}
             type="button"
@@ -559,6 +562,7 @@ export function SettingsDialog({ settings, media, onError, onClose, onTransition
       )}
 
       {section === "remote" && <RemoteSettings settings={settings} onError={onError} />}
+      {section === "obs" && <ObsSettings settings={settings} onError={onError} />}
       {section === "warta" && <WartaLogoSettings settings={settings} media={media} onMediaAdded={onMediaAdded} onError={onError} />}
 
       {section === "church" && (

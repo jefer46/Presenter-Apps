@@ -33,7 +33,7 @@ export interface NewItemTemplate {
   body?: string;
 }
 
-const TITLES: Record<ServiceItemKind, string> = { text: "Teks liturgi", song: "Lagu", bible: "Bacaan Alkitab", warta: "Warta Jemaat" };
+const TITLES: Record<ServiceItemKind, string> = { text: "Teks liturgi", song: "Lagu", bible: "Bacaan Alkitab", warta: "Warta Jemaat", media: "Foto/video" };
 
 export function ServiceItemEditor({ item, media, onSave, onClose, preview, onImportBible }: Props) {
   const existing = "id" in item ? item : null;

@@ -214,6 +214,14 @@ export interface Media {
   missing: boolean;
 }
 
+/** Musik latar atau iringan di pustaka audio. */
+export interface Audio {
+  id: number;
+  name: string;
+  path: string;
+  missing: boolean;
+}
+
 export interface MonitorInfo {
   name: string;
   width: number;
@@ -273,7 +281,8 @@ export interface LiveState {
   props?: { logo: boolean; clock: boolean };
 }
 
-export type ServiceItemKind = "song" | "text" | "bible" | "warta";
+/** "media" = foto/video utuh (lihat mediaItem.ts). */
+export type ServiceItemKind = "song" | "text" | "bible" | "warta" | "media";
 
 export interface ServiceItem {
   id: number;

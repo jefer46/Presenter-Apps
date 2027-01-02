@@ -25,6 +25,9 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
   pustaka, dan lagu yang sudah ada tidak digandakan. Sumber: [LRCLIB](https://lrclib.net) (basis data lirik terbuka).
 - Tombol **Import** di tab Lagu: impor buku lagu dari PDF yang teksnya boleh disalin (mis. NNBT), atau lagu dari Word.
   PDF yang dikunci penerbitnya tidak dibaca. Lagu hasil impor dikelompokkan dalam tab per nama file, agar tidak tercampur.
+- **Pindah dari EasyWorship atau OpenLP** (tab Lagu → Aplikasi lain): baca `Songs.db` (EasyWorship 6/7, dengan `SongWords.db` di folder
+  yang sama; versi 2009 dengan `Songs.MB`), `songs.sqlite` OpenLP, atau file OpenLyrics `.xml`.
+- **Pencarian lagu** tidak peduli urutan kata: `setia kasih` menemukan "Kasih Setia".
 - **Alkitab**: impor file Alkitab EasyWorship (`.ewb`), lalu ketik referensi seperti `yoh 3:16-18`, `1kor 13`,
   `mat 5-7`, atau `kej 1:26-2:3`, atau cari kata (`kasih itu sabar`). Satu ayat per slide, ayat panjang dipecah
   otomatis, dan referensi tampil di bagian bawah slide.
@@ -39,6 +42,7 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
   Klik dua kali nama tab untuk mengganti nama. `Ctrl+Tab` berpindah tab, `Ctrl+W` menutup.
   Tab yang sedang tayang ditandai titik merah, dan berpindah tab tidak mengubah layar proyektor.
 - Liturgi berbalas: `P: …`, `J: …`, `P+J: …` tampil dengan kotak penanda berwarna, dan bagian jemaat ditebalkan.
+- **Foto/video sebagai butir ibadah**: **+ Foto/video** di tab Ibadah, atau **+ ke Ibadah** di tab Media. Video bisa bersuara dan diulang.
 - **Urungkan dan ulangi** (`Ctrl+Z`, `Ctrl+Shift+Z` atau `Ctrl+Y`): perubahan susunan, butir, slide, lagu, dan ibadah yang dihapus.
 - Setiap slide punya tombol **✎** (ubah teks) dan **×** (hapus) di sudut kanan atas. Halaman **sampul** dan **penutup** bisa diubah
   teks dan hurufnya lewat ✎ di barisnya.
@@ -60,6 +64,8 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
 - **Template slide** (di editor slide, editor bebas, sampul/penutup, dan editor butir): masing-masing 5 desain khotbah,
   puji-pujian, penutup, sampul, dan pembacaan Alkitab. Setiap warna (latar, elemen, judul, teks) bisa diganti, lalu hasilnya
   disimpan sebagai template baru di **Template saya**. Lirik, ayat, dan liturgi tampil utuh di latar polos berwarna sama.
+- **Bawa template ke komputer lain**: Ekspor…/Impor… di bawah daftar template (file `.rwt`).
+- **Filter dan favorit** untuk tema dan template: cari nama, saring gelap/terang dan bergerak/diam, beri bintang pada yang sering dipakai.
 - **Warna P, J, P+J**: kotak, huruf tanda, dan kalimatnya, per slide, per butir, atau bawaan semua slide
   (Pengaturan → Teks dan slide).
 - **Desain judul lagu**: 5 desain dengan warna yang bisa diganti dan disimpan, per slide, per lagu, atau bawaan semua lagu.
@@ -76,7 +82,7 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
   referensi besar (mis. *Ulangan 30:11–20*), dan nama terjemahan; warnanya mengikuti tema. Lalu slide ayat, dengan
   lencana referensi ayat (mis. *Ulangan 30:13 · TB*) di bagian atas slide.
 - Slide yang sedang tayang selalu terlihat: daftar slide menggulir sendiri saat maju/mundur (panah, clicker, remote).
-- Panel kiri: tab Ibadah/Lagu/Alkitab/Media, pilihan ibadah, dan tombol **+ Baru · Import · Salin · Simpan File**
+- Panel kiri: tab Ibadah/Lagu/Alkitab/Media/Audio, pilihan ibadah, dan tombol **+ Baru · Import · Salin · Simpan File**
   (satu baris) tetap di atas saat daftar butir digulir.
 - Butir **bacaan Alkitab** tanpa slide menjelaskan sebabnya: bila Alkitab belum diimpor di komputer itu, ada tombol
   **Impor Alkitab (.ewb)…** dan **Ketik ayat sendiri** (butir dijadikan teks liturgi). Editor bacaan Alkitab
@@ -109,6 +115,9 @@ Dibangun dengan **Tauri 2** (Rust), **React 19 + TypeScript** (Vite), dan **SQLi
   Tambahkan **logo** (gambar sendiri, bisa diunggah) dan **jam** kecil di pojok layar; posisi, ukuran, dan format jam diatur di Pengaturan → Props di pojok layar.
 - **Pesan di layar** (pengumuman, tombol `M`): ukuran, kecepatan gulir, posisi atas/bawah, 6 gaya warna, cara tampil
   (otomatis, selalu bergulir, selalu diam), dan contoh pesan siap pakai.
+- **OBS / live streaming** (Pengaturan → OBS / live streaming): halaman lokal untuk *Browser Source* OBS di komputer yang sama,
+  berisi teks slide Live di bagian bawah dengan latar transparan. Bentuk, warna, dan ukurannya bisa diatur.
+- **Musik latar dan iringan** (tab Audio): MP3, M4A, WAV, OGG, FLAC; volume, pengulangan, dan *Pudar*.
 - **Jendela proyektor** terpisah: otomatis layar penuh di monitor kedua (Extend), atau Duplicate.
 - Tampilan aplikasi gelap, terang, atau mengikuti sistem.
 
@@ -253,6 +262,5 @@ Lagu contoh adalah teks buatan sendiri untuk menunjukkan format lirik.
 
 ## Rencana berikutnya
 
-1. Tema berbeda per lagu dan editor tema sendiri
-2. Output transparan untuk OBS (siaran langsung)
-3. Impor dari OpenLP/EasyWorship (lagu) dan daftar lagu yang ditempel dari WhatsApp
+1. Tema berbeda per lagu
+2. Daftar lagu yang ditempel dari WhatsApp

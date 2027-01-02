@@ -1,5 +1,10 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
+import { AudioBar, AudioPanel } from "../components/AudioPanel";
+import { MediaItemEditor } from "../components/MediaItemEditor";
+import { SongAppImportDialog } from "../components/SongAppImportDialog";
+import { useAudioPlayer } from "../lib/audioPlayer";
+import { mediaItemBackground, mediaItemInput } from "../lib/mediaItem";
 import { SongbookImportDialog } from "../components/SongbookImportDialog";
 import { Splash } from "../components/Brand";
 import { open as openDialog, saveFile, ask } from "../lib/dialog";
@@ -37,6 +42,7 @@ import {
 } from "../lib/service";
 import { themeById } from "../lib/themes";
 import type {
+  Audio as AudioTrack,
   LiveMode,
   LiveSlide,
   LiveState,
@@ -84,7 +90,7 @@ import { closingText, coverCaption, coverText, renameSongTitle } from "../lib/se
 import { fitDeck } from "../lib/fit";
 import { isOver, registerDropTarget, useDragState } from "../lib/pointerDrag";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from "../lib/media";
+import { AUDIO_EXTENSIONS, IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from "../lib/media";
 import { WordImportDialog } from "../components/WordImportDialog";
 import { ServiceLibraryDialog } from "../components/ServiceLibraryDialog";
 import { WorkTabs } from "../components/WorkTabs";
@@ -96,13 +102,14 @@ import { buildRwpDocument, restoreService, rwpFileName, serviceMediaIds, RWP_EXT
 import { useLogo } from "./OutputApp";
 import { setLanguage, t } from "../lib/i18n";
 
-type Tab = "service" | "songs" | "bible" | "media";
+type Tab = "service" | "songs" | "bible" | "media" | "audio";
 
 const TAB_OF_MENU: Record<string, Tab> = {
   "view.service": "service",
   "view.songs": "songs",
   "view.bible": "bible",
   "view.media": "media",
+  "view.audio": "audio",
 };
 
 const SERVICE_KEY = "presenter.serviceId";
@@ -194,6 +201,11 @@ function buildServiceDecks(
       service.coverLayer,
     ]),
     ...service.items.map((item) => {
+      if (item.kind === "media") {
+        const shown = mediaItemBackground(item.backgroundId == null ? undefined : media.get(item.backgroundId), item.body);
+        const deck = serviceItemDeck(item);
+        return shown ? { ...deck, background: shown } : { ...deck, slides: [] };
+      }
       const deck = fitDeck(
         {
           ...serviceItemDeck(item, bibleItems.get(item.id)),
@@ -231,11 +243,13 @@ function useUiTheme(choice: "dark" | "light" | "system"): "dark" | "light" {
   return resolved;
 }
 
-type DroppedKind = "media" | "pptx" | "docx" | "pdf" | "ewb" | "rwp";
+type DroppedKind = "media" | "audio" | "pptx" | "docx" | "pdf" | "ewb" | "rwp" | "songapp";
 
 function fileKind(path: string): DroppedKind | null {
   const ext = path.split(".").pop()?.toLowerCase() ?? "";
   if (IMAGE_EXTENSIONS.includes(ext) || VIDEO_EXTENSIONS.includes(ext)) return "media";
+  if (AUDIO_EXTENSIONS.includes(ext)) return "audio";
+  if (["db", "mb", "sqlite", "xml"].includes(ext)) return "songapp";
   return (["pptx", "docx", "pdf", "ewb", "rwp"] as const).find((k) => k === ext) ?? null;
 }
 
@@ -249,7 +263,9 @@ function dropDescription(paths: string[], tab: Tab): string {
   if (kinds.has("pptx")) parts.push(t("PowerPoint → ibadah baru"));
   if (kinds.has("pdf")) parts.push(t("PDF → buku lagu"));
   if (kinds.has("ewb")) parts.push(t("Alkitab EasyWorship"));
+  if (kinds.has("songapp")) parts.push(t("Lagu EasyWorship/OpenLP → pustaka"));
   if (kinds.has("media")) parts.push(t("foto/video → Media"));
+  if (kinds.has("audio")) parts.push(t("musik → Audio"));
   return parts.join(" · ");
 }
 
@@ -339,6 +355,15 @@ export function OperatorApp() {
   const mediaById = useMemo(() => new Map(media.map((m) => [m.id, m])), [media]);
   const selectedMedia = selectedMediaId == null ? null : mediaById.get(selectedMediaId) ?? null;
 
+  // ---- Audio: musik latar dan iringan
+  const [tracks, setTracks] = useState<AudioTrack[]>([]);
+  const refreshAudio = useCallback(() => api.listAudio().then(setTracks).catch(report), [report]);
+  useEffect(() => {
+    void refreshAudio();
+  }, [refreshAudio]);
+  const player = useAudioPlayer(tracks, settings.audioVolume, settings.audioRepeat, report);
+  const [droppedAudio, setDroppedAudio] = useState<{ paths: string[]; n: number } | null>(null);
+
   // ---- Dialog dan permintaan dari menu
   const [settingsOpen, setSettingsOpen] = useState(false);
   // Bagian pengaturan yang dibuka dari menu (undefined = bagian terakhir dilihat).
@@ -395,6 +420,8 @@ export function OperatorApp() {
   const [importingWord, setImportingWord] = useState<string | boolean>(false);
   /** Impor buku lagu PDF: true = dialog memilih file, string = file sudah dipilih. */
   const [importingBook, setImportingBook] = useState<string | boolean>(false);
+  /** Impor dari EasyWorship/OpenLP: true = dialog memilih file, daftar = file yang dijatuhkan. */
+  const [importingApp, setImportingApp] = useState<string[] | boolean>(false);
   /** Pencarian lirik di internet; nilainya kata kunci awal. */
   const [lyricsSearch, setLyricsSearch] = useState<string | null>(null);
   // Pencarian internet dibuka dari "+ Lagu" di susunan ibadah: hasil pilihan langsung masuk ibadah.
@@ -768,6 +795,7 @@ export function OperatorApp() {
     editingItem !== null ||
     importingWord ||
     importingBook ||
+    importingApp ||
     lyricsSearch !== null ||
     addingSong ||
     libraryOpen ||
@@ -1639,7 +1667,12 @@ export function OperatorApp() {
       setTab("media");
       setDroppedMedia((d) => ({ paths: media, n: (d?.n ?? 0) + 1 }));
     }
-    const others = paths.filter((p) => fileKind(p) !== "media");
+    const music = paths.filter((p) => fileKind(p) === "audio");
+    if (music.length) {
+      setTab("audio");
+      setDroppedAudio((d) => ({ paths: music, n: (d?.n ?? 0) + 1 }));
+    }
+    const others = paths.filter((p) => !["media", "audio"].includes(fileKind(p) ?? ""));
     const unknown = others.filter((p) => fileKind(p) === null);
     if (unknown.length) {
       report(t("Jenis file tidak didukung: {files}", { files: unknown.map((p) => p.split(/[\\/]/).pop()).join(", ") }));
@@ -1661,6 +1694,10 @@ export function OperatorApp() {
       case "pdf":
         setTab("songs");
         setImportingBook(doc);
+        break;
+      case "songapp":
+        // Songs.db dan SongWords.db (atau banyak XML) dibuka bersama.
+        setImportingApp(others.filter((p) => fileKind(p) === "songapp"));
         break;
       case "ewb":
         setTab("bible");
@@ -1751,10 +1788,12 @@ export function OperatorApp() {
 
   /** Butir ibadah terpilih yang slidenya bisa dihapus/diubah satu per satu (teks dan lagu). */
   const slideEditableItem =
-    previewKind === "service" ? service?.items.find((i) => i.id === selectedItemId && i.kind !== "bible" && i.kind !== "warta") ?? null : null;
+    previewKind === "service" ? service?.items.find((i) => i.id === selectedItemId && i.kind !== "bible" && i.kind !== "warta" && i.kind !== "media") ?? null : null;
   /** Butir Warta Jemaat terpilih: slidenya diubah lewat editor warta. */
   const selectedWartaItem =
     previewKind === "service" ? service?.items.find((i) => i.id === selectedItemId && i.kind === "warta") ?? null : null;
+  const selectedMediaItem =
+    previewKind === "service" ? service?.items.find((i) => i.id === selectedItemId && i.kind === "media") ?? null : null;
   const selectedBibleItem =
     previewKind === "service" ? service?.items.find((i) => i.id === selectedItemId && i.kind === "bible") ?? null : null;
 
@@ -1974,6 +2013,14 @@ export function OperatorApp() {
     showSlide(deck, 0, false);
   };
 
+  /** Media dari pustaka menjadi butir ibadah: di bawah butir yang sedang dipilih, atau di akhir. */
+  const addMediaToService = (m: Media) => {
+    if (!service) return;
+    const at = service.items.findIndex((i) => i.id === selectedItemId);
+    void insertItem(mediaItemInput(m), at < 0 ? service.items.length : at + 1);
+    setNotice(t("“{title}” ditambahkan ke {service}.", { title: m.name, service: service.title }));
+  };
+
   const startCountdown = (until: number, title: string) => {
     setCountdownOpen(false);
     const bg = service?.backgroundId != null ? mediaById.get(service.backgroundId) : undefined;
@@ -2045,6 +2092,9 @@ export function OperatorApp() {
       case "import.songbook":
         void importSongsFile();
         break;
+      case "import.songapp":
+        setImportingApp(true);
+        break;
       case "import.bible":
         setTab("bible");
         setBibleImportRequest((n) => n + 1);
@@ -2105,6 +2155,7 @@ export function OperatorApp() {
       case "settings.church":
       case "settings.warta":
       case "settings.remote":
+      case "settings.obs":
       case "settings.app":
         setSettingsSection(id.slice("settings.".length) as SettingsSection);
         setSettingsOpen(true);
@@ -2299,6 +2350,7 @@ export function OperatorApp() {
                 ["songs", "Lagu"],
                 ["bible", "Alkitab"],
                 ["media", "Media"],
+                ["audio", "Audio"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -2355,7 +2407,9 @@ export function OperatorApp() {
               onAddTemplate={(at, template) => {
                 insertAtRef.current = at;
                 setEditingItem(
-                  template === "warta"
+                  template === "media"
+                    ? { kind: "media" }
+                    : template === "warta"
                     ? { kind: "warta", title: t("Warta Jemaat"), body: "" }
                     : template === "sermon"
                     ? { kind: "text", title: t("Khotbah"), body: sermonBody({ reference: lastReadingBefore(at) }) }
@@ -2382,6 +2436,7 @@ export function OperatorApp() {
               source={songSource}
               onSourceChange={setSongSource}
               onImport={() => void importSongsFile()}
+              onImportApp={() => setImportingApp(true)}
               onSearchOnline={() => setLyricsSearch(query)}
             />
           </div>
@@ -2408,6 +2463,9 @@ export function OperatorApp() {
               droppedFiles={droppedMedia}
             />
           </div>
+          <div className="sidebar__body" hidden={tab !== "audio"}>
+            <AudioPanel tracks={tracks} player={player} onChanged={() => void refreshAudio()} onError={report} droppedFiles={droppedAudio} />
+          </div>
         </section>
 
         <section className="panel preview">
@@ -2427,8 +2485,9 @@ export function OperatorApp() {
                 isLogo={settings.logoMediaId === selectedMedia.id}
                 isLive={liveDeck?.deck.key === `media:${selectedMedia.id}`}
                 onShow={() => showMedia(selectedMedia)}
+                onAddToService={service ? () => addMediaToService(selectedMedia) : null}
                 onSetServiceBackground={service ? () => void setServiceBackground(selectedMedia.id) : null}
-                onSetItemBackground={selectedItemId !== null ? () => void setItemBackground(selectedMedia.id) : null}
+                onSetItemBackground={selectedItemId !== null && service?.items.find((i) => i.id === selectedItemId)?.kind !== "media" ? () => void setItemBackground(selectedMedia.id) : null}
                 onSetLogo={() => void saveSetting("logoMediaId", selectedMedia.id).catch(report)}
                 onChanged={() => void refreshMedia()}
                 onDeleted={() => {
@@ -2483,8 +2542,8 @@ export function OperatorApp() {
                 onEdit={
                   slideEditableItem
                     ? setEditingSlide
-                    : selectedWartaItem
-                      ? () => setEditingItem(selectedWartaItem)
+                    : selectedWartaItem ?? selectedMediaItem
+                      ? () => setEditingItem(selectedWartaItem ?? selectedMediaItem)
                     : previewKind === "service" && (selectedKey === COVER_KEY || selectedKey === CLOSING_KEY)
                       ? () => setEditingCover(selectedKey === COVER_KEY ? "cover" : "closing")
                       : undefined
@@ -2513,6 +2572,8 @@ export function OperatorApp() {
                     ? t("Ayat tidak ditemukan di versi ini.")
                     : bibleItemEmpty
                       ? bibleItemEmpty
+                      : selectedMediaItem
+                      ? t("File foto/video butir ini tidak ada di komputer ini. Klik Ubah untuk memilih file lain.")
                       : previewKind === "service"
                       ? t("Butir ini belum punya slide. Klik Ubah untuk mengisi, atau impor Alkitab untuk butir bacaan.")
                       : t("Lagu ini belum memiliki lirik.")
@@ -2677,6 +2738,7 @@ export function OperatorApp() {
         </aside>
       </main>
 
+      <AudioBar player={player} repeat={settings.audioRepeat} onError={report} />
       <footer className="statusbar">
         <span>
           <kbd>→</kbd>/<kbd>{t("Spasi")}</kbd> {t("berikutnya")} · <kbd>←</kbd> {t("sebelumnya")} · <kbd>B</kbd>{" "}
@@ -2719,7 +2781,21 @@ export function OperatorApp() {
           }}
         />
       )}
-      {editingItem && editingItem.kind !== "warta" && (
+      {editingItem?.kind === "media" && (
+        <MediaItemEditor
+          item={"id" in editingItem ? editingItem : null}
+          media={media}
+          theme={service ? serviceTheme : defaultTheme}
+          onMediaAdded={addMediaFromEditor}
+          onSave={saveItem}
+          onError={report}
+          onClose={() => {
+            setEditingItem(null);
+            insertAtRef.current = null;
+          }}
+        />
+      )}
+      {editingItem && editingItem.kind !== "warta" && editingItem.kind !== "media" && (
         <ServiceItemEditor
           item={editingItem}
           media={media}
@@ -2906,6 +2982,18 @@ export function OperatorApp() {
             if (source) setSongSource(source);
           }}
           onClose={() => setImportingBook(false)}
+        />
+      )}
+      {importingApp && (
+        <SongAppImportDialog
+          initialPaths={Array.isArray(importingApp) ? importingApp : null}
+          onImported={(source) => {
+            setSongsVersion((v) => v + 1);
+            setTab("songs");
+            setQuery("");
+            setSongSource(source);
+          }}
+          onClose={() => setImportingApp(false)}
         />
       )}
       {settingsOpen && (

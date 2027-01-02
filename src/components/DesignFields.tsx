@@ -15,12 +15,17 @@ import {
   type SavedDesign,
   type SongSlot,
 } from "../lib/slideDesign";
+import { api } from "../lib/api";
+import { open as openDialog, saveFile } from "../lib/dialog";
+import { matchesWords, toggleFavorite } from "../lib/filter";
 import { saveSetting, useSettings } from "../lib/settings";
+import { TEMPLATE_EXTENSION, buildTemplateFile, mergeTemplates, parseTemplateFile } from "../lib/templateFile";
 import { SLOT_LABEL, TEMPLATE_GROUPS, templateById, templateSlots, type TemplateGroup } from "../lib/slideTemplates";
 import type { DesignRef, SlideDesign, SlideLayout } from "../lib/types";
 import { t } from "../lib/i18n";
 import { Icon } from "./Icon";
 import { SlideRenderer } from "./SlideRenderer";
+import { StarButton } from "./ThemePicker";
 
 export type DesignPart = "template" | "roles" | "song";
 
@@ -69,6 +74,8 @@ export function DesignFields({ value, onChange, parts = ["template", "roles", "s
   const baseRoles = isDefault ? {} : { ...settings.slideDesign?.roles, ...inherited?.roles };
   const allRoles = { ...baseRoles, ...design.roles };
   const common = { saved: settings.savedDesigns, onSaveList: saveList };
+  const favorites = settings.favoriteTemplates;
+  const star = (key: string) => void saveSetting("favoriteTemplates", toggleFavorite(favorites, key)).catch(fail);
 
   return (
     <div className="design-fields">
@@ -78,7 +85,7 @@ export function DesignFields({ value, onChange, parts = ["template", "roles", "s
             {t("Template slide")}
             <small>{templateById(template?.id) ? t(templateById(template?.id)!.name) : t("tanpa template")}</small>
           </summary>
-          <TemplateSection {...common} value={templateById(template?.id) ? template : null} layout={layout} onChange={(next) => set({ template: next ?? (inherited?.template ? NONE : null) })} />
+          <TemplateSection {...common} favorites={favorites} onStar={star} value={templateById(template?.id) ? template : null} layout={layout} onChange={(next) => set({ template: next ?? (inherited?.template ? NONE : null) })} />
         </details>
       )}
       {parts.includes("roles") && (
@@ -122,7 +129,52 @@ export function DesignFields({ value, onChange, parts = ["template", "roles", "s
           />
         </details>
       )}
+      {(parts.includes("template") || parts.includes("song")) && <TransferRow saved={settings.savedDesigns} onSaveList={saveList} onError={fail} />}
       {failure && <p className="warn">{failure}</p>}
+    </div>
+  );
+}
+
+/** Membawa template buatan sendiri ke komputer lain lewat satu file. */
+function TransferRow({ saved, onSaveList, onError }: { saved: SavedDesign[]; onSaveList: (list: SavedDesign[]) => Promise<void>; onError: (e: unknown) => void }) {
+  const [notice, setNotice] = useState<string | null>(null);
+  const filters = [{ name: t("Template RISEN"), extensions: [TEMPLATE_EXTENSION] }];
+  const exportAll = async () => {
+    const path = await saveFile({ title: t("Simpan template ke file"), defaultPath: `template-risen.${TEMPLATE_EXTENSION}`, filters, extension: TEMPLATE_EXTENSION }, (dest) =>
+      api.saveTemplates(dest, buildTemplateFile(saved)),
+    );
+    if (path) setNotice(t("{n} template disimpan ke {path}.", { n: saved.length, path }));
+  };
+  const importFile = async () => {
+    const path = await openDialog({ title: t("Pilih file template"), multiple: false, filters });
+    if (!path) return;
+    const incoming = parseTemplateFile(await api.readTemplates(path));
+    if (!incoming) {
+      setNotice(t("File ini bukan file template RISEN (.rwt)."));
+      return;
+    }
+    const r = mergeTemplates(saved, incoming);
+    if (r.added) await onSaveList(r.list);
+    setNotice(
+      [
+        t("{n} template ditambahkan.", { n: r.added }),
+        r.same > 0 && t("{n} sudah ada.", { n: r.same }),
+        r.full > 0 && t("{n} tidak muat: batas {max} template.", { n: r.full, max: MAX_SAVED_DESIGNS }),
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
+  };
+  return (
+    <div className="design-transfer">
+      <span>{t("Template buatan sendiri: {n}", { n: saved.length })}</span>
+      <button type="button" disabled={saved.length === 0} onClick={() => void exportAll().catch(onError)} title={t("Simpan semua template buatan sendiri ke file untuk komputer lain")}>
+        <Icon name="export" size={13} /> {t("Ekspor…")}
+      </button>
+      <button type="button" onClick={() => void importFile().catch(onError)} title={t("Tambahkan template dari file komputer lain")}>
+        <Icon name="import" size={13} /> {t("Impor…")}
+      </button>
+      {notice && <small role="status">{notice}</small>}
     </div>
   );
 }
@@ -223,7 +275,23 @@ interface Card {
   saved?: SavedDesign;
 }
 
-function CardButton({ card, active, onPick, onDelete, children }: { card: Card; active: boolean; onPick: () => void; onDelete?: () => void; children: React.ReactNode }) {
+function CardButton({
+  card,
+  active,
+  onPick,
+  onDelete,
+  favorite,
+  onStar,
+  children,
+}: {
+  card: Card;
+  active: boolean;
+  onPick: () => void;
+  onDelete?: () => void;
+  favorite?: boolean;
+  onStar?: () => void;
+  children: React.ReactNode;
+}) {
   const [confirm, setConfirm] = useState(false);
   return (
     <div className={active ? "design-card is-active" : "design-card"}>
@@ -231,6 +299,7 @@ function CardButton({ card, active, onPick, onDelete, children }: { card: Card; 
         {children}
         <span>{card.name}</span>
       </button>
+      {onStar && <StarButton name={card.name} on={!!favorite} onToggle={onStar} />}
       {onDelete && (
         <button
           type="button"
@@ -251,27 +320,47 @@ function TemplateSection({
   value,
   layout,
   saved,
+  favorites,
+  onStar,
   onChange,
   onSaveList,
 }: {
   value: DesignRef | null;
+  favorites: string[];
+  onStar: (key: string) => void;
   layout?: SlideLayout | null;
   saved: SavedDesign[];
   onChange: (value: DesignRef | null) => void;
   onSaveList: (list: SavedDesign[]) => void;
 }) {
   const current = templateById(value?.id);
-  const [group, setGroup] = useState<TemplateGroup | "all" | "mine">(() => current?.group ?? groupForLayout(layout));
+  const [group, setGroup] = useState<TemplateGroup | "all" | "mine" | "fav">(() => current?.group ?? groupForLayout(layout));
   const mine = saved.filter((d) => d.kind === "slide");
-  const builtIn: Card[] = SLIDE_TEMPLATES.filter((x) => group === "all" || x.group === group).map((x) => ({ key: x.id, name: t(x.name), ref: { id: x.id } }));
+  const [query, setQuery] = useState("");
+  const inGroup = (key: string, of: TemplateGroup | undefined) => group === "all" || (group === "fav" ? favorites.includes(key) : of === group);
+  const builtIn: Card[] = SLIDE_TEMPLATES.filter((x) => inGroup(x.id, x.group)).map((x) => ({ key: x.id, name: t(x.name), ref: { id: x.id } }));
   const own: Card[] = mine
-    .filter((d) => group === "all" || group === "mine" || templateById(d.id)?.group === group)
+    .filter((d) => group === "mine" || inGroup(`saved:${d.name}`, templateById(d.id)?.group))
     .map((d) => ({ key: `saved:${d.name}`, name: d.name, ref: { id: d.id, colors: d.colors }, saved: d }));
   const isActive = (ref: DesignRef) => value?.id === ref.id && sameColors(value.colors ?? {}, ref.colors ?? {});
+  const groupName = (id: string) => t(TEMPLATE_GROUPS.find(([g]) => g === templateById(id)?.group)?.[1] ?? "");
+  const cards = [...own, ...builtIn].filter((c) => matchesWords(query, c.name, groupName(c.ref.id)));
   return (
     <div className="design-section">
+      <input
+        type="search"
+        className="design-section__search"
+        value={query}
+        placeholder={t("Cari template")}
+        aria-label={t("Cari template")}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          // Mencari di semua kelompok, bukan hanya yang sedang terbuka.
+          if (e.target.value && group !== "fav" && group !== "mine") setGroup("all");
+        }}
+      />
       <div className="segmented design-section__tabs" role="radiogroup" aria-label={t("Kelompok template")}>
-        {([["all", "Semua"], ...TEMPLATE_GROUPS, ["mine", "Template saya"]] as [typeof group, string][]).map(([id, label]) => (
+        {([["all", "Semua"], ["fav", "★ Favorit"], ...TEMPLATE_GROUPS, ["mine", "Template saya"]] as [typeof group, string][]).map(([id, label]) => (
           <button key={id} type="button" role="radio" aria-checked={group === id} className={group === id ? "is-active" : undefined} onClick={() => setGroup(id)}>
             {t(label)}
           </button>
@@ -284,7 +373,7 @@ function TemplateSection({
             <span>{t("Tanpa template")}</span>
           </button>
         </div>
-        {[...own, ...builtIn].map((card) => {
+        {cards.map((card) => {
           const sample = TEMPLATE_SAMPLES[templateById(card.ref.id)!.group];
           return (
             <CardButton
@@ -293,13 +382,17 @@ function TemplateSection({
               active={isActive(card.ref)}
               onPick={() => onChange(card.ref)}
               onDelete={card.saved ? () => onSaveList(removeSaved(saved, card.saved!)) : undefined}
+              favorite={favorites.includes(card.key)}
+              onStar={() => onStar(card.key)}
             >
               <SlideRenderer {...sample} textStyle={{ design: { template: card.ref } }} />
             </CardButton>
           );
         })}
       </div>
-      {group === "mine" && own.length === 0 && <p className="hint">{t("Belum ada template buatan sendiri. Pilih template, ubah warnanya, lalu simpan dengan nama baru.")}</p>}
+      {cards.length === 0 && group === "fav" && !query && <p className="hint">{t("Belum ada favorit. Klik bintang di pojok kartu template yang sering dipakai.")}</p>}
+      {cards.length === 0 && query && <p className="hint">{t("Tidak ada template yang cocok.")}</p>}
+      {group === "mine" && own.length === 0 && !query && <p className="hint">{t("Belum ada template buatan sendiri. Pilih template, ubah warnanya, lalu simpan dengan nama baru.")}</p>}
       {value && current && (
         <Customize
           key={current.id}

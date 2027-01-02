@@ -14,6 +14,8 @@ interface Props {
   source: string | null;
   onSourceChange: (source: string | null) => void;
   onImport: () => void;
+  /** Import dari EasyWorship/OpenLP. */
+  onImportApp: () => void;
   onSearchOnline: () => void;
 }
 
@@ -41,12 +43,15 @@ export function SongLibrary(props: Props) {
           onChange={(e) => onQueryChange(e.target.value)}
         />
       </div>
-      <div className="row">
+      <div className="row row--wrap">
         <button type="button" onClick={onNew} title={t("Tambah lagu baru")}>
           {t("+ Baru")}
         </button>
         <button type="button" className="primary" onClick={props.onImport} title={t("Import lagu dari buku lagu PDF atau dokumen Word")}>
           {t("Import")}
+        </button>
+        <button type="button" onClick={props.onImportApp} title={t("Pindahkan lagu dari EasyWorship atau OpenLP")}>
+          {t("Aplikasi lain")}
         </button>
         <button type="button" onClick={onSearchOnline} title={t("Cari lirik di internet…")}>
           {t("Internet")}

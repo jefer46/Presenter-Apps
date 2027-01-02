@@ -31,7 +31,7 @@ const SHORTCUTS: [string, string][] = [
   ["Ctrl+Shift+M", "Impor foto/video"],
   ["Ctrl+T", "Tema, latar, sampul & penutup"],
   ["Ctrl+Shift+T", "Transisi tayangan"],
-  ["Ctrl+1 … Ctrl+4", "Tab Ibadah / Lagu / Alkitab / Media"],
+  ["Ctrl+1 … Ctrl+5", "Tab Ibadah / Lagu / Alkitab / Media / Audio"],
   ["Ctrl+,", "Pengaturan"],
   ["Ctrl+S", "Simpan (di editor)"],
   ["Ctrl+B  Ctrl+I  Ctrl+U", "Tebal / miring / garis bawah teks yang dipilih (di kolom teks slide, lagu, liturgi)"],
@@ -53,6 +53,22 @@ const STEPS: [string, string][] = [
   [
     "Slide bebas",
     "Tombol ⊞ di pojok slide membuka editor bebas: tambahkan kotak teks, gambar/GIF/video, kotak, lingkaran, dan garis, lalu seret dan ubah ukurannya di mana saja.",
+  ],
+  [
+    "Foto dan video sebagai butir",
+    "Di tab Ibadah klik + Foto/video, atau pilih file di tab Media lalu klik + ke Ibadah. Videonya bisa diputar dengan suara dan diulang; tombol putar, jeda, dan dari awal ada di panel Live.",
+  ],
+  [
+    "Musik latar",
+    "Tab Audio: tambah file musik lalu klik ▶. Pemutar di bawah layar mengatur volume, pengulangan, dan Pudar untuk mengecilkan suara pelan-pelan.",
+  ],
+  [
+    "Pindah dari EasyWorship atau OpenLP",
+    "Tab Lagu → Aplikasi lain, lalu pilih Songs.db (EasyWorship) atau songs.sqlite (OpenLP). Lagu yang sudah ada tidak digandakan.",
+  ],
+  [
+    "Live streaming dengan OBS",
+    "Pengaturan → OBS / live streaming: nyalakan, salin alamatnya, lalu tempel di OBS sebagai Browser Source 1920×1080. Lirik tampil di bagian bawah dengan latar transparan.",
   ],
   [
     "Saat ibadah",

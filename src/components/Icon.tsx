@@ -78,6 +78,12 @@ const PATHS = {
   clearAll: "M4 20h16M7 16 17 6l-3-3L4 13l3 3zM10 9l3 3M18 13l3 3M21 13l-3 3",
   save: "M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6",
   newDoc: "M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14h6",
+  audio: "M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z",
+  volume: "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11",
+  repeat: "M5 11V9a2 2 0 0 1 2-2h11M15.5 4 18.5 7l-3 3M19 13v2a2 2 0 0 1-2 2H6M8.5 20l-3-3 3-3",
+  prevTrack: "M18 5.5v13L9 12zM6 5.5v13",
+  nextTrack: "M6 5.5v13l9-6.5zM18 5.5v13",
+  export: "M12 15V3M7 8l5-5 5 5M4 17v3h16v-3",
   zoom: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20M8 10.5h5",
 } as const;
 

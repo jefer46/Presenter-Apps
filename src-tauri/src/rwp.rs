@@ -24,7 +24,8 @@ use crate::media::MediaKind;
 pub const DOC_NAME: &str = "risen-service.json";
 pub const FORMAT: &str = "risen-worship-presenter";
 /// Versi format tertinggi yang bisa dibaca.
-pub const VERSION: u64 = 1;
+/// 2 = ada butir foto/video (versi aplikasi lama tidak mengenalnya).
+pub const VERSION: u64 = 2;
 const MAX_DOC_BYTES: u64 = 32 * 1024 * 1024;
 
 /// Satu media di dalam file .rwp.
@@ -83,7 +84,10 @@ pub fn write(path: &Path, document: &str, media: &[MediaFile]) -> Result<()> {
     let mut doc: Value = serde_json::from_str(document).map_err(|_| invalid("Dokumen ibadah tidak valid"))?;
     let obj = doc.as_object_mut().ok_or_else(|| invalid("Dokumen ibadah tidak valid"))?;
     obj.insert("format".into(), Value::from(FORMAT));
-    obj.insert("version".into(), Value::from(VERSION));
+    let items = obj.get("service").and_then(|s| s.get("items")).and_then(Value::as_array);
+    let has_media_item = items.is_some_and(|l| l.iter().any(|i| i.get("kind").and_then(Value::as_str) == Some("media")));
+    // File tanpa butir foto/video tetap bisa dibuka versi lama.
+    obj.insert("version".into(), Value::from(if has_media_item { VERSION } else { 1 }));
     obj.insert(
         "media".into(),
         serde_json::to_value(media.iter().map(|m| &m.entry).collect::<Vec<_>>()).map_err(|e| Error::Invalid(e.to_string()))?,

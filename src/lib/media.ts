@@ -7,6 +7,8 @@ import { t } from "./i18n";
 /** Ekstensi yang diterima (sama dengan media.rs). */
 export const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "gif", "bmp"];
 export const VIDEO_EXTENSIONS = ["mp4", "m4v", "webm"];
+/** Sama dengan audio.rs. */
+export const AUDIO_EXTENSIONS = ["mp3", "m4a", "aac", "wav", "ogg", "oga", "opus", "flac"];
 
 export function mediaUrl(path: string): string {
   return convertFileSrc(path);

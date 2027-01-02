@@ -55,7 +55,8 @@ export function applySlideBackground(
     return input.backgroundId != null ? { kind: "media", mediaId: input.backgroundId } : { kind: "theme" };
   };
   const items = (map: (item: ServiceItemInput) => ServiceItemInput) =>
-    input.items.map((item) => map({ ...item, slideBackgrounds: null }));
+    // Butir foto/video: `backgroundId` adalah isinya, bukan latar.
+    input.items.map((item) => (item.kind === "media" ? item : map({ ...item, slideBackgrounds: null })));
 
   if (!value) {
     return {

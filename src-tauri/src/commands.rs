@@ -3,6 +3,8 @@
 use serde::Deserialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::audio::{self, Audio};
+use crate::bridge;
 use crate::bible::{self, BibleInfo, BookInfo, PassageQuery, VerseRow};
 use crate::db::{self, Db, Song, SongInput, SongSummary};
 use crate::custom_theme::{self, CustomTheme, CustomThemeInput};
@@ -54,6 +56,13 @@ pub fn song_save(db: State<'_, Db>, song: SongInput) -> Result<Song> {
 #[tauri::command]
 pub fn songs_import(db: State<'_, Db>, songs: Vec<SongInput>) -> Result<db::SongImportReport> {
     db::import_songs(&mut conn(&db), songs)
+}
+
+/// Membaca pustaka lagu EasyWorship atau OpenLP; disimpan lewat `songs_import`.
+#[tauri::command]
+pub async fn song_library_read(paths: Vec<String>) -> Result<crate::songfile::ForeignLibrary> {
+    let paths: Vec<std::path::PathBuf> = paths.into_iter().map(Into::into).collect();
+    crate::songfile::read(&paths)
 }
 
 /// File dokumen terbesar yang dibaca untuk impor (PDF buku lagu, PowerPoint).
@@ -516,6 +525,84 @@ pub async fn media_import(db: State<'_, Db>, dir: State<'_, MediaDir>, path: Str
     media::get(&guard, &folder, pending.id)?.ok_or_else(|| Error::Invalid("Media hilang setelah impor".into()))
 }
 
+// ---------- Audio ----------
+
+#[tauri::command]
+pub fn audio_list(db: State<'_, Db>, dir: State<'_, MediaDir>) -> Result<Vec<Audio>> {
+    audio::list(&conn(&db), media_dir(&dir))
+}
+
+#[tauri::command]
+pub async fn audio_import(db: State<'_, Db>, dir: State<'_, MediaDir>, path: String) -> Result<Audio> {
+    let src = std::path::PathBuf::from(&path);
+    let folder = media_dir(&dir).to_path_buf();
+    let (id, file) = audio::begin_import(&conn(&db), &src)?;
+    if let Err(e) = std::fs::copy(&src, folder.join(&file)) {
+        let _ = std::fs::remove_file(folder.join(&file));
+        audio::delete(&conn(&db), &folder, id)?;
+        return Err(e.into());
+    }
+    let guard = conn(&db);
+    audio::finish_import(&guard, id, &file)?;
+    audio::get(&guard, &folder, id)?.ok_or_else(|| Error::Invalid("Audio hilang setelah impor".into()))
+}
+
+#[tauri::command]
+pub fn audio_rename(db: State<'_, Db>, id: i64, name: String) -> Result<()> {
+    audio::rename(&conn(&db), id, &name)
+}
+
+#[tauri::command]
+pub fn audio_delete(db: State<'_, Db>, dir: State<'_, MediaDir>, id: i64) -> Result<()> {
+    audio::delete(&conn(&db), media_dir(&dir), id)
+}
+
+// ---------- Template buatan sendiri (.rwt) ----------
+
+const MAX_TEMPLATE_FILE: u64 = 1024 * 1024;
+
+/// Hanya ekstensi .rwt, agar perintah ini tidak bisa membaca/menulis file sembarang.
+fn template_path(path: &str) -> Result<std::path::PathBuf> {
+    let path = std::path::PathBuf::from(path);
+    match path.extension().and_then(|e| e.to_str()) {
+        Some(e) if e.eq_ignore_ascii_case("rwt") => Ok(path),
+        _ => Err(Error::Invalid("Pilih file template RISEN (.rwt)".into())),
+    }
+}
+
+#[tauri::command]
+pub async fn templates_save(path: String, document: String) -> Result<()> {
+    std::fs::write(template_path(&path)?, document)?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn templates_read(path: String) -> Result<String> {
+    let path = template_path(&path)?;
+    if std::fs::metadata(&path)?.len() > MAX_TEMPLATE_FILE {
+        return Err(Error::Invalid("File terlalu besar".into()));
+    }
+    String::from_utf8(std::fs::read(path)?).map_err(|_| Error::Invalid("Isi file template rusak".into()))
+}
+
+// ---------- Tampilan OBS ----------
+
+/// Menyalakan/mematikan halaman OBS sesuai pengaturan (di tablet server selalu hidup).
+pub fn obs_apply<R: tauri::Runtime>(app: &AppHandle<R>) -> Result<()> {
+    let on = settings::get(&app.state::<Db>().lock(), "obs_enabled")?.as_deref() == Some("on");
+    if on || cfg!(mobile) || std::env::var_os("RISEN_BRIDGE").is_some() {
+        bridge::start(app);
+    } else {
+        app.state::<bridge::Bridge>().disable();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn obs_status(bridge: State<'_, bridge::Bridge>) -> bridge::BridgeStatus {
+    bridge.status()
+}
+
 // ---------- File ibadah .rwp ----------
 
 /// Menyimpan ibadah ke file .rwp beserta foto/video yang dipakainya.
@@ -625,6 +712,9 @@ pub fn settings_set(app: AppHandle, db: State<'_, Db>, key: String, value: Optio
     if key == "remote_enabled" || key == "remote_port" {
         remote_apply(&app)?;
     }
+    if key == "obs_enabled" {
+        obs_apply(&app)?;
+    }
     app.emit(SETTINGS_EVENT, ())?;
     Ok(())
 }
@@ -642,6 +732,7 @@ pub async fn data_restore(app: AppHandle, db: State<'_, Db>, path: String) -> Re
         let mut guard = conn(&db);
         db::restore(&mut guard, std::path::Path::new(&path))?;
         media::cleanup_pending(&guard)?;
+        audio::cleanup_pending(&guard)?;
     }
     app.emit(SETTINGS_EVENT, ())?;
     Ok(())

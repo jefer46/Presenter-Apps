@@ -16,7 +16,10 @@ import {
   type ThemeGroup,
 } from "../lib/themes";
 import type { CustomTheme, Media, Service, TemplateLayout as TemplateLayoutBase } from "../lib/types";
+import { matchesWords, toggleFavorite } from "../lib/filter";
+import { saveSetting, useSettings } from "../lib/settings";
 import { t } from "../lib/i18n";
+import { Icon } from "./Icon";
 
 /** Contoh isi buatan sendiri bila ibadah belum punya slide liturgi. */
 const SAMPLE_CONTENT = "# Salam\nP: Kasih karunia dan damai sejahtera menyertai kamu\nJ: Dan menyertai engkau juga";
@@ -101,8 +104,30 @@ export function ThemePicker({
   );
 
   const selected = themeById(themeId);
-  const [group, setGroup] = useState<ThemeGroup | "all">("all");
-  const shownGroups = THEME_GROUPS.filter(([g]) => group === "all" || g === group);
+  const favorites = useSettings().favoriteThemes;
+  const [group, setGroup] = useState<ThemeGroup | "all" | "fav">("all");
+  const [query, setQuery] = useState("");
+  const [tone, setTone] = useState<"all" | "dark" | "light">("all");
+  const [motion, setMotion] = useState<"all" | "moving" | "still">("all");
+  const filtered = query.trim() !== "" || tone !== "all" || motion !== "all";
+  const groupLabel = (g: ThemeGroup) => t(THEME_GROUPS.find(([id]) => id === g)?.[1] ?? "");
+  const themes = allThemes().filter(
+    (x) =>
+      x.id !== PREVIEW_THEME_ID &&
+      (tone === "all" || x.tone === tone) &&
+      (motion === "all" || !!x.animated === (motion === "moving")) &&
+      matchesWords(query, x.name, t(x.description), groupLabel(x.group)),
+  );
+  // Favorit: satu daftar, yang terakhir ditandai di depan.
+  const sections: { id: ThemeGroup | "fav"; label: string; list: Theme[] }[] =
+    group === "fav"
+      ? [{ id: "fav", label: t("Favorit"), list: favorites.flatMap((id) => themes.find((x) => x.id === id) ?? []) }]
+      : THEME_GROUPS.filter(([g]) => group === "all" || g === group)
+          .map(([g]) => ({ id: g, label: groupLabel(g), list: themes.filter((x) => x.group === g) }))
+          // Saat menyaring, kelompok tanpa hasil disembunyikan.
+          .filter((s) => s.list.length > 0 || (!filtered && s.id === "saya"));
+  const found = sections.reduce((n, s) => n + s.list.length, 0);
+  const star = (id: string) => void saveSetting("favoriteThemes", toggleFavorite(favorites, id)).catch((e) => onError(String(e)));
 
   const apply = () =>
     onApply({
@@ -128,8 +153,21 @@ export function ThemePicker({
 
         <div className="theme-picker__body">
           <div className="theme-list">
+            <div className="theme-search">
+              <input type="search" value={query} placeholder={t("Cari tema")} aria-label={t("Cari tema")} onChange={(e) => setQuery(e.target.value)} />
+              <select value={tone} aria-label={t("Saring latar gelap atau terang")} onChange={(e) => setTone(e.target.value as typeof tone)}>
+                <option value="all">{t("Gelap dan terang")}</option>
+                <option value="dark">{t("Gelap saja")}</option>
+                <option value="light">{t("Terang saja")}</option>
+              </select>
+              <select value={motion} aria-label={t("Saring latar bergerak atau diam")} onChange={(e) => setMotion(e.target.value as typeof motion)}>
+                <option value="all">{t("Bergerak dan diam")}</option>
+                <option value="moving">{t("Bergerak saja")}</option>
+                <option value="still">{t("Diam saja")}</option>
+              </select>
+            </div>
             <div className="theme-filter" role="tablist" aria-label={t("Kelompok tema")}>
-              {([["all", "Semua"], ...THEME_GROUPS] as [ThemeGroup | "all", string][]).map(([g, label]) => (
+              {([["all", "Semua"], ["fav", "★ Favorit"], ...THEME_GROUPS] as [typeof group, string][]).map(([g, label]) => (
                 <button
                   key={g}
                   type="button"
@@ -142,13 +180,19 @@ export function ThemePicker({
                 </button>
               ))}
             </div>
-            {shownGroups.map(([g, label]) => {
-              const list = allThemes().filter((t) => t.group === g && t.id !== PREVIEW_THEME_ID);
+            {found === 0 && (group === "fav" || filtered) && (
+              <p className="empty">
+                {group === "fav" && favorites.length === 0
+                  ? t("Belum ada favorit. Klik bintang di pojok kartu tema yang sering dipakai.")
+                  : t("Tidak ada tema yang cocok dengan saringan ini.")}
+              </p>
+            )}
+            {sections.map(({ id: g, label, list }) => {
               const mine = g === "saya";
               return (
                 <section key={g} className="theme-group">
                   <h4>
-                    {t(label)} <span className="muted">{list.length}</span>
+                    {label} <span className="muted">{list.length}</span>
                   </h4>
                   {mine && (
                     <p className="muted hint">
@@ -156,7 +200,7 @@ export function ThemePicker({
                     </p>
                   )}
                   <ul className="theme-grid">
-                    {mine && (
+                    {mine && !filtered && (
                       <li>
                         <button type="button" className="theme-card theme-card--add" onClick={() => setEditingCustom("new")}>
                           <span className="theme-card__plus">＋</span>
@@ -164,17 +208,13 @@ export function ThemePicker({
                         </button>
                       </li>
                     )}
-                    {list.map((t) => (
-                      <li key={t.id}>
-                        <ThemeCard
-                          theme={t}
-                          selected={t.id === themeId}
-                          samples={samples}
-                          onSelect={() => setThemeId(t.id)}
-                        />
+                    {list.map((x) => (
+                      <li key={x.id}>
+                        <ThemeCard theme={x} selected={x.id === themeId} samples={samples} onSelect={() => setThemeId(x.id)} />
+                        <StarButton name={x.name} on={favorites.includes(x.id)} onToggle={() => star(x.id)} />
                         {mine && (
                           <CustomTools
-                            theme={customThemes.find((c) => customThemeId(c.id) === t.id)}
+                            theme={customThemes.find((c) => customThemeId(c.id) === x.id)}
                             onEdit={setEditingCustom}
                             onError={onError}
                           />
@@ -320,6 +360,16 @@ function ThemeCard({
         {theme.tone === "light" && <span className="badge badge--light">{t("Terang")}</span>}
         {theme.animated && <span className="badge badge--motion">{t("Bergerak")}</span>}
       </span>
+    </button>
+  );
+}
+
+/** Bintang favorit di pojok kartu tema atau template. */
+export function StarButton({ name, on, onToggle }: { name: string; on: boolean; onToggle: () => void }) {
+  const label = on ? t("Lepas “{name}” dari favorit", { name }) : t("Jadikan “{name}” favorit", { name });
+  return (
+    <button type="button" className={on ? "star-button is-on" : "star-button"} aria-pressed={on} title={label} aria-label={label} onClick={onToggle}>
+      <Icon name="star" size={14} />
     </button>
   );
 }

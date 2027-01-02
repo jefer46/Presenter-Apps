@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { api, onSettingsChange } from "./api";
 import { DEFAULT_THEME_ID, THEME_KEY, themeById } from "./themes";
 import { parseMs, parseSceneEffect, parseTextEffect, type SceneEffect, type TextEffect } from "./transitions";
+import { parseFavorites } from "./filter";
+import { DEFAULT_OBS_LOOK, parseObsLook, type ObsLook } from "./obs";
 import { parseDesign, parseSavedDesigns, type SavedDesign } from "./slideDesign";
 import type { SlideDesign, SlideStyle } from "./types";
 
@@ -82,6 +84,16 @@ export interface Settings {
   savedDesigns: SavedDesign[];
   /** Logo Warta per kata kunci: ibadah yang namanya memuat kata kunci memakai logo itu. */
   wartaLogos: WartaLogoRule[];
+  /** Id tema favorit, yang terbaru di depan. */
+  favoriteThemes: string[];
+  /** Template slide favorit: id template, atau "saved:<nama>". */
+  favoriteTemplates: string[];
+  /** Halaman teks untuk OBS di 127.0.0.1. */
+  obsEnabled: boolean;
+  obsLook: ObsLook;
+  /** Pemutar audio: volume 0–1 dan pengulangan. */
+  audioVolume: number;
+  audioRepeat: "off" | "all" | "one";
 }
 
 export interface WartaLogoRule {
@@ -181,6 +193,12 @@ export const DEFAULT_SETTINGS: Settings = {
   slideDesign: null,
   savedDesigns: [],
   wartaLogos: DEFAULT_WARTA_LOGOS,
+  favoriteThemes: [],
+  favoriteTemplates: [],
+  obsEnabled: false,
+  obsLook: DEFAULT_OBS_LOOK,
+  audioVolume: 0.8,
+  audioRepeat: "off",
 };
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -268,6 +286,12 @@ export function parseSettings(raw: Record<string, string>): Settings {
     wartaLogos: parseWartaLogos(raw.warta_logos),
     slideDesign: parseDesign(raw.slide_design),
     savedDesigns: parseSavedDesigns(raw.slide_templates),
+    favoriteThemes: parseFavorites(raw.favorite_themes),
+    favoriteTemplates: parseFavorites(raw.favorite_templates),
+    obsEnabled: raw.obs_enabled === "on",
+    obsLook: parseObsLook(raw.obs_look),
+    audioVolume: clamp(Number(raw.audio_volume ?? d.audioVolume), 0, 1, d.audioVolume),
+    audioRepeat: oneOf(raw.audio_repeat, ["off", "all", "one"] as const, d.audioRepeat),
   };
 }
 
@@ -318,6 +342,12 @@ const KEY_OF: Record<keyof Settings, string> = {
   wartaLogos: "warta_logos",
   slideDesign: "slide_design",
   savedDesigns: "slide_templates",
+  favoriteThemes: "favorite_themes",
+  favoriteTemplates: "favorite_templates",
+  obsEnabled: "obs_enabled",
+  obsLook: "obs_look",
+  audioVolume: "audio_volume",
+  audioRepeat: "audio_repeat",
 };
 
 export function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void> {

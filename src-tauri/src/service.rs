@@ -78,6 +78,8 @@ pub enum ItemKind {
     Bible,
     /// Warta Jemaat: isi butir = JSON isian warta.
     Warta,
+    /// Foto/video ditayangkan utuh: `background_id` = media, isi butir = JSON pilihan putar.
+    Media,
 }
 
 impl ItemKind {
@@ -87,6 +89,7 @@ impl ItemKind {
             ItemKind::Text => "text",
             ItemKind::Bible => "bible",
             ItemKind::Warta => "warta",
+            ItemKind::Media => "media",
         }
     }
 
@@ -96,6 +99,7 @@ impl ItemKind {
             "text" => Ok(ItemKind::Text),
             "bible" => Ok(ItemKind::Bible),
             "warta" => Ok(ItemKind::Warta),
+            "media" => Ok(ItemKind::Media),
             other => Err(rusqlite::Error::InvalidColumnType(0, other.into(), rusqlite::types::Type::Text)),
         }
     }

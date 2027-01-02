@@ -14,6 +14,8 @@ interface Props {
   isLogo: boolean;
   isLive: boolean;
   onShow: () => void;
+  /** Menjadikan media ini butir ibadah (null = tidak ada ibadah yang terbuka). */
+  onAddToService: (() => void) | null;
   onSetServiceBackground: (() => void) | null;
   onSetItemBackground: (() => void) | null;
   onSetLogo: () => void;
@@ -86,6 +88,11 @@ export function MediaPreview(props: Props) {
         <button type="button" className="primary" onClick={props.onShow} disabled={media.missing}>
           {media.kind === "video" ? t("Tayangkan di proyektor (dengan suara)") : t("Tayangkan di proyektor")}
         </button>
+        {props.onAddToService && (
+          <button type="button" onClick={props.onAddToService} disabled={media.missing} title={t("Tambahkan ke {name}", { name: props.serviceTitle ?? "" })}>
+            {t("+ ke Ibadah")}
+          </button>
+        )}
         {props.isLive && media.kind === "video" && (
           <span className="row">
             <button type="button" onClick={() => void api.mediaControl("play").catch(props.onError)}>

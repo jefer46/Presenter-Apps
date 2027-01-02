@@ -78,7 +78,7 @@ describe("i18n", () => {
       "Klik ganda (di proyektor)",
       // Tombol mode, tab, dan bantuan di OperatorApp / HelpDialog
       "Logo", "Kosongkan", "Hitam", "Tampilkan logo gereja (L)", "Sembunyikan teks, latar tetap (C)", "Layar hitam (B)",
-      "Ibadah", "Lagu", "Alkitab", "Media", "Panduan singkat", "Pintasan keyboard", "Tentang",
+      "Ibadah", "Lagu", "Alkitab", "Media", "Audio", "★ Favorit", "Panduan singkat", "Pintasan keyboard", "Tentang",
       // Pesan galat yang diterjemahkan lewat t(e.message)
       new PdfCopyForbiddenError().message,
     ]);

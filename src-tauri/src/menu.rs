@@ -34,6 +34,9 @@ fn english(text: &str) -> &str {
         "Buka File Ibadah (.rwp)…" => "Open Service File (.rwp)…",
         "Simpan Ibadah ke File (.rwp)…" => "Save Service to File (.rwp)…",
         "Import Lagu (PDF / Word)…" => "Import Songs (PDF / Word)…",
+        "Import Lagu dari EasyWorship / OpenLP…" => "Import Songs from EasyWorship / OpenLP…",
+        "Musik Latar dan Iringan (Audio)" => "Background Music and Accompaniment (Audio)",
+        "OBS / Live Streaming…" => "OBS / Live Streaming…",
         "Impor Alkitab (EasyWorship .ewb)…" => "Import Bible (EasyWorship .ewb)…",
         "Impor Foto / Video…" => "Import Photo / Video…",
         "Cadangkan Data…" => "Back Up Data…",
@@ -116,6 +119,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>>
         .item(&item("service.saveFile", "Simpan Ibadah ke File (.rwp)…", Some("CmdOrCtrl+Shift+S"))?)
         .item(&item("songs.online", "Cari Lirik di Internet…", Some("CmdOrCtrl+Shift+F"))?)
         .item(&item("import.songbook", "Import Lagu (PDF / Word)…", None)?)
+        .item(&item("import.songapp", "Import Lagu dari EasyWorship / OpenLP…", None)?)
         .item(&item("import.bible", "Impor Alkitab (EasyWorship .ewb)…", None)?)
         .item(&item("import.media", "Impor Foto / Video…", Some("CmdOrCtrl+Shift+M"))?)
         .separator()
@@ -158,6 +162,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>>
         .item(&item("view.songs", "Pustaka Lagu", Some("CmdOrCtrl+2"))?)
         .item(&item("view.bible", "Alkitab", Some("CmdOrCtrl+3"))?)
         .item(&item("view.media", "Media (Foto/Video)", Some("CmdOrCtrl+4"))?)
+        .item(&item("view.audio", "Musik Latar dan Iringan (Audio)", Some("CmdOrCtrl+5"))?)
         .separator()
         .item(&item("tab.next", "Tab Berikutnya", Some("CmdOrCtrl+PageDown"))?)
         .item(&item("tab.prev", "Tab Sebelumnya", Some("CmdOrCtrl+PageUp"))?)
@@ -176,6 +181,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, en: bool) -> tauri::Result<Menu<R>>
         .item(&item("settings.church", "Gereja dan Logo…", None)?)
         .item(&item("settings.warta", "Logo Warta…", None)?)
         .item(&item("settings.remote", "Remote HP (Android)…", None)?)
+        .item(&item("settings.obs", "OBS / Live Streaming…", None)?)
         .separator()
         .item(&item("settings.app", "Tampilan Aplikasi dan Bahasa…", None)?)
         .build()?;

@@ -4,6 +4,7 @@ import type { PptxSlide } from "./pptx";
 import { invoke, listen, type UnlistenFn } from "./bridge";
 import type { DocParagraph } from "./liturgy";
 import type {
+  Audio,
   BibleInfo,
   CustomTheme,
   CustomThemeConfig,
@@ -101,6 +102,20 @@ export const api = {
   remotePublish: (snapshot: string) => invoke<void>("remote_publish", { snapshot }),
   remoteNewPin: () => invoke<RemoteStatus>("remote_new_pin"),
 
+  /** Pustaka lagu EasyWorship/OpenLP; disimpan lewat importSongs. */
+  readSongLibrary: (paths: string[]) => invoke<ForeignLibrary>("song_library_read", { paths }),
+
+  listAudio: () => invoke<Audio[]>("audio_list"),
+  importAudio: (path: string) => invoke<Audio>("audio_import", { path }),
+  renameAudio: (id: number, name: string) => invoke<void>("audio_rename", { id, name }),
+  deleteAudio: (id: number) => invoke<void>("audio_delete", { id }),
+
+  /** File template buatan sendiri .rwt (lihat templateFile.ts). */
+  saveTemplates: (path: string, document: string) => invoke<void>("templates_save", { path, document }),
+  readTemplates: (path: string) => invoke<string>("templates_read", { path }),
+
+  obsStatus: () => invoke<ObsStatus>("obs_status"),
+
   listMedia: () => invoke<Media[]>("media_list"),
   importMedia: (path: string) => invoke<Media>("media_import", { path }),
   openPptx: (path: string) => invoke<{ slides: PptxSlide[]; media: Media[] }>("pptx_open", { path }),
@@ -144,6 +159,22 @@ export function onLiveChange(handler: (state: LiveState) => void): Promise<Unlis
 
 export function onDisplayChange(handler: (status: DisplayStatus) => void): Promise<UnlistenFn> {
   return listen<DisplayStatus>(DISPLAY_EVENT, (event) => handler(event.payload));
+}
+
+/** Lagu dari aplikasi lain (songfile.rs). */
+export interface ForeignLibrary {
+  app: string;
+  songs: SongInput[];
+  /** Lagu tanpa judul atau lirik yang dilewati. */
+  empty: number;
+}
+
+/** Halaman OBS di 127.0.0.1 (bridge.rs). */
+export interface ObsStatus {
+  running: boolean;
+  connected: boolean;
+  url: string;
+  error: string | null;
 }
 
 export interface RemoteStatus {

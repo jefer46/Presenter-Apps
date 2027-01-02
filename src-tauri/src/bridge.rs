@@ -3,7 +3,9 @@
 //! Di Android hanya ada satu webview Tauri (operator). Layar HDMI ditangani
 //! MainActivity dengan `Presentation` berisi WebView biasa yang memuat
 //! tampilan proyektor dari server kecil ini di 127.0.0.1. Server hanya
-//! melayani perangkat itu sendiri dan hanya membaca:
+//! melayani perangkat itu sendiri dan hanya membaca. Di desktop server yang sama
+//! dinyalakan dari Pengaturan → OBS: OBS memuat `/index.html?window=obs`.
+//! Alamatnya:
 //!
 //! - `/index.html`, `/assets/…`: frontend yang sama (dari aset aplikasi);
 //! - `POST /bridge/invoke/<perintah>`: perintah baca yang dipakai proyektor;
@@ -14,7 +16,7 @@ use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
@@ -32,7 +34,6 @@ pub const BRIDGE_PORT: u16 = 47811;
 const MAX_EVENTS: usize = 64;
 const POLL_WAIT: Duration = Duration::from_secs(20);
 /// Proyektor dianggap terhubung bila menarik event dalam waktu ini.
-#[cfg_attr(desktop, allow(dead_code))]
 const CONNECTED_FOR: Duration = Duration::from_secs(30);
 const CHUNK: u64 = 1 << 20;
 
@@ -42,6 +43,21 @@ struct Inner {
     seq: AtomicU64,
     wake: Condvar,
     last_poll: Mutex<Option<Instant>>,
+    started: AtomicBool,
+    /// Mati = semua permintaan ditolak (pengaturan OBS dimatikan).
+    enabled: AtomicBool,
+    error: Mutex<Option<String>>,
+}
+
+/// Status tampilan OBS untuk layar Pengaturan.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BridgeStatus {
+    pub running: bool,
+    /// Halaman OBS sedang terbuka (menarik event dalam 30 detik terakhir).
+    pub connected: bool,
+    pub url: String,
+    pub error: Option<String>,
 }
 
 #[derive(Default, Clone)]
@@ -50,7 +66,24 @@ pub struct Bridge {
 }
 
 impl Bridge {
-    #[cfg_attr(desktop, allow(dead_code))]
+    pub fn status(&self) -> BridgeStatus {
+        let error = self.inner.error.lock().ok().and_then(|e| e.clone());
+        let running = self.inner.enabled.load(Ordering::SeqCst) && self.inner.started.load(Ordering::SeqCst);
+        BridgeStatus {
+            running,
+            connected: running && self.output_connected(),
+            url: format!("http://127.0.0.1:{BRIDGE_PORT}/index.html?window=obs"),
+            error,
+        }
+    }
+
+    pub fn disable(&self) {
+        self.inner.enabled.store(false, Ordering::SeqCst);
+        if let Ok(mut e) = self.inner.error.lock() {
+            *e = None;
+        }
+    }
+
     pub fn output_connected(&self) -> bool {
         self.inner.last_poll.lock().map(|t| t.is_some_and(|t| t.elapsed() < CONNECTED_FOR)).unwrap_or(false)
     }
@@ -89,9 +122,28 @@ impl Bridge {
     }
 }
 
-/// Menyalakan jembatan (sekali). Event yang dibutuhkan proyektor diteruskan ke antrean.
+/// Menyalakan jembatan. Server dibuka sekali; sesudahnya hanya dinyalakan lagi.
+/// Event yang dibutuhkan proyektor diteruskan ke antrean.
 pub fn start<R: Runtime>(app: &AppHandle<R>) {
     let bridge = app.state::<Bridge>().inner().clone();
+    bridge.inner.enabled.store(true, Ordering::SeqCst);
+    if bridge.inner.started.load(Ordering::SeqCst) {
+        return;
+    }
+    let listener = match TcpListener::bind(("127.0.0.1", BRIDGE_PORT)) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("jembatan proyektor: {e}");
+            if let Ok(mut slot) = bridge.inner.error.lock() {
+                *slot = Some(format!("Port {BRIDGE_PORT} sedang dipakai program lain ({e})."));
+            }
+            return;
+        }
+    };
+    bridge.inner.started.store(true, Ordering::SeqCst);
+    if let Ok(mut slot) = bridge.inner.error.lock() {
+        *slot = None;
+    }
     for name in [LIVE_EVENT, SETTINGS_EVENT, MEDIA_CONTROL_EVENT] {
         let b = bridge.clone();
         app.listen_any(name, move |e| {
@@ -99,13 +151,6 @@ pub fn start<R: Runtime>(app: &AppHandle<R>) {
             b.push(name, payload);
         });
     }
-    let listener = match TcpListener::bind(("127.0.0.1", BRIDGE_PORT)) {
-        Ok(l) => l,
-        Err(e) => {
-            eprintln!("jembatan proyektor: {e}");
-            return;
-        }
-    };
     let app = app.clone();
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
@@ -128,7 +173,16 @@ struct Request {
     path: String,
     query: String,
     range: Option<String>,
+    host: String,
+    origin: Option<String>,
     body: Vec<u8>,
+}
+
+/// Hanya halaman dari server ini sendiri. Situs lain yang terbuka di browser
+/// komputer yang sama ditolak (Origin asing, atau nama domain yang diarahkan ke 127.0.0.1).
+fn is_local(host: &str, origin: Option<&str>) -> bool {
+    let hosts = [format!("127.0.0.1:{BRIDGE_PORT}"), format!("localhost:{BRIDGE_PORT}")];
+    hosts.iter().any(|h| h == host) && origin.is_none_or(|o| hosts.iter().any(|h| o == format!("http://{h}")))
 }
 
 fn read_request(stream: &TcpStream) -> Option<Request> {
@@ -139,7 +193,7 @@ fn read_request(stream: &TcpStream) -> Option<Request> {
     let method = parts.next()?.to_string();
     let target = parts.next()?.to_string();
     let (path, query) = target.split_once('?').map_or((target.clone(), String::new()), |(p, q)| (p.into(), q.into()));
-    let (mut length, mut range) = (0usize, None);
+    let (mut length, mut range, mut host, mut origin) = (0usize, None, String::new(), None);
     loop {
         line.clear();
         if reader.read_line(&mut line).ok()? == 0 {
@@ -152,6 +206,8 @@ fn read_request(stream: &TcpStream) -> Option<Request> {
         if let Some((name, value)) = l.split_once(':') {
             match name.trim().to_ascii_lowercase().as_str() {
                 "content-length" => length = value.trim().parse().ok()?,
+                "host" => host = value.trim().to_ascii_lowercase(),
+                "origin" => origin = Some(value.trim().to_ascii_lowercase()),
                 "range" => range = Some(value.trim().to_string()),
                 _ => {}
             }
@@ -159,7 +215,7 @@ fn read_request(stream: &TcpStream) -> Option<Request> {
     }
     let mut body = vec![0; length.min(64 * 1024)];
     reader.read_exact(&mut body).ok()?;
-    Some(Request { method, path, query, range, body })
+    Some(Request { method, path, query, range, host, origin, body })
 }
 
 fn head(stream: &mut &TcpStream, status: u16, kind: &str, len: u64, extra: &[(&str, String)]) -> std::io::Result<()> {
@@ -225,6 +281,9 @@ pub fn percent_decode(s: &str) -> String {
 
 fn handle<R: Runtime>(stream: &TcpStream, app: &AppHandle<R>, bridge: &Bridge) -> std::io::Result<()> {
     let Some(req) = read_request(stream) else { return Ok(()) };
+    if !bridge.inner.enabled.load(Ordering::SeqCst) || !is_local(&req.host, req.origin.as_deref()) {
+        return respond(stream, 403, "text/plain; charset=utf-8", b"forbidden");
+    }
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/bridge/events") => {
             let since = query_param(&req.query, "since").and_then(|s| s.parse().ok()).unwrap_or(0);
@@ -253,13 +312,18 @@ fn invoke<R: Runtime>(app: &AppHandle<R>, cmd: &str, args: &Value) -> Result<Val
     let err = |e: crate::error::Error| e.to_string();
     match cmd {
         "live_get" => to(serde_json::to_value(app.state::<Live>().lock().clone())),
-        "settings_get" => to(serde_json::to_value(crate::settings::all(&app.state::<Db>().lock()).map_err(err)?)),
+        "settings_get" => {
+            let mut all = crate::settings::all(&app.state::<Db>().lock()).map_err(err)?;
+            all.remove("remote_pin");
+            to(serde_json::to_value(all))
+        }
         "custom_themes_list" => to(serde_json::to_value(crate::custom_theme::list(&app.state::<Db>().lock()).map_err(err)?)),
         "media_list" => {
             let dir = app.state::<MediaDir>().0.clone();
             to(serde_json::to_value(crate::media::list(&app.state::<Db>().lock(), &dir).map_err(err)?))
         }
-        "remote_key" => {
+        // Kendali slide hanya dari layar HDMI tablet; halaman OBS hanya melihat.
+        "remote_key" if cfg!(mobile) || std::env::var_os("RISEN_BRIDGE").is_some() => {
             let key = args.get("key").and_then(Value::as_str).unwrap_or_default().to_string();
             app.emit_to("main", REMOTE_KEY_EVENT, key).map_err(|e| e.to_string())?;
             Ok(Value::Null)
@@ -362,6 +426,15 @@ mod tests {
         assert_eq!(parse_range("bytes=0-5000", 1000), Some((0, 999)));
         assert_eq!(parse_range("bytes=2000-", 1000), None);
         assert_eq!(parse_range("items=0-1", 1000), None);
+    }
+
+    #[test]
+    fn only_its_own_pages() {
+        assert!(is_local("127.0.0.1:47811", None));
+        assert!(is_local("localhost:47811", Some("http://localhost:47811")));
+        assert!(!is_local("127.0.0.1:47811", Some("https://situs-lain.example")));
+        assert!(!is_local("situs-lain.example:47811", None));
+        assert!(!is_local("", None));
     }
 
     #[test]
